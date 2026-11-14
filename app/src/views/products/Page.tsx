@@ -1,0 +1,176 @@
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, Droplets, FlaskConical, Pencil, Trash2, X } from 'lucide-react';
+import { Page as BasePage } from '../../components/ui/Page';
+import { IconButton } from '../../components/ui/IconButton';
+import { Panel, Section } from '../../components/ui/Card';
+import { Avatar, Badge } from '../../components/ui/Badge';
+import { ErrorState, LoadingState } from '../../components/ui/States';
+import { RecordSection } from '../../components/ui/RecordSection';
+import { NotesForm } from '../../components/forms/NotesForm';
+import type { Product } from '../../types/product_interface';
+import { productTypeLabel, programsUsingProduct } from '../../functions/washing_functions';
+import { productHooks, washProgramHooks } from '../../hooks/washingHooks';
+import { toast } from '../../stores/toastStore';
+import { confirmDialog } from '../../stores/confirmStore';
+import { ProductDetailsForm } from './Form';
+
+type EditingSection = 'details' | 'notes' | null;
+
+export default function Page() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const productQuery = productHooks.useOne(id);
+  const product = productQuery.data;
+  const { data: programs = [] } = washProgramHooks.useList();
+  const updateProduct = productHooks.useUpdate();
+  const removeProduct = productHooks.useRemove();
+  const [editing, setEditing] = useState<EditingSection>(null);
+
+  const backButton = <IconButton icon={ArrowLeft} label="Back to products" onClick={() => navigate('/products')} />;
+
+  if (productQuery.isLoading) {
+    return (
+      <BasePage title="Product" icon={FlaskConical} actions={backButton}>
+        <LoadingState />
+      </BasePage>
+    );
+  }
+  if (productQuery.error || !product) {
+    return (
+      <BasePage title="Product" icon={FlaskConical} actions={backButton}>
+        <ErrorState message={productQuery.error?.message ?? 'Product not found.'} onRetry={() => productQuery.refetch()} />
+      </BasePage>
+    );
+  }
+
+  const usedBy = programsUsingProduct(programs, product.id);
+
+  // Saves one section's changes and closes its form
+  const save = async (changes: Partial<Omit<Product, 'id' | 'timestamp' | 'createdBy'>>, message: string) => {
+    try {
+      await updateProduct.mutateAsync({ id: product.id, changes });
+    } catch {
+      return; // The error message is shown automatically; keep the form open
+    }
+    toast.success(message);
+    setEditing(null);
+  };
+
+  const handleDelete = async () => {
+    const confirmed = await confirmDialog({
+      title: `Delete ${product.name}?`,
+      message: 'This can’t be undone. To stop using it but keep its history, set it to Inactive instead.',
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (!confirmed) return;
+    try {
+      await removeProduct.mutateAsync(product.id);
+    } catch {
+      return; // e.g. still used by a wash program; the message is shown automatically
+    }
+    toast.success(`${product.name} deleted`);
+    navigate('/products');
+  };
+
+  // Pencil / close button for a section's header
+  const editButton = (section: Exclude<EditingSection, null>, label: string) => (
+    <IconButton
+      icon={editing === section ? X : Pencil}
+      label={editing === section ? 'Cancel' : label}
+      active={editing === section}
+      onClick={() => setEditing(editing === section ? null : section)}
+    />
+  );
+
+  const active = product.status === 'active';
+  const notSet = <span className="text-muted-300">Not set</span>;
+
+  return (
+    <BasePage
+      title={product.name}
+      icon={FlaskConical}
+      actions={
+        <>
+          <IconButton icon={Trash2} label="Delete product" onClick={handleDelete} disabled={removeProduct.isPending} />
+          {backButton}
+        </>
+      }
+    >
+      {/* Summary */}
+      <Panel>
+        <div className="flex items-center gap-2">
+          <Avatar name={product.name} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-lg font-bold text-white">{product.name}</p>
+            <p className="truncate text-xs font-medium text-accent-300">
+              {[productTypeLabel(product.type), product.brand].filter(Boolean).join(' · ')}
+            </p>
+          </div>
+          <Badge tone={active ? 'success' : 'muted'}>{active ? 'Active' : 'Inactive'}</Badge>
+        </div>
+      </Panel>
+
+      {/* Details */}
+      <Section title="Details" actions={editButton('details', 'Edit details')}>
+        {editing === 'details' ? (
+          <ProductDetailsForm
+            initial={{ name: product.name, type: product.type, status: product.status, brand: product.brand ?? '', supplier: product.supplier ?? '' }}
+            onSubmit={(values) => save(values, 'Details saved')}
+            onCancel={() => setEditing(null)}
+            submitting={updateProduct.isPending}
+          />
+        ) : (
+          <>
+            <p>
+              <span className="text-muted-300">Type:</span> {productTypeLabel(product.type)}
+            </p>
+            <p>
+              <span className="text-muted-300">Status:</span> {active ? 'Active' : 'Inactive'}
+            </p>
+            <p>
+              <span className="text-muted-300">Brand:</span> {product.brand || notSet}
+            </p>
+            <p>
+              <span className="text-muted-300">Supplier:</span> {product.supplier || notSet}
+            </p>
+          </>
+        )}
+      </Section>
+
+      {/* Notes */}
+      <Section title="Notes" actions={editButton('notes', 'Edit notes')}>
+        {editing === 'notes' ? (
+          <NotesForm
+            placeholder="e.g. Not for wool"
+            initial={product.notes ?? ''}
+            onSubmit={(notes) => save({ notes }, 'Notes saved')}
+            onCancel={() => setEditing(null)}
+            submitting={updateProduct.isPending}
+          />
+        ) : product.notes ? (
+          <p className="whitespace-pre-wrap">{product.notes}</p>
+        ) : (
+          <p className="text-muted-300">No notes.</p>
+        )}
+      </Section>
+
+      {/* Wash programs that use it */}
+      <Section title={`Wash programs${usedBy.length ? ` (${usedBy.length})` : ''}`}>
+        {usedBy.length === 0 ? (
+          <p className="text-muted-300">Not used in any wash program yet.</p>
+        ) : (
+          usedBy.map((program) => (
+            <Link key={program.id} to={`/wash-programs/${program.id}`} className="flex items-center gap-2 font-bold hover:text-accent-300">
+              <Droplets className="h-3 w-3 shrink-0" />
+              {program.name}
+            </Link>
+          ))
+        )}
+      </Section>
+
+      <RecordSection timestamp={product.timestamp} createdBy={product.createdBy} />
+    </BasePage>
+  );
+}

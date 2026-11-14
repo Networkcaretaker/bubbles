@@ -248,9 +248,14 @@ items need the large roller iron).
 
 - **Products:** detergent, softener, bleach, stain remover, waterproofing… Just a list for now. **Stock and
   reordering come later**, built on the same list.
-- **Wash programs:** a named recipe of settings (temperature, cycle, spin), products and an approximate duration,
-  e.g. *White linen 60°*, *Towels 40°, no softener*, *Coloureds 30°*.
-  - Each **batch type or item category** has a default program, e.g. towels → *Towels 40°*.
+- **Products** also record brand, supplier and notes.
+- **Wash programs:** a named recipe of settings (temperature, cycle, spin), products (each with an optional amount,
+  e.g. "50 ml per load") and an approximate duration, e.g. *White linen 60°*, *Towels 40°, no softener*,
+  *Coloureds 30°*.
+  - A wash program is **our recipe, not tied to a machine**. Each machine keeps its own programs (see
+    [Equipment](#6-equipment)); at a run the operator picks the machine, its program and the recipe.
+  - Each **item category** has at most one default program, set on the program ("Default for: Towels"), e.g.
+    towels → *Towels 40°*.
   - A **Client Job** can override it.
 
 ### A wash run

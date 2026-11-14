@@ -14,6 +14,8 @@ export const EXPORTABLE_COLLECTIONS = [
   'invoices',
   'templates',
   'equipment',
+  'products',
+  'wash-programs',
 ] as const;
 export type ExportableCollection = (typeof EXPORTABLE_COLLECTIONS)[number];
 

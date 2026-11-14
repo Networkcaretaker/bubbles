@@ -33,9 +33,22 @@ runs; extras: make, model, capacity in kg, notes. No recommended load (James, 20
 - [ ] Later (Phase 5): protect equipment used by runs from deletion
 
 **Products and wash programs**
-- [ ] `Product`: name, type, status (a plain list; stock comes later)
-- [ ] `WashProgram`: name, temperature, cycle, spin, products, approx duration
-- [ ] Default wash program per batch type / item category
+Decisions (2026-11-14): a wash program is our own recipe, not tied to a machine (at a run the operator picks the
+machine, its program and the recipe); each product line has an optional amount; the default is set on the program by
+item category, one program per category; products get brand, supplier and notes.
+- [x] `Product` (`products`): name, type (detergent, softener, bleach, stain remover, waterproofing, other), status,
+      brand, supplier, notes
+- [x] `WashProgram` (`wash-programs`): name, status, cycle, temperature, spin, approx minutes, products (+ amount),
+      default for item categories, notes; `productIds` kept in step for searching
+- [x] Products section: list with search and type/status filters; page with Details, Notes, Wash programs that use it;
+      can't be deleted while a wash program uses it
+- [x] Wash Programs section: list with search and default-for/status filters; page with Details, Products, Default for
+      (categories taken by another program are shown and locked), Notes; Copy (not the defaults); delete
+- [x] Shared `NotesForm` (`components/forms`), now used by Equipment too
+- [x] Rules deployed (adds `products`, `wash-programs`)
+- [x] Automated checks with the test accounts (product delete block, one default per category, `productIds` in step,
+      copy, owner and manager, signed-out refused): 25/25 pass
+- [ ] Later (Phase 2): Client Job override of the wash program; then protect programs in use from deletion
 
 **Vendors**
 - [ ] Slim down `Vendor` (name, contact details, services they do, notes, status)

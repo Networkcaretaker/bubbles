@@ -12,7 +12,8 @@ import { equipmentStatusLabel, equipmentTypeLabel, formatCapacity, makeAndModel,
 import { equipmentHooks } from '../../hooks/equipmentHooks';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
-import { EquipmentDetailsForm, EquipmentNotesForm, EquipmentProgramsForm } from './Form';
+import { EquipmentDetailsForm, EquipmentProgramsForm } from './Form';
+import { NotesForm } from '../../components/forms/NotesForm';
 import type { EquipmentDetailsValues } from './Form';
 
 type EditingSection = 'details' | 'programs' | 'notes' | null;
@@ -215,7 +216,8 @@ export default function Page() {
       {/* Notes */}
       <Section title="Notes" actions={editButton('notes', 'Edit notes')}>
         {editing === 'notes' ? (
-          <EquipmentNotesForm
+          <NotesForm
+            placeholder="e.g. Door seal worn, close gently"
             initial={equipment.notes ?? ''}
             onSubmit={(notes) => save({ notes }, 'Notes saved')}
             onCancel={() => setEditing(null)}

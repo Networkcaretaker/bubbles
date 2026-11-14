@@ -13,9 +13,13 @@ export const USED_BY: Record<string, UsageCheck[]> = {
     { collection: 'items', field: 'serviceIds', contains: true, label: 'item' },
     { collection: 'work-orders', field: 'serviceIds', contains: true, label: 'work order' },
   ],
+  products: [
+    { collection: 'wash-programs', field: 'productIds', contains: true, label: 'wash program' },
+  ],
 };
 
 // Not listed because deleting them is fine:
 // - contacts: nothing points at a contact
 // - items: nothing points at an item yet (work order lines will, later)
+// - equipment, wash programs: nothing points at them yet (runs and Client Job overrides will, later)
 // Deleting a client also unlinks its contacts and deletes its client jobs (if no work orders use them).

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { EquipmentProgram, EquipmentStatus, EquipmentType } from '../../types/equipment_interface';
-import { Field, FieldRow, FormActions, Input, Select, Textarea } from '../../components/ui/Form';
+import { Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
 import { Button } from '../../components/ui/Button';
 import { IconButton } from '../../components/ui/IconButton';
 import { EQUIPMENT_STATUS_OPTIONS, EQUIPMENT_TYPE_OPTIONS, toPositiveNumber, typeHasCapacity } from '../../functions/equipment_functions';
@@ -160,26 +160,6 @@ export function EquipmentProgramsForm({ initial, onSubmit, onCancel, submitting 
       <Button variant="secondary" icon={Plus} onClick={() => setRows((current) => [...current, { name: '', minutes: '' }])}>
         Add program
       </Button>
-      <FormActions onCancel={onCancel} submitting={submitting} />
-    </form>
-  );
-}
-
-// ---------- Notes ----------
-
-export function EquipmentNotesForm({ initial, onSubmit, onCancel, submitting }: SectionFormProps<string>) {
-  const [notes, setNotes] = useState(initial);
-
-  const handleSubmit = async (event: FormEvent) => {
-    event.preventDefault();
-    await onSubmit(notes.trim());
-  };
-
-  return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-3">
-      <Field label="Notes">
-        <Textarea placeholder="e.g. Door seal worn, close gently" value={notes} onChange={(e) => setNotes(e.target.value)} />
-      </Field>
       <FormActions onCancel={onCancel} submitting={submitting} />
     </form>
   );

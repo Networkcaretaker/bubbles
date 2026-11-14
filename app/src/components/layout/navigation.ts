@@ -13,6 +13,8 @@ import {
   Settings,
   FileStack,
   Wrench,
+  FlaskConical,
+  Droplets,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -63,6 +65,8 @@ export const navigation: NavGroup[] = [
       { name: 'Services', href: '/services', icon: WashingMachine },
       { name: 'Items', href: '/items', icon: Shirt },
       { name: 'Equipment', href: '/equipment', icon: Wrench },
+      { name: 'Products', href: '/products', icon: FlaskConical },
+      { name: 'Wash Programs', href: '/wash-programs', icon: Droplets },
       { name: 'Templates', href: '/templates', icon: FileStack },
       { name: 'Users', href: '/users', icon: UserCog },
       { name: 'Settings', href: '/settings', icon: Settings },
