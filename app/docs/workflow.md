@@ -218,9 +218,12 @@ are added and edited. Each machine has:
 
 - a name or number
 - a type: washer, dryer, roller iron, hand iron… (the list of types can grow)
-- a capacity in loads, plus an optional **recommended load** where it's lower (e.g. the dryers)
-- its available settings / programs
-- a status: **available · in use · out of service**
+- make and model
+- a capacity in loads and/or kg (not for irons). No separate "recommended load": the operator decides how full to
+  load a dryer.
+- its available settings / programs (name + approx minutes)
+- a status: **available · in use · out of service** (*in use* is worked out from runs, not set by hand)
+- notes
 
 Later this section can also hold maintenance records.
 

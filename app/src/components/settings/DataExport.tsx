@@ -17,6 +17,7 @@ const LABELS: Record<string, string> = {
   quotes: 'Quotes',
   invoices: 'Invoices',
   templates: 'Templates',
+  equipment: 'Equipment',
 };
 
 // Download a JSON backup of the chosen collections

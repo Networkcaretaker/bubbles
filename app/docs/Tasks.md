@@ -13,16 +13,24 @@ The previous checklist is in [ReworkTasks.md](ReworkTasks.md). Its open "Later" 
 ## Phase 0 – Prep
 - [x] `workflow` branch
 - [x] Commit `workflow.md`, `Tasks.md` and `ReworkTasks.md`
-- [ ] Decide what happens to existing data: WO-0001 and the basic Batch records (export, then clear or convert)
-- [ ] Firebase Storage set up with rules (needed for issue photos in Phase 4 and vendor invoice photos in Phase 7)
+- [x] Existing work orders and basic Batch records cleared (James)
+- [x] Firebase Storage activated (James); storage rules still to write, in Phase 4 with issue photos
 
 ## Phase 1 – Setup lists
 Things other records point to, so they come first. All edited in the app, nothing hard-coded.
 
 **Equipment**
-- [ ] `Equipment`: name, type (washer, dryer, roller iron, hand iron… list can grow), capacity in loads,
-      recommended load?, programs/settings, status (available · in use · out of service)
-- [ ] Equipment section: list with type and status filters, add, page with sections
+Decisions (2026-11-14): types are a fixed list in code (washer, dryer, roller iron, hand iron, other); each machine
+lists its programs (name + approx minutes); only *available* / *out of service* is stored, *in use* will come from
+runs; extras: make, model, capacity in kg, notes. No recommended load (James, 2026-11-14).
+- [x] `Equipment` (`equipment`): name, type, status, make, model, capacity in loads, capacity in kg, programs, notes
+- [x] Equipment section under Setup: list with search and type/status filters, add; page with Details (including
+      capacity, hidden for irons), Programs, Notes, Record; Copy (for identical machines); delete with confirmation
+- [x] `equipment` added to `firestore.rules` and Settings → Data export
+- [x] Rules deployed and tested in the app (James)
+- [x] Automated checks with the test accounts (add, edit, clear capacity, programs, copy, delete, owner and manager,
+      signed-out refused): 24/24 pass
+- [ ] Later (Phase 5): protect equipment used by runs from deletion
 
 **Products and wash programs**
 - [ ] `Product`: name, type, status (a plain list; stock comes later)

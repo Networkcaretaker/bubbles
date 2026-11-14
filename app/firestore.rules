@@ -21,7 +21,7 @@ service cloud.firestore {
     match /{collection}/{docId} {
       allow read, write: if isStaff()
         && collection in ['clients', 'client-jobs', 'contacts', 'items', 'services', 'work-orders', 'counters',
-                         'batches', 'quotes', 'invoices', 'templates'];
+                         'batches', 'quotes', 'invoices', 'templates', 'equipment'];
     }
   }
 }

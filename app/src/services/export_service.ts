@@ -13,6 +13,7 @@ export const EXPORTABLE_COLLECTIONS = [
   'quotes',
   'invoices',
   'templates',
+  'equipment',
 ] as const;
 export type ExportableCollection = (typeof EXPORTABLE_COLLECTIONS)[number];
 
