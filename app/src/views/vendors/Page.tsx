@@ -1,6 +1,7 @@
 
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Handshake, Mail, MapPin, Phone, Trash2, User, WashingMachine } from 'lucide-react';
+import { ArrowLeft, Handshake, Mail, MapPin, Phone, Trash2, WashingMachine } from 'lucide-react';
+import LinkedContactsSection from '../contacts/LinkedContactsSection';
 import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { DetailRow, Panel, Section } from '../../components/ui/Card';
@@ -62,7 +63,7 @@ export default function Page() {
   const handleDelete = async () => {
     const confirmed = await confirmDialog({
       title: `Delete ${vendor.name}?`,
-      message: 'This can’t be undone. To stop using them but keep their history, set them to Inactive instead.',
+      message: 'This can’t be undone. Their contacts are kept but unlinked. To stop using them but keep their history, set them to Inactive instead.',
       confirmLabel: 'Delete',
       danger: true,
     });
@@ -126,24 +127,26 @@ export default function Page() {
         )}
       </Section>
 
-      {/* Contact */}
-      <Section title="Contact" actions={editButton('contact', 'Edit contact')}>
+      {/* The company's own phone, email and address */}
+      <Section title="Contact info" actions={editButton('contact', 'Edit contact info')}>
         {editing === 'contact' ? (
           <VendorContactForm
-            initial={{ contactPerson: vendor.contactPerson ?? '', phone: vendor.phone ?? '', email: vendor.email ?? '', address: vendor.address ?? {} }}
-            onSubmit={(values) => save(values, 'Contact saved')}
+            initial={{ phone: vendor.phone ?? '', email: vendor.email ?? '', address: vendor.address ?? {} }}
+            onSubmit={(values) => save(values, 'Contact info saved')}
             onCancel={() => setEditing(null)}
             submitting={updateVendor.isPending}
           />
         ) : (
           <>
-            <DetailRow icon={User}>{vendor.contactPerson || 'No contact person'}</DetailRow>
             <DetailRow icon={Phone}>{vendor.phone || 'No phone'}</DetailRow>
             <DetailRow icon={Mail}>{vendor.email || 'No email'}</DetailRow>
             <DetailRow icon={MapPin}>{formatAddress(vendor.address)}</DetailRow>
           </>
         )}
       </Section>
+
+      {/* People at the vendor */}
+      <LinkedContactsSection kind="vendor" owner={vendor} />
 
       {/* Usual arrangements */}
       <Section title="Usual arrangements" actions={editButton('arrangements', 'Edit arrangements')}>

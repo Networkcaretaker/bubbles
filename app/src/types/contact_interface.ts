@@ -12,7 +12,14 @@ export type ContactRole =
   | 'owner'
   | 'other';
 
-// A person at a client. The link to the client (and their role there) lives only here.
+// The contact's role at their vendor (a shorter list of its own)
+export type VendorContactRole = 'primary' | 'accounts' | 'driver' | 'other';
+
+// What a contact is linked to: a client, a vendor, or nothing
+export type ContactLinkKind = 'client' | 'vendor';
+
+// A person at a client or a vendor. The link (and their role there) lives only here.
+// A contact links to one client OR one vendor, never both: setting one clears the other.
 export interface Contact {
   id: string;
   name: string;
@@ -20,7 +27,8 @@ export interface Contact {
   phone: string;
   address?: Address;
   clientId?: string | null; // null when not linked to a client
-  role?: ContactRole | null;
+  vendorId?: string | null; // null when not linked to a vendor
+  role?: ContactRole | VendorContactRole | null;
   notes?: Note[];
   timestamp?: Timestamp;
   createdBy?: CreatedBy;

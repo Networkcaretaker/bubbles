@@ -118,12 +118,16 @@ notes become the first note.
 - [ ] Client Job standing instructions stay one agreed text, separate from the notes list (with standing instructions)
 
 **Vendor contacts** (James, 2026-11-15)
-- [ ] Contacts can link to a vendor: add `vendorId` next to `clientId` (one or the other); the contact's type follows
-      from which is set
-- [ ] Contacts list: filter by client or vendor; contact page can link/unlink a vendor
-- [ ] Vendor page: Contacts section (add existing or new, change role, unlink), like the Client page
-- [ ] Vendor's single "contact person" replaced by linked contacts (company phone, email and address stay)
-- [ ] Deleting a vendor unlinks its contacts, like clients
+Decision (2026-11-15): vendor contacts get their own shorter role list: Primary, Accounts, Driver, Other.
+- [x] Contacts can link to a vendor: `vendorId` next to `clientId`, one or the other (`contactLink()` sets one and
+      clears the other); the contact's type follows from which is set
+- [x] Contacts list: "Linked to" filter (not linked, any client, any vendor, or one of them); cards show the client or
+      vendor. New contact and the contact page's "Linked to" section: nobody / client / vendor → which → role
+- [x] Shared `LinkedContactsSection` on the Client and Vendor pages (link existing, new, change role, unlink);
+      replaces the client-only Contacts section
+- [x] Vendor's "contact person" removed (Eroski's was empty); its "Contact info" keeps the company phone, email, address
+- [x] Deleting a vendor unlinks its contacts, like clients
+- [x] Automated checks with the test accounts: 16/16 pass
 
 ## Phase 3 – Work orders and the New Work Order wizard
 - [ ] `WorkOrder`: due date required, new statuses (scheduled → received → processing → ready →

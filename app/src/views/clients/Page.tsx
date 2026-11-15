@@ -15,7 +15,7 @@ import { clientHooks, clientJobHooks, contactHooks } from '../../hooks/clientHoo
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 import { ContactInfoForm, DetailsForm } from './Form';
-import ContactsSection from './ContactsSection';
+import LinkedContactsSection from '../contacts/LinkedContactsSection';
 import ClientJobsSection from './ClientJobsSection';
 import { NotesSection } from '../../components/notes/NotesSection';
 import { useSectionEditing } from '../../hooks/useSectionEditing';
@@ -158,7 +158,7 @@ export default function Page() {
       </Section>
 
       {/* Contacts */}
-      <ContactsSection client={client} />
+      <LinkedContactsSection kind="client" owner={client} />
 
       {/* Client Jobs */}
       <ClientJobsSection client={client} />

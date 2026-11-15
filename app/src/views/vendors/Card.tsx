@@ -1,4 +1,4 @@
-import { CalendarClock, Info, Mail, MapPin, Phone, User } from 'lucide-react';
+import { CalendarClock, Info, Mail, MapPin, Phone } from 'lucide-react';
 import type { Vendor } from '../../types/vendor_interface';
 import { Card as BaseCard, CardAction, CardActions, CardSection, DetailRow } from '../../components/ui/Card';
 import { Avatar, Badge } from '../../components/ui/Badge';
@@ -26,8 +26,7 @@ export default function Card({ vendor, expanded, onToggle }: CardProps) {
       expanded={expanded}
       onToggle={onToggle}
     >
-      <CardSection title="Contact">
-        {vendor.contactPerson && <DetailRow icon={User}>{vendor.contactPerson}</DetailRow>}
+      <CardSection title="Contact info">
         <DetailRow icon={Phone}>{vendor.phone || 'No phone'}</DetailRow>
         <DetailRow icon={Mail}>{vendor.email || 'No email'}</DetailRow>
         <DetailRow icon={MapPin}>{formatAddress(vendor.address)}</DetailRow>

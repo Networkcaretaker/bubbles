@@ -1,6 +1,6 @@
 
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Building2, Contact as ContactIcon, Mail, MapPin, Phone, Trash2 } from 'lucide-react';
+import { ArrowLeft, Building2, Contact as ContactIcon, Handshake, Mail, MapPin, Phone, Trash2 } from 'lucide-react';
 import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { CardAction, CardActions, DetailRow, Panel, Section } from '../../components/ui/Card';
@@ -12,13 +12,14 @@ import type { Contact } from '../../types/contact_interface';
 import { contactRoleLabel, whatsappNumber } from '../../functions/client_functions';
 import { formatAddress } from '../../functions/shared_functions';
 import { clientHooks, contactHooks } from '../../hooks/clientHooks';
+import { vendorHooks } from '../../hooks/vendorHooks';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 import { ContactDetailsForm, ContactLinkForm } from './Form';
 import { NotesSection } from '../../components/notes/NotesSection';
 import { useSectionEditing } from '../../hooks/useSectionEditing';
 
-type EditingSection = 'client' | 'details';
+type EditingSection = 'link' | 'details';
 
 export default function Page() {
   const { id } = useParams<{ id: string }>();
@@ -26,7 +27,9 @@ export default function Page() {
   const contactQuery = contactHooks.useOne(id);
   const contact = contactQuery.data;
   const { data: client } = clientHooks.useOne(contact?.clientId ?? undefined);
+  const { data: vendor } = vendorHooks.useOne(contact?.vendorId ?? undefined);
   const { data: clients = [] } = clientHooks.useList();
+  const { data: vendors = [] } = vendorHooks.useList();
   const updateContact = contactHooks.useUpdate();
   const removeContact = contactHooks.useRemove();
   const { editing, setEditing, editButton } = useSectionEditing<EditingSection>();
@@ -77,6 +80,12 @@ export default function Page() {
   };
 
   const whatsapp = whatsappNumber(contact.phone);
+  // Whoever the contact is linked to (a client or a vendor), for the summary and the "Linked to" section
+  const linkedTo = client
+    ? { name: client.name, to: `/clients/${client.id}`, icon: Building2 }
+    : vendor
+      ? { name: vendor.name, to: `/vendors/${vendor.id}`, icon: Handshake }
+      : null;
 
   return (
     <BasePage
@@ -96,7 +105,7 @@ export default function Page() {
             <Avatar name={contact.name} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-lg font-bold text-white">{contact.name}</p>
-              <p className="truncate text-xs font-medium text-accent-300">{client?.name ?? 'No client'}</p>
+              <p className="truncate text-xs font-medium text-accent-300">{linkedTo?.name ?? 'Not linked'}</p>
             </div>
             {contact.role && <Badge>{contactRoleLabel(contact.role)}</Badge>}
           </div>
@@ -110,24 +119,25 @@ export default function Page() {
         </div>
       </Panel>
 
-      {/* Client and role */}
-      <Section title="Client" actions={editButton('client', 'Change client or role')}>
-        {editing === 'client' ? (
+      {/* Linked to a client or vendor, and role */}
+      <Section title="Linked to" actions={editButton('link', 'Change link or role')}>
+        {editing === 'link' ? (
           <ContactLinkForm
-            initial={{ clientId: contact.clientId ?? null, role: contact.role ?? null }}
+            initial={{ clientId: contact.clientId ?? null, vendorId: contact.vendorId ?? null, role: contact.role ?? null }}
             clients={clients}
-            onSubmit={(values) => save(values, 'Client and role saved')}
+            vendors={vendors}
+            onSubmit={(values) => save(values, 'Link and role saved')}
             onCancel={() => setEditing(null)}
             submitting={updateContact.isPending}
           />
-        ) : client ? (
-          <Link to={`/clients/${client.id}`} className="flex items-center gap-2 hover:text-accent-300">
-            <Building2 className="h-3 w-3 shrink-0" />
-            <span className="font-bold">{client.name}</span>
+        ) : linkedTo ? (
+          <Link to={linkedTo.to} className="flex items-center gap-2 hover:text-accent-300">
+            <linkedTo.icon className="h-3 w-3 shrink-0" />
+            <span className="font-bold">{linkedTo.name}</span>
             {contact.role && <span className="text-muted-300">· {contactRoleLabel(contact.role)}</span>}
           </Link>
         ) : (
-          <p className="text-muted-300">Not linked to a client. Use the pencil to choose one.</p>
+          <p className="text-muted-300">Not linked to a client or vendor. Use the pencil to choose one.</p>
         )}
       </Section>
 

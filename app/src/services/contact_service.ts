@@ -9,4 +9,7 @@ export const contactService = {
 
   // Contacts linked to one client, sorted by name
   getForClient: (clientId: string) => listWhere<Contact>('contacts', 'clientId', clientId, "load the client's contacts"),
+
+  // Contacts linked to one vendor, sorted by name
+  getForVendor: (vendorId: string) => listWhere<Contact>('contacts', 'vendorId', vendorId, "load the vendor's contacts"),
 };

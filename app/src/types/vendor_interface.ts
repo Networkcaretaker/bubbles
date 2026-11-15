@@ -20,7 +20,7 @@ export interface Vendor {
   type: VendorType;
   status: VendorStatus;
   taxId: string; // NIF / CIF, as on their invoices
-  contactPerson: string;
+  // The company's own phone, email and address. People at the vendor are contacts linked by vendorId.
   phone: string;
   email: string;
   address: Address;

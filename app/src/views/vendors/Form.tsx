@@ -58,9 +58,9 @@ export function VendorDetailsForm({ initial, onSubmit, onCancel, submitLabel = '
   );
 }
 
-// ---------- Contact: person, phone, email, address ----------
+// ---------- Contact info: the company's phone, email and address (people are linked contacts) ----------
 
-export type VendorContactValues = Pick<Vendor, 'contactPerson' | 'phone' | 'email' | 'address'>;
+export type VendorContactValues = Pick<Vendor, 'phone' | 'email' | 'address'>;
 
 export function VendorContactForm({ initial, onSubmit, onCancel, submitting }: SectionFormProps<VendorContactValues>) {
   const [values, setValues] = useState(initial);
@@ -73,14 +73,11 @@ export function VendorContactForm({ initial, onSubmit, onCancel, submitting }: S
       setEmailError('Enter a valid email address');
       return;
     }
-    await onSubmit({ ...values, email, phone: values.phone.trim(), contactPerson: values.contactPerson.trim() });
+    await onSubmit({ ...values, email, phone: values.phone.trim() });
   };
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-3">
-      <Field label="Contact person">
-        <Input value={values.contactPerson} onChange={(e) => setValues({ ...values, contactPerson: e.target.value })} />
-      </Field>
       <FieldRow>
         <Field label="Phone">
           <Input type="tel" value={values.phone} onChange={(e) => setValues({ ...values, phone: e.target.value })} />

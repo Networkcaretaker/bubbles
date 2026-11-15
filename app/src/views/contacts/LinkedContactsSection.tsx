@@ -1,38 +1,46 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Link2, Pencil, Phone, Unlink, UserPlus, X } from 'lucide-react';
-import type { Client } from '../../types/client_interface';
-import type { ContactRole } from '../../types/contact_interface';
+import type { Contact, ContactLinkKind } from '../../types/contact_interface';
 import { Section } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { IconButton } from '../../components/ui/IconButton';
 import { Field, FieldRow, Select } from '../../components/ui/Form';
 import { ErrorState, Spinner } from '../../components/ui/States';
-import { CONTACT_ROLE_OPTIONS, contactRoleLabel } from '../../functions/client_functions';
+import { contactLink, contactRoleLabel, contactRoleOptionsFor } from '../../functions/client_functions';
 import { contactHooks } from '../../hooks/clientHooks';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
-import ContactForm from '../contacts/Form';
-import type { ContactFormValues } from '../contacts/Form';
+import ContactForm from './Form';
+import type { ContactFormValues } from './Form';
 
 type Mode = 'view' | 'manage' | 'link' | 'new';
 
-// The client's contacts. The link is stored on each contact (clientId + role).
-export default function ContactsSection({ client }: { client: Client }) {
-  const linked = contactHooks.useForClient(client.id);
+interface LinkedContactsSectionProps {
+  kind: ContactLinkKind; // Whose page this is
+  owner: { id: string; name: string }; // The client or vendor
+}
+
+// A client's or vendor's contacts. The link is stored on each contact (clientId or vendorId, plus role).
+export default function LinkedContactsSection({ kind, owner }: LinkedContactsSectionProps) {
+  const forClient = contactHooks.useForClient(kind === 'client' ? owner.id : undefined);
+  const forVendor = contactHooks.useForVendor(kind === 'vendor' ? owner.id : undefined);
+  const linked = kind === 'client' ? forClient : forVendor;
   const { data: allContacts = [] } = contactHooks.useList();
   const updateContact = contactHooks.useUpdate();
   const createContact = contactHooks.useCreate();
 
+  const roleOptions = contactRoleOptionsFor(kind);
   const [mode, setMode] = useState<Mode>('view');
   const [pickId, setPickId] = useState('');
-  const [pickRole, setPickRole] = useState<ContactRole>('primary');
+  const [pickRole, setPickRole] = useState<string>('primary');
 
-  const unlinked = allContacts.filter((contact) => !contact.clientId);
+  // Only contacts that aren't linked to anyone can be linked here
+  const unlinked = allContacts.filter((contact) => !contact.clientId && !contact.vendorId);
   const contacts = linked.data ?? [];
 
-  const changeRole = async (id: string, role: ContactRole) => {
+  const changeRole = async (id: string, role: Contact['role']) => {
     try {
       await updateContact.mutateAsync({ id, changes: { role } });
     } catch {
@@ -44,12 +52,12 @@ export default function ContactsSection({ client }: { client: Client }) {
   const unlink = async (id: string, name: string) => {
     const confirmed = await confirmDialog({
       title: `Unlink ${name}?`,
-      message: `${name} will be kept in Contacts, just no longer linked to ${client.name}.`,
+      message: `${name} will be kept in Contacts, just no longer linked to ${owner.name}.`,
       confirmLabel: 'Unlink',
     });
     if (!confirmed) return;
     try {
-      await updateContact.mutateAsync({ id, changes: { clientId: null, role: null } });
+      await updateContact.mutateAsync({ id, changes: contactLink(null, null, null) });
     } catch {
       return;
     }
@@ -60,22 +68,22 @@ export default function ContactsSection({ client }: { client: Client }) {
     const contact = unlinked.find((c) => c.id === pickId);
     if (!contact) return;
     try {
-      await updateContact.mutateAsync({ id: contact.id, changes: { clientId: client.id, role: pickRole } });
+      await updateContact.mutateAsync({ id: contact.id, changes: contactLink(kind, owner.id, pickRole as Contact['role']) });
     } catch {
       return;
     }
-    toast.success(`${contact.name} linked to ${client.name}`);
+    toast.success(`${contact.name} linked to ${owner.name}`);
     setPickId('');
     setMode('manage');
   };
 
   const addNew = async (values: ContactFormValues) => {
     try {
-      await createContact.mutateAsync({ ...values, clientId: client.id });
+      await createContact.mutateAsync({ ...values, ...contactLink(kind, owner.id, values.role), notes: [] });
     } catch {
       return;
     }
-    toast.success(`${values.name} added to ${client.name}`);
+    toast.success(`${values.name} added to ${owner.name}`);
     setMode('manage');
   };
 
@@ -116,9 +124,9 @@ export default function ContactsSection({ client }: { client: Client }) {
             <div className="flex shrink-0 items-center gap-1">
               <Select
                 aria-label={`Role of ${contact.name}`}
-                options={CONTACT_ROLE_OPTIONS}
+                options={roleOptions}
                 value={contact.role ?? 'other'}
-                onChange={(e) => changeRole(contact.id, e.target.value as ContactRole)}
+                onChange={(e) => changeRole(contact.id, e.target.value as Contact['role'])}
                 className="!w-36 !py-1 text-xs"
               />
               <IconButton icon={Unlink} label={`Unlink ${contact.name}`} onClick={() => unlink(contact.id, contact.name)} />
@@ -141,7 +149,7 @@ export default function ContactsSection({ client }: { client: Client }) {
         </div>
       )}
       {mode === 'manage' && unlinked.length === 0 && (
-        <p className="text-muted-300">Every contact is already linked to a client, so only "New contact" is available.</p>
+        <p className="text-muted-300">Every contact is already linked to a client or vendor, so only "New contact" is available.</p>
       )}
 
       {/* Link an existing, unlinked contact */}
@@ -157,7 +165,7 @@ export default function ContactsSection({ client }: { client: Client }) {
               />
             </Field>
             <Field label="Role">
-              <Select options={CONTACT_ROLE_OPTIONS} value={pickRole} onChange={(e) => setPickRole(e.target.value as ContactRole)} />
+              <Select options={roleOptions} value={pickRole} onChange={(e) => setPickRole(e.target.value)} />
             </Field>
           </FieldRow>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
@@ -171,11 +179,11 @@ export default function ContactsSection({ client }: { client: Client }) {
         </div>
       )}
 
-      {/* Create a new contact for this client */}
+      {/* Create a new contact for this client or vendor */}
       {mode === 'new' && (
         <div className="rounded-lg border border-accent-500/30 bg-brand-900/30 p-3">
           <ContactForm
-            fixedClientId={client.id}
+            fixedLink={{ kind, id: owner.id }}
             initial={{ role: 'primary' }}
             onSubmit={addNew}
             onCancel={() => setMode('manage')}

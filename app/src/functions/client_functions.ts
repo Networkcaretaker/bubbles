@@ -1,5 +1,5 @@
 import type { ClientStatus, ClientType, JobType } from '../types/client_interface';
-import type { ContactRole } from '../types/contact_interface';
+import type { Contact, ContactLinkKind, ContactRole, VendorContactRole } from '../types/contact_interface';
 import type { ClientJobStatus } from '../types/client_job_interface';
 import type { BadgeTone } from '../components/ui/Badge';
 import { labelFrom } from './shared_functions';
@@ -60,6 +60,27 @@ export const CONTACT_ROLE_OPTIONS: { value: ContactRole; label: string }[] = [
   { value: 'other', label: 'Other' },
 ];
 
+export const VENDOR_CONTACT_ROLE_OPTIONS: { value: VendorContactRole; label: string }[] = [
+  { value: 'primary', label: 'Primary' },
+  { value: 'accounts', label: 'Accounts' },
+  { value: 'driver', label: 'Driver' },
+  { value: 'other', label: 'Other' },
+];
+
+// The role list that fits what the contact is linked to
+export const contactRoleOptionsFor = (kind: ContactLinkKind) => (kind === 'vendor' ? VENDOR_CONTACT_ROLE_OPTIONS : CONTACT_ROLE_OPTIONS);
+
+// What a contact is linked to, or null when it isn't linked
+export const contactLinkKind = (contact: Pick<Contact, 'clientId' | 'vendorId'>): ContactLinkKind | null =>
+  contact.clientId ? 'client' : contact.vendorId ? 'vendor' : null;
+
+// The fields that link a contact to one client or vendor (clearing the other), or to nothing
+export const contactLink = (kind: ContactLinkKind | null, id: string | null, role: Contact['role']) => ({
+  clientId: kind === 'client' ? id : null,
+  vendorId: kind === 'vendor' ? id : null,
+  role: kind && id ? (role ?? 'other') : null,
+});
+
 export const CLIENT_JOB_STATUS_OPTIONS: { value: ClientJobStatus; label: string }[] = [
   { value: 'active', label: 'Active' },
   { value: 'inactive', label: 'Inactive' },
@@ -71,7 +92,8 @@ export const clientTypeLabel = (value?: ClientType) => labelFrom(CLIENT_TYPE_OPT
 export const jobTypeLabel = (value?: JobType) => labelFrom(JOB_TYPE_OPTIONS, value);
 // Same without the emoji, e.g. "Motor Yacht"
 export const jobTypeName = (value?: JobType) => jobTypeLabel(value).replace(/^\S+\s/, '');
-export const contactRoleLabel = (value?: ContactRole | null) => labelFrom(CONTACT_ROLE_OPTIONS, value);
+export const contactRoleLabel = (value?: Contact['role']) =>
+  labelFrom<string>([...CONTACT_ROLE_OPTIONS, ...VENDOR_CONTACT_ROLE_OPTIONS], value);
 
 // Phone number in the form WhatsApp links need (digits only), or undefined
 export const whatsappNumber = (phone?: string) => phone?.replace(/\D/g, '') || undefined;

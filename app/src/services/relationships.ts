@@ -26,5 +26,6 @@ export const USED_BY: Record<string, UsageCheck[]> = {
 // - contacts: nothing points at a contact
 // - items: nothing points at an item yet (work order lines will, later)
 // - equipment, wash programs: nothing points at them yet (process steps and Client Job overrides will, later)
-// - vendors: outsourcing records will also point at them (Phase 7); add that check here then
+// - vendors: outsourcing records will also point at them (Phase 7); add that check here then.
+//   Deleting a vendor unlinks its contacts (like clients), so contacts don't block it.
 // Deleting a client also unlinks its contacts and deletes its client jobs (if no work orders use them).

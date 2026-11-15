@@ -44,7 +44,6 @@ export default function Main() {
     try {
       created = await createVendor.mutateAsync({
         ...details,
-        contactPerson: '',
         phone: '',
         email: '',
         address: {},
@@ -57,7 +56,7 @@ export default function Main() {
     } catch {
       return; // The error message is shown automatically; keep the form open
     }
-    toast.success(`${details.name} added. Add their contact details below.`);
+    toast.success(`${details.name} added. Add their contact info and contacts below.`);
     navigate(`/vendors/${created.id}`);
   };
 
@@ -94,7 +93,7 @@ export default function Main() {
             <Field label="Search">
               <Input
                 type="search"
-                placeholder="Name, contact, phone, email or NIF…"
+                placeholder="Name, phone, email or NIF…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 autoFocus
@@ -117,7 +116,7 @@ export default function Main() {
           query={vendors}
           getKey={(vendor) => vendor.id}
           filter={(vendor) =>
-            matchesSearch(search, vendor.name, vendor.contactPerson, vendor.phone, vendor.email, vendor.taxId, vendorTypeLabel(vendor.type)) &&
+            matchesSearch(search, vendor.name, vendor.phone, vendor.email, vendor.taxId, vendorTypeLabel(vendor.type)) &&
             (!type || vendor.type === type) &&
             (!status || vendor.status === status)
           }

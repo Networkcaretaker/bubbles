@@ -46,4 +46,13 @@ export const contactHooks = {
       enabled: Boolean(clientId),
     });
   },
+
+  // Contacts linked to one vendor. Refreshes automatically after any contact change.
+  useForVendor(vendorId: string | undefined) {
+    return useQuery({
+      queryKey: ['contacts', 'vendor', vendorId ?? ''],
+      queryFn: () => contactService.getForVendor(vendorId as string),
+      enabled: Boolean(vendorId),
+    });
+  },
 };
