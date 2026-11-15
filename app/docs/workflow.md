@@ -337,7 +337,9 @@ counted → washing → drying → ironing → packing → ready
 
 Some services are done by another company, e.g. carpet cleaning.
 
-- **Vendors:** a list of the companies we use (carpet cleaner, dry cleaner, alterations…).
+- **Vendors:** a list of the companies we use (carpet cleaner, dry cleaner, alterations…). Each records its NIF,
+  contact details and **usual arrangements** (who takes the work out, who brings it back, usual turnaround in days,
+  usual payment method), which fill in each outsourcing record.
 - **Each service says who does it:** *in-house* or *outsourced*, with a default vendor. Carpet Cleaning → outsourced
   to X, so the app flags it automatically.
 - **What gets sent out is a batch or a sub-batch.** A whole carpet job is a batch. One suit that needs dry cleaning

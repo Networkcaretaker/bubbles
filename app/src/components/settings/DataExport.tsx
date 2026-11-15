@@ -20,6 +20,7 @@ const LABELS: Record<string, string> = {
   equipment: 'Equipment',
   products: 'Products',
   'wash-programs': 'Wash Programs',
+  vendors: 'Vendors',
 };
 
 // Download a JSON backup of the chosen collections

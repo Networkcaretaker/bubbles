@@ -51,8 +51,18 @@ item category, one program per category; products get brand, supplier and notes.
 - [ ] Later (Phase 2): Client Job override of the wash program; then protect programs in use from deletion
 
 **Vendors**
-- [ ] Slim down `Vendor` (name, contact details, services they do, notes, status)
-- [ ] Vendors section
+Decisions (2026-11-15): slim core (name, type, active/inactive, contact, address, notes) plus NIF, usual logistics,
+usual turnaround and usual payment method; product suppliers stay free text until stock and reordering.
+- [x] `Vendor` (`vendors`) replaces the old sketch (also removed the unused `VendorService` and `OutsourcedJob`):
+      name, type (carpet cleaner, dry cleaner, alterations & repair, specialist cleaner, supplier, other), status,
+      NIF, contact person, phone, email, address, going out (vendor collects / we deliver), coming back (vendor
+      delivers / we collect), turnaround days, payment method (cash, card, transfer), notes
+- [x] Vendors section under Setup: list with search and type/status filters, call/email/WhatsApp from the card; page
+      with Details, Contact, Usual arrangements, Notes, Record; delete with confirmation
+- [x] Rules deployed (adds `vendors`); added to Settings → Data export
+- [x] Automated checks with the test accounts (save, contact, arrangements set and cleared, owner and manager,
+      signed-out refused): 15/15 pass
+- [ ] Later: services that use the vendor shown on its page (next task); protect vendors in use from deletion
 
 **Catalogue additions**
 - [ ] `CatalogItem`: default services and drying method (tumble / hang)

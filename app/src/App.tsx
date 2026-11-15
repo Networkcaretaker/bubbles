@@ -26,6 +26,8 @@ import Products from './views/products/Main';
 import ProductPage from './views/products/Page';
 import WashPrograms from './views/wash-programs/Main';
 import WashProgramPage from './views/wash-programs/Page';
+import Vendors from './views/vendors/Main';
+import VendorPage from './views/vendors/Page';
 import WorkOrders from './views/work-orders/Main';
 import WorkOrderPage from './views/work-orders/Page';
 import Settings from './views/Settings';
@@ -78,6 +80,8 @@ function App() {
               <Route path="products/:id" element={<ProductPage />} />
               <Route path="wash-programs" element={<WashPrograms />} />
               <Route path="wash-programs/:id" element={<WashProgramPage />} />
+              <Route path="vendors" element={<Vendors />} />
+              <Route path="vendors/:id" element={<VendorPage />} />
               <Route path="work-orders" element={<WorkOrders />} />
               <Route path="work-orders/:id" element={<WorkOrderPage />} />
               <Route path="jobs/*" element={<Navigate to="/work-orders" replace />} />
