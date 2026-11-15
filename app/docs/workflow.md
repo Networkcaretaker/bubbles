@@ -136,12 +136,14 @@ Each Client Job (villa, yacht, club…) holds what staff currently remember:
 | Usual turnaround | 4 days: fills in the work order's due date |
 | Inspection level | **Basic** (very bad stains only) · **Standard** · **Detailed** (all stains, yacht-style) |
 | Keep bags separate | Yes / No |
-| Wash program overrides | "Always use the fragrance-free detergent" |
+| Wash program overrides | Per item category: Towels → *Towels 40° fragrance-free*; other categories keep their default |
 | Packing style | "Bed sets, towels by size" (a hint for staff, not enforced) |
-| Delivery zone | Zone 1: fills in collection and delivery charges |
-| Notes | "Fold towels in threes" |
+| Instructions | One agreed text: "Fold towels in threes. Gate code 4471." |
+| Delivery zone | Zone 1: fills in collection and delivery charges *(Phase 9)* |
 
-These show at the top of every batch for that job, so every member of staff works to the same standard.
+New Client Jobs start with a **4-day** turnaround, **Standard** inspection and bags **not** kept separate. These show
+at the top of every batch for that job, so every member of staff works to the same standard. Comments and history go
+in the job's **notes** instead (see [Notes on records](#notes-on-records)).
 
 ---
 

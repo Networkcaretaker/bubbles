@@ -1,8 +1,8 @@
-import { Building2, Info, MapPin, StickyNote } from 'lucide-react';
+import { Building2, ClipboardCheck, Info, ListChecks, MapPin, StickyNote } from 'lucide-react';
 import type { ClientJob } from '../../types/client_job_interface';
 import { Card as BaseCard, CardAction, CardActions, CardSection, DetailRow } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
-import { jobTypeName } from '../../functions/client_functions';
+import { jobTypeName, standingSummary } from '../../functions/client_functions';
 import { formatAddress, formatIcon } from '../../functions/shared_functions';
 import { latestNoteText } from '../../functions/note_functions';
 
@@ -35,6 +35,8 @@ export default function Card({ job, clientName, expanded, onToggle }: CardProps)
       <CardSection>
         <DetailRow icon={Building2}>{clientName ?? 'No client'}</DetailRow>
         <DetailRow icon={MapPin}>{formatAddress(job.address)}</DetailRow>
+        {standingSummary(job) && <DetailRow icon={ClipboardCheck}>{standingSummary(job)}</DetailRow>}
+        {job.instructions && <DetailRow icon={ListChecks}>{job.instructions}</DetailRow>}
         {latestNoteText(job.notes) && <DetailRow icon={StickyNote}>{latestNoteText(job.notes)}</DetailRow>}
       </CardSection>
       <CardActions>

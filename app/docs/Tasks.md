@@ -115,7 +115,19 @@ notes become the first note.
 - [x] One-off conversion of the 9 records still holding a text (8 empty → empty list; MY Serenity "Crew laundry
       Mondays and Thursdays." → first note, by "Unknown" as the job predates createdBy). Backup taken first; a second
       dry run found nothing left. Consider moving MY Serenity's note into its standing instructions later
-- [ ] Client Job standing instructions stay one agreed text, separate from the notes list (with standing instructions)
+- [x] Client Job standing instructions stay one agreed text, separate from the notes list
+
+**Standing instructions** (2026-11-15)
+Decisions: wash program overrides per item category; packing style and instructions are separate texts; new jobs
+start with Standard inspection, 4-day turnaround, bags not separate.
+- [x] `ClientJob`: turnaroundDays, inspectionLevel (basic / standard / detailed), keepBagsSeparate, packingStyle,
+      instructions, washProgramOverrides (category → program; `washProgramIds` kept in step)
+- [x] New jobs get `NEW_CLIENT_JOB_DEFAULTS` in `clientJobService.create` (from the Client Jobs list and the Client page)
+- [x] Client Job page: "Standing instructions" and "Wash program overrides" sections; card shows the summary and
+      instructions. `StandingInstructionsView` is shared, ready for the top of every batch (Phase 4)
+- [x] A wash program can't be deleted while a Client Job overrides with it; its page lists those jobs
+- [x] Automated checks with the test accounts: 11/11 pass
+- [ ] The 3 existing jobs (Villa Sol, Villa Del Mar, MY Serenity) show "Not set" until filled in (James)
 
 **Vendor contacts** (James, 2026-11-15)
 Decision (2026-11-15): vendor contacts get their own shorter role list: Primary, Accounts, Driver, Other.

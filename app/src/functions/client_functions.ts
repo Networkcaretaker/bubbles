@@ -1,8 +1,8 @@
 import type { ClientStatus, ClientType, JobType } from '../types/client_interface';
 import type { Contact, ContactLinkKind, ContactRole, VendorContactRole } from '../types/contact_interface';
-import type { ClientJobStatus } from '../types/client_job_interface';
+import type { ClientJob, ClientJobStatus, InspectionLevel } from '../types/client_job_interface';
 import type { BadgeTone } from '../components/ui/Badge';
-import { labelFrom } from './shared_functions';
+import { labelFrom, plural } from './shared_functions';
 
 // Labels for dropdowns, filters and badges
 
@@ -80,6 +80,36 @@ export const contactLink = (kind: ContactLinkKind | null, id: string | null, rol
   vendorId: kind === 'vendor' ? id : null,
   role: kind && id ? (role ?? 'other') : null,
 });
+
+export const INSPECTION_LEVEL_OPTIONS: { value: InspectionLevel; label: string; description: string }[] = [
+  { value: 'basic', label: 'Basic', description: 'Very bad stains only' },
+  { value: 'standard', label: 'Standard', description: 'Normal stains' },
+  { value: 'detailed', label: 'Detailed', description: 'Every stain removed (yacht-style)' },
+];
+
+export const inspectionLevelLabel = (value?: InspectionLevel) => labelFrom(INSPECTION_LEVEL_OPTIONS, value);
+
+// "4 days · Standard inspection · bags separate", for list cards ('' when nothing is set)
+export function standingSummary(job: Pick<ClientJob, 'turnaroundDays' | 'inspectionLevel' | 'keepBagsSeparate'>): string {
+  const parts: string[] = [];
+  if (job.turnaroundDays) parts.push(plural(job.turnaroundDays, 'day'));
+  if (job.inspectionLevel) parts.push(`${inspectionLevelLabel(job.inspectionLevel)} inspection`);
+  if (job.keepBagsSeparate) parts.push('bags separate');
+  return parts.join(' · ');
+}
+
+// What a new Client Job starts with (James, 2026-11-15). All editable.
+export const NEW_CLIENT_JOB_DEFAULTS: Pick<
+  ClientJob,
+  'turnaroundDays' | 'inspectionLevel' | 'keepBagsSeparate' | 'washProgramOverrides' | 'packingStyle' | 'instructions'
+> = {
+  turnaroundDays: 4,
+  inspectionLevel: 'standard',
+  keepBagsSeparate: false,
+  washProgramOverrides: [],
+  packingStyle: '',
+  instructions: '',
+};
 
 export const CLIENT_JOB_STATUS_OPTIONS: { value: ClientJobStatus; label: string }[] = [
   { value: 'active', label: 'Active' },

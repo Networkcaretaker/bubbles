@@ -16,9 +16,11 @@ import { confirmDialog } from '../../stores/confirmStore';
 import { JobIcon } from './Card';
 import { NotesSection } from '../../components/notes/NotesSection';
 import { JobDetailsForm, JobLocationForm } from './Form';
+import { StandingInstructionsForm, StandingInstructionsView, WashOverridesForm, WashOverridesView } from './StandingInstructions';
+import { washProgramHooks } from '../../hooks/washingHooks';
 import { useSectionEditing } from '../../hooks/useSectionEditing';
 
-type EditingSection = 'details' | 'location';
+type EditingSection = 'details' | 'instructions' | 'overrides' | 'location';
 
 export default function Page() {
   const { id } = useParams<{ id: string }>();
@@ -28,6 +30,7 @@ export default function Page() {
   const { data: client } = clientHooks.useOne(job?.clientId ?? undefined);
   const updateJob = clientJobHooks.useUpdate();
   const removeJob = clientJobHooks.useRemove();
+  const { data: programs = [] } = washProgramHooks.useList();
   const { editing, setEditing, editButton } = useSectionEditing<EditingSection>();
 
   const backButton = <IconButton icon={ArrowLeft} label="Back to client jobs" onClick={() => navigate('/client-jobs')} />;
@@ -130,6 +133,41 @@ export default function Page() {
               <span className="text-muted-300">Status:</span> {active ? 'Active' : 'Inactive'}
             </p>
           </>
+        )}
+      </Section>
+
+      {/* Standing instructions: what everyone works to for this job */}
+      <Section title="Standing instructions" actions={editButton('instructions', 'Edit standing instructions')}>
+        {editing === 'instructions' ? (
+          <StandingInstructionsForm
+            initial={{
+              turnaroundDays: job.turnaroundDays ?? null,
+              inspectionLevel: job.inspectionLevel ?? 'standard',
+              keepBagsSeparate: job.keepBagsSeparate ?? false,
+              packingStyle: job.packingStyle ?? '',
+              instructions: job.instructions ?? '',
+            }}
+            onSubmit={(values) => save(values, 'Standing instructions saved')}
+            onCancel={() => setEditing(null)}
+            submitting={updateJob.isPending}
+          />
+        ) : (
+          <StandingInstructionsView job={job} />
+        )}
+      </Section>
+
+      {/* This job's own wash programs for some item categories */}
+      <Section title="Wash program overrides" actions={editButton('overrides', 'Edit wash program overrides')}>
+        {editing === 'overrides' ? (
+          <WashOverridesForm
+            initial={job.washProgramOverrides ?? []}
+            programs={programs}
+            onSubmit={(washProgramOverrides) => save({ washProgramOverrides }, 'Wash program overrides saved')}
+            onCancel={() => setEditing(null)}
+            submitting={updateJob.isPending}
+          />
+        ) : (
+          <WashOverridesView job={job} programs={programs} />
         )}
       </Section>
 

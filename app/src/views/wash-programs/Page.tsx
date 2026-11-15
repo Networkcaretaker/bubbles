@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Copy, Droplets, FlaskConical, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Briefcase, Copy, Droplets, FlaskConical, Trash2, X } from 'lucide-react';
+import { clientJobHooks } from '../../hooks/clientHooks';
 import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { Panel, Section } from '../../components/ui/Card';
@@ -27,6 +28,7 @@ export default function Page() {
   const program = programQuery.data;
   const { data: programs = [] } = washProgramHooks.useList();
   const { data: products = [] } = productHooks.useList();
+  const { data: clientJobs = [] } = clientJobHooks.useList();
   const updateProgram = washProgramHooks.useUpdate();
   const removeProgram = washProgramHooks.useRemove();
   const createProgram = washProgramHooks.useCreate();
@@ -51,6 +53,13 @@ export default function Page() {
   }
 
   const productById = new Map(products.map((product) => [product.id, product]));
+  // Client Jobs overriding a category's default with this program, and which categories
+  const overriddenBy = clientJobs
+    .map((job) => ({
+      job,
+      categories: (job.washProgramOverrides ?? []).filter((entry) => entry.washProgramId === program.id).map((entry) => entry.category),
+    }))
+    .filter((entry) => entry.categories.length > 0);
 
   // Saves one section's changes and closes its form
   const save = async (changes: Partial<Omit<WashProgram, 'id' | 'timestamp' | 'createdBy'>>, message: string) => {
@@ -243,6 +252,21 @@ export default function Page() {
       </Section>
 
       {/* Notes */}
+      {/* Client Jobs that use this program instead of a category's default */}
+      <Section title={`Client Job overrides${overriddenBy.length ? ` (${overriddenBy.length})` : ''}`}>
+        {overriddenBy.length === 0 ? (
+          <p className="text-muted-300">No Client Job uses this program as an override.</p>
+        ) : (
+          overriddenBy.map(({ job, categories }) => (
+            <Link key={job.id} to={`/client-jobs/${job.id}`} className="flex items-center gap-2 hover:text-accent-300">
+              <Briefcase className="h-3 w-3 shrink-0" />
+              <span className="font-bold">{job.name}</span>
+              <span className="text-muted-300">· {categories.map(itemCategoryLabel).join(', ')}</span>
+            </Link>
+          ))
+        )}
+      </Section>
+
       <NotesSection collection="wash-programs" record={program} placeholder="e.g. Pre-soak heavily stained items" />
 
       <RecordSection timestamp={program.timestamp} createdBy={program.createdBy} />

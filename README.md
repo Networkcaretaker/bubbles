@@ -146,7 +146,7 @@ Dashboard charts use `accent-600` on a `brand-950` surface (checked for contrast
 | `users` | Staff: name, email, phone, role, permissions | Document id = login uid. Changed only by Cloud Functions |
 | `clients` | Name, type, status, phone, email, address | – |
 | `contacts` | People at clients or vendors: name, email, phone, address, role, notes | `clientId` or `vendorId` (one or the other, optional) |
-| `client-jobs` | A client's yacht, property, club…: name, type, status, location, notes | `clientId` (required, can't change) |
+| `client-jobs` | A client's yacht, property, club…: name, type, status, location, standing instructions (turnaround, inspection, bags, packing, instructions), wash program overrides, notes | `clientId` (required, can't change), `washProgramOverrides[].washProgramId` (also `washProgramIds`) |
 | `services` | What the laundry offers: name, category, status, default prices per unit, in-house / outsourced | `defaultVendorId` (outsourced only) |
 | `items` | Things that get laundered: name, category, status, sizes, prices, default process, drying | `prices[].serviceId` (also `serviceIds`, kept automatically), `defaultServiceIds` (ordered) |
 | `equipment` | Machines: name, type, status, make, model, capacity (loads, kg), programs (name + minutes), notes | – |
@@ -162,7 +162,7 @@ Every record also has `timestamp` and `createdBy`.
 **Deleting is protected.** `src/services/relationships.ts` lists what uses each kind of record; a record can't be
 deleted while anything listed there points at it (the message says what, e.g. "3 work orders use it"). Today: clients
 and client jobs are protected by work orders; services by item prices, item default processes and work orders;
-products by wash programs; vendors by services. Each item category can be the default of only one wash program. Deleting a client also deletes
+products by wash programs; wash programs by Client Job overrides; vendors by services. Each item category can be the default of only one wash program. Deleting a client also deletes
 its client jobs and unlinks its contacts; deleting a vendor unlinks its contacts. Usually the answer is to set the record to Inactive instead.
 
 **Work order numbers** come from `counters/work-orders`, increased in the same transaction that creates the order,

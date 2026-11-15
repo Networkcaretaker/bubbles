@@ -1,5 +1,7 @@
 import { orderBy } from 'firebase/firestore';
 import { AppError, createCrudService } from './firebase/crud';
+import { assertNotInUse } from './firebase/usage';
+import { USED_BY } from './relationships';
 import type { NewRecord, RecordChanges } from './firebase/crud';
 import type { WashProgram } from '../types/wash_program_interface';
 import type { ItemCategory } from '../types/item_interface';
@@ -21,10 +23,16 @@ async function assertDefaultsFree(defaultFor: ItemCategory[] | undefined, except
   }
 }
 
-// Nothing points at a wash program yet. When Client Jobs (overrides) and process steps do,
-// add 'wash-programs' to USED_BY in relationships.ts and check it in remove().
+// Client Jobs point at wash programs (overrides); process steps will too (Phase 5: add them to USED_BY then).
 export const washProgramService = {
   ...base,
+
+  // Refused while a Client Job uses the program as an override
+  async remove(id: string): Promise<void> {
+    const program = await base.getOne(id);
+    await assertNotInUse(program.name, USED_BY['wash-programs'], id, 'Change those overrides first, or set it to Inactive.');
+    await base.remove(id);
+  },
 
   async create(data: NewRecord<WashProgram>) {
     await assertDefaultsFree(data.defaultFor);
