@@ -10,7 +10,7 @@ export interface WashProgramProduct {
 }
 
 // Our washing recipe, e.g. "White linen 60°". Stored in 'wash-programs'.
-// Not tied to a machine: at a run the operator picks the machine, its own program, and this recipe.
+// Not tied to a machine: at each wash step the operator picks the machine, its own program, and this recipe.
 export interface WashProgram {
   id: string;
   name: string;

@@ -21,7 +21,7 @@ async function assertDefaultsFree(defaultFor: ItemCategory[] | undefined, except
   }
 }
 
-// Nothing points at a wash program yet. When Client Jobs (overrides) and runs do,
+// Nothing points at a wash program yet. When Client Jobs (overrides) and process steps do,
 // add 'wash-programs' to USED_BY in relationships.ts and check it in remove().
 export const washProgramService = {
   ...base,

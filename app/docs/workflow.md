@@ -88,7 +88,8 @@ Client                     e.g. the property management company
          ├─ Packages       what goes back: "Superking Set × 2", "Towels × 3"
          └─ Charge lines   what's billed: service, unit, quantity, price, where the price came from
 
-Runs                       one machine + one program + one or more batches (wash or tumble dry)
+Process steps              each step a batch goes through: wash, dry, hang dry, iron, treatment
+                           (equipment, programs, products, batches, who, start and end)
 Outsourcing                a batch or sub-batch sent to a vendor, with the vendor's cost and invoice
 ```
 
@@ -99,8 +100,30 @@ Batches are made later, at sorting.
 **Packages are a third, separate stage.** They're how the laundry *goes back*, and they don't need to match the bags
 or the batches.
 
-**Runs and batches are many-to-many.** One run can hold several batches (in netted bags), and one batch can need
-several runs (e.g. 3 loads in single-load machines, or drying in smaller loads than it was washed in).
+**Process steps and batches are many-to-many.** One wash step can hold several batches (in netted bags), and one
+batch can need several steps of the same kind (e.g. 3 loads in single-load machines, or drying in smaller loads than
+it was washed in). Every step is recorded in the same way, so each batch has **one complete history**:
+
+```
+Master Bedroom (Villa Sol)
+ 09:10  Wash    Washer 3 · White linen 60° · Bio detergent 50 ml   Ana
+ 10:05  Dry     Dryer 1  · Low heat                                 Ana
+ 11:30  Iron    Roller iron (large) + Hand iron                     Marta
+ 12:15  Treat   2 pillow cases · stain remover                      Marta
+```
+
+(Earlier versions of this document called wash and dry steps "runs".)
+
+### Notes on records
+
+Clients, contacts, Client Jobs, vendors, equipment, products and wash programs (and later work orders and batches)
+keep a **list of notes**, not a single notes box, so two people never overwrite each other:
+
+- Each note records its text, who wrote it and when, and who last edited it and when.
+- Adding a note only adds that note. Editing or deleting one changes only that note.
+- A note can be edited or deleted by its **author**, or by a **manager or owner**.
+- Notes are for comments and history ("Door seal replaced 12 Nov"). A Client Job's **standing instructions** stay a
+  single agreed text that everyone works to (see [Client Job: standing instructions](#3-client-job-standing-instructions)).
 
 ---
 
@@ -223,7 +246,8 @@ are added and edited. Each machine has:
 - a capacity in loads and/or kg (not for irons). No separate "recommended load": the operator decides how full to
   load a dryer.
 - its available settings / programs (name + approx minutes)
-- a status: **available · in use · out of service** (*in use* is worked out from runs, not set by hand)
+- a status: **available · in use · out of service** (*in use* is worked out from process steps that haven't
+  finished, not set by hand)
 - notes
 
 Later this section can also hold maintenance records.
@@ -254,28 +278,37 @@ items need the large roller iron).
   e.g. "50 ml per load") and an approximate duration, e.g. *White linen 60°*, *Towels 40°, no softener*,
   *Coloureds 30°*.
   - A wash program is **our recipe, not tied to a machine**. Each machine keeps its own programs (see
-    [Equipment](#6-equipment)); at a run the operator picks the machine, its program and the recipe.
+    [Equipment](#6-equipment)); at each wash the operator picks the machine, its program and the recipe.
   - Each **item category** has at most one default program, set on the program ("Default for: Towels"), e.g.
     towels → *Towels 40°*.
   - A **Client Job** can override it.
 
-### A wash run
+### Process steps
+
+Every step a batch goes through is a **process step**, stored in one collection (`process-steps`). Each step records:
+
+| Field | Wash example | Iron example |
+|---|---|---|
+| Type | wash · dry · hang dry · iron · treatment | |
+| Equipment (one or more) | Washer 3 | Roller iron (large) + Hand iron |
+| Machine program + wash program | Cotton 60 + *White linen 60°* | – |
+| Products actually used | Bio detergent 50 ml | – |
+| Batches (one or more, with net/tag numbers when shared) | Master Bedroom (net 2), Twin (net 3) | Master Bedroom |
+| Who, start, end | Ana, 09:10 → 10:05 (end worked out from the program's minutes) | Marta, 11:30 → 12:10 |
+| Notes | | |
+
+### A wash step
 
 When a batch is ready, the app suggests a free washer of a suitable size and the default program. The operator picks
-the machine and program they actually use, and that's what gets logged.
-
-A **run** records:
-
-- the machine and program
-- the batches in it (one or more; shared runs use netted bags, with each batch's net/tag number)
-- the products actually used
-- who started it, the start time, and the end time (worked out from the program's duration)
+the machine and program they actually use, and that's what gets logged as a wash step. Small batches can share one
+wash step, each in its own netted bag.
 
 This gives:
 
 - **Machine status at a glance:** which machines are free, and which finish in 10 minutes.
 - **Traceability:** if a client complains, we know which machine, program and products were used.
-- **Re-washes:** a second run (or a stain-treatment sub-batch) shows in the batch's history.
+- **Re-washes:** a second wash step (or a stain-treatment sub-batch) shows in the batch's history.
+- **Timings for every step:** useful later for knowing how long jobs take and whether prices cover the work.
 
 ---
 
@@ -283,10 +316,10 @@ This gives:
 
 Two methods, set per item by default (see [Catalogue item defaults](#catalogue-item-defaults)):
 
-- **Tumble dry:** a dry run works like a wash run: dryer, program, one or more batches, start and end time. Batches
-  are dried in **smaller loads** than the dryer's full capacity, so a batch may need more than one dry run.
-- **Hang dry:** hang-dry items are split into a **sub-batch** with the status *hang drying* and a start time. The rest
-  of the batch carries on. Hang drying takes **1–2 days**, so it affects due dates (see the timing warning in
+- **Tumble dry:** a dry step works like a wash step: dryer, program, one or more batches, start and end time.
+  Batches are dried in **smaller loads** than the dryer's full capacity, so a batch may need more than one dry step.
+- **Hang dry:** hang-dry items are split into a **sub-batch**, recorded as a *hang dry* step with a start time
+  (status *hang drying*). The rest of the batch carries on. Hang drying takes **1–2 days**, so it affects due dates (see the timing warning in
   [Starting a work order](#4-starting-a-work-order)).
 - **Items that aren't ironed** (e.g. towels) are **folded at the end of drying**.
 
@@ -294,12 +327,14 @@ Two methods, set per item by default (see [Catalogue item defaults](#catalogue-i
 
 ## 9. Ironing and folding
 
-**Batches are ironed one at a time**, so there are no shared runs. Ironing is recorded on the batch itself:
+**Batches are ironed one at a time.** Ironing is an *iron* process step for that one batch:
 
 - who ironed it
 - which equipment was used: one or more pieces (e.g. a roller iron for sheets and a hand iron for pillow cases). The
   operator chooses and logs it.
-- start and finish times *(optional; useful later for knowing how long jobs take and whether prices cover the work)*
+- start and finish times *(useful later for knowing how long jobs take and whether prices cover the work)*
+
+Stain treatment is recorded the same way, as a *treatment* step (products used, who, when).
 
 **Folding** is part of ironing for ironed items, and the end of drying for items that aren't ironed. It isn't a
 separate step, and nothing extra needs recording.
@@ -341,6 +376,10 @@ Some services are done by another company, e.g. carpet cleaning.
 - **Vendors:** a list of the companies we use (carpet cleaner, dry cleaner, alterations…). Each records its NIF,
   contact details and **usual arrangements** (who takes the work out, who brings it back, usual turnaround in days,
   usual payment method), which fill in each outsourcing record.
+- **Vendor contacts** are ordinary contacts linked to the vendor (a contact links to a client *or* a vendor), so the
+  same contact screens are used for both. The vendor keeps its main company phone, email and address.
+- **Vendor costs:** each vendor can list what it charges us per service (later also per product, for suppliers),
+  which fills in the vendor's cost on the outsourcing record.
 - **Each service says who does it:** *in-house* or *outsourced*, with a default vendor. Carpet Cleaning → outsourced
   to X, so the app flags it automatically.
 - **What gets sent out is a batch or a sub-batch.** A whole carpet job is a batch. One suit that needs dry cleaning
@@ -617,7 +656,7 @@ sorting → counted → washing → drying / hang drying → ironing → packing
 
 - **Admin app** (this project, being built now): mobile responsive, full forms, setup and management.
 - **Operator app** (future): mobile only, with wizards and big buttons instead of large forms, so operators can work
-  with minimum effort. This will be the main UX/UI task later. Recording runs, moving batches between steps and
+  with minimum effort. This will be the main UX/UI task later. Recording process steps, moving batches along and
   counting are its main jobs.
 - **Driver app** (future, built alongside the operator app): a collection-and-delivery version for drivers. It shows
   the delivery list, marks stops as delivered or collected, and records payments taken. **User roles** decide what
@@ -640,7 +679,10 @@ sorting → counted → washing → drying / hang drying → ironing → packing
 - **`Quote`** ([quote_interface.ts](../src/types/quote_interface.ts)): attach to a client, Client Job or work order,
   with repeatable/one-off, fixed total or line prices / discount, and an expiry date.
 - **`Client`:** add payment terms (on receipt / fixed date) and an invoice email address.
-- **New collections:** equipment, products, wash programs, runs, outsourcing, package lines (or kept on the batch),
+- **Notes:** a shared `Note` type; every `notes` text field becomes a list of notes (existing text converted to the
+  first note). Clients and contacts get notes too.
+- **`Contact`:** add `vendorId` alongside `clientId` (one or the other), so vendors have contacts.
+- **New collections:** equipment, products, wash programs, process steps (`process-steps`), outsourcing, package lines (or kept on the batch),
   payments, delivery zones *(proposal)*.
 - **Roles:** add a **driver** role with access only to deliveries, collections and payments.
 

@@ -1,15 +1,15 @@
 import type { CreatedBy, Timestamp } from './shared_interface';
 
-// Fixed in code so runs can rely on 'washer' and 'dryer'. Add new types here when needed.
+// Fixed in code so process steps can rely on 'washer' and 'dryer'. Add new types here when needed.
 export type EquipmentType = 'washer' | 'dryer' | 'roller-iron' | 'hand-iron' | 'other';
 
-// 'In use' isn't stored: it will be worked out from runs (workflow Phase 5)
+// 'In use' isn't stored: it will be worked out from unfinished process steps (workflow Phase 5)
 export type EquipmentStatus = 'available' | 'out-of-service';
 
 // A program or setting on the machine itself, e.g. "Cotton 60" (55 min)
 export interface EquipmentProgram {
   name: string;
-  minutes: number | null; // Approx duration, used later to work out when a run ends
+  minutes: number | null; // Approx duration, used later to work out when a step ends
 }
 
 // A machine or piece of equipment, e.g. "Washer 3". Stored in 'equipment'.

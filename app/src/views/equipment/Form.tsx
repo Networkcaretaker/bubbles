@@ -64,7 +64,7 @@ export function EquipmentDetailsForm({ initial, onSubmit, onCancel, submitLabel 
             onChange={(e) => setValues({ ...values, type: e.target.value as EquipmentType })}
           />
         </Field>
-        <Field label="Status" hint="'In use' will show automatically once runs are recorded">
+        <Field label="Status" hint="'In use' will show automatically once process steps are recorded">
           <Select
             options={EQUIPMENT_STATUS_OPTIONS}
             value={values.status}

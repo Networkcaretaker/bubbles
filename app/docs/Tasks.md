@@ -30,7 +30,7 @@ runs; extras: make, model, capacity in kg, notes. No recommended load (James, 20
 - [x] Rules deployed and tested in the app (James)
 - [x] Automated checks with the test accounts (add, edit, clear capacity, programs, copy, delete, owner and manager,
       signed-out refused): 24/24 pass
-- [ ] Later (Phase 5): protect equipment used by runs from deletion
+- [ ] Later (Phase 5): protect equipment used by process steps from deletion
 
 **Products and wash programs**
 Decisions (2026-11-14): a wash program is our own recipe, not tied to a machine (at a run the operator picks the
@@ -96,6 +96,24 @@ in-house or outsourced, with an optional default vendor; Claude proposes default
 - [ ] Walk-ins: quick add (name + phone, type *individual*) with an automatic **General** Client Job
 - [ ] Standing instructions panel (a shared component, shown later at the top of every batch)
 
+**Notes as a list** (James, 2026-11-15) – do first in this phase
+- [ ] Shared `Note` type: text, createdBy, createdAt, updatedAt/updatedBy; records hold `notes: Note[]`
+- [ ] Adding a note only adds that note (`arrayUnion`), editing/deleting one is a transaction, so two people never
+      overwrite each other
+- [ ] Who can edit or delete a note: its author, plus managers and owners (confirmed by James, 2026-11-15)
+- [ ] Shared `NotesSection` replaces `NotesForm` on equipment, products, wash programs, vendors and client jobs
+- [ ] One-off conversion: each existing notes text becomes the first note (export first)
+- [ ] Client Job standing instructions stay one agreed text, separate from the notes list
+- [ ] Notes on Clients and Contacts
+
+**Vendor contacts** (James, 2026-11-15)
+- [ ] Contacts can link to a vendor: add `vendorId` next to `clientId` (one or the other); the contact's type follows
+      from which is set
+- [ ] Contacts list: filter by client or vendor; contact page can link/unlink a vendor
+- [ ] Vendor page: Contacts section (add existing or new, change role, unlink), like the Client page
+- [ ] Vendor's single "contact person" replaced by linked contacts (company phone, email and address stay)
+- [ ] Deleting a vendor unlinks its contacts, like clients
+
 ## Phase 3 – Work orders and the New Work Order wizard
 - [ ] `WorkOrder`: due date required, new statuses (scheduled → received → processing → ready →
       out for delivery → collected / delivered), logistics (none · collection · delivery · both), bags
@@ -103,19 +121,29 @@ in-house or outsourced, with an optional default vendor; Claude proposes default
 - [ ] Due date pre-filled from the Client Job's usual turnaround
 - [ ] Bag labels on screen ("Villa Sol 1/3"); printing them comes with Phase 6
 - [ ] Dashboard: due today / tomorrow / overdue from real data
+- [ ] Client Job page: Work Orders section, filtered by status, active ones (not yet handed over) shown by default
+      (James, 2026-11-15); the same list on the Client page across all its jobs
 
 ## Phase 4 – Batches, counting and inspection *(outline)*
 - Replace the `Batch` type completely; batches belong to a work order and list their bags
 - Item lines with optional group label (room); services filled in from item defaults
+- Batch services (James, 2026-11-15): the batch's own list of services with unit and quantity, e.g. Wash & Dry ×
+  2 loads. Suggested from the items' default processes; per-load / per-kg services go on the batch (staff enter or
+  confirm the loads or kg), per-item services (ironing, stain treatment) are charged from the counted item lines.
+  Example: Master Bedroom = 1 load Wash & Dry + ironing per item; Twin = 2 loads Wash & Dry + ironing per item;
+  Bathroom = 3 loads Wash, Dry & Fold
 - Sub-batches (one level; an item is only ever in one place)
 - Issues: note + photos, where found, status; offer to move items to a sub-batch
 - Expected vs counted; Copy a previous work order (wizard)
 
 ## Phase 5 – Washing, drying and ironing *(outline)*
-- Runs: machine + program + batches (net/tag numbers), products used, who, start/end
-- Machine status at a glance
-- Dry runs in smaller loads; hang-dry sub-batches; timing warning at intake
-- Ironing recorded on the batch (who, equipment, optional times); second inspection
+- Process steps (`process-steps`, James 2026-11-15): one collection for every step a batch goes through (wash, dry,
+  hang dry, iron, treatment): type, equipment (one or more), machine program + wash program, products used (+ amount),
+  batches (net/tag numbers), who, start/end, notes. Each batch shows its full history from these
+- Machine status at a glance (from steps that haven't finished)
+- Dry steps in smaller loads; hang-dry sub-batches as hang dry steps; timing warning at intake
+- Ironing as an iron step (who, equipment, times); stain treatment as a treatment step; second inspection
+- Protect equipment, wash programs and products used by process steps from deletion
 - Batch status loop, *waiting for treatment*, *partly packed*
 
 ## Phase 6 – Packaging and labels *(outline; waiting on printer model and label size)*
@@ -125,9 +153,12 @@ in-house or outsourced, with an optional default vendor; Claude proposes default
 ## Phase 7 – Outsourcing *(outline)*
 - Outsourcing record (vendor, out/back, reference, status, returned count, vendor invoice and payment)
 - Outsourcing list: what's out, what's overdue back; cost vs price
+- Vendor prices (James, 2026-11-15): each vendor's costs per service (service, unit, cost), shown on the vendor page;
+  fills in the vendor's cost on the outsourcing record, and the margin in Phase 8
 
 ## Phase 8 – Pricing and quotes *(outline)*
-- Charge lines on the work order, suggested from batches and item lines, each storing its own price and source
+- Charge lines on the work order, suggested from batches and item lines, each storing its own price and source:
+  one line per batch service (loads/kg × price) and one per item service (counted quantity × item price)
 - Price lookup order: work order quote → Client Job quote → client quote → fixed prices → catalogue
 - Quotes: repeatable / one-off / fixed price, attached to client, Client Job or work order; expiry
 - Wizard: start From a quote
@@ -152,9 +183,11 @@ in-house or outsourced, with an optional default vendor; Claude proposes default
 ## Later
 - [ ] Production Firebase project (a completely new project). The current project stays as the dev environment,
       where testing with the Claude test accounts is safe
-- [ ] Operator app (mobile wizards: counting, runs, moving batches) and driver app
+- [ ] Operator app (mobile wizards: counting, process steps, moving batches) and driver app
 - [ ] Driver role; roles and permissions across screens and rules (from ReworkTasks)
 - [ ] Product stock and reordering; equipment maintenance records
+- [ ] Supplier prices: vendors of type Supplier list their products and costs; a product's free-text supplier becomes
+      a link to a vendor (James, 2026-11-15)
 - [ ] Proof of delivery; delivery list in route order; QR codes on labels
 - [ ] From ReworkTasks: lazy-loaded routes, forgot password, change password, user activity log, existing users'
       role claims, deploy and merge `rework` (James)
