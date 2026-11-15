@@ -1,5 +1,6 @@
 import type { UserRole, RolePermissions } from '../types/user_interface'
 import type { BadgeTone } from '../components/ui/Badge'
+import { labelFrom } from './shared_functions'
 
 // Helper function to get default permissions based on role
 export function getDefaultPermissions(role: UserRole): RolePermissions {
@@ -86,8 +87,7 @@ export const ROLE_TONES: Record<UserRole, BadgeTone> = {
   developer: 'muted',
 };
 
-export const roleLabel = (role: UserRole) =>
-  ROLE_OPTIONS.find((option) => option.value === role)?.label ?? role;
+export const roleLabel = (role: UserRole) => labelFrom(ROLE_OPTIONS, role);
 
 // Saved permissions, or the role's defaults for older records that don't have any
 export const permissionsFor = (user: { role: UserRole; permissions?: RolePermissions }): RolePermissions =>

@@ -2,6 +2,11 @@ import type { ReactNode } from 'react';
 import { AlertCircle, Inbox } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
+// Grey "Not set" for an empty value on a record page
+export function NotSet({ children = 'Not set' }: { children?: string }) {
+  return <span className="text-muted-300">{children}</span>;
+}
+
 export function Spinner({ className = 'h-8 w-8' }: { className?: string }) {
   return (
     <div

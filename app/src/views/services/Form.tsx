@@ -6,6 +6,7 @@ import type { Vendor } from '../../types/vendor_interface';
 import { Field, FieldRow, FormActions, Input, Select, Textarea } from '../../components/ui/Form';
 import { Button } from '../../components/ui/Button';
 import { IconButton } from '../../components/ui/IconButton';
+import type { SectionFormProps } from '../../components/ui/Form';
 import {
   PRICING_UNIT_OPTIONS,
   PROVIDER_OPTIONS,
@@ -14,14 +15,6 @@ import {
   toPrice,
   unitHasNoPrice,
 } from '../../functions/catalog_functions';
-
-interface SectionFormProps<Values> {
-  initial: Values;
-  onSubmit: (values: Values) => Promise<void>;
-  onCancel: () => void;
-  submitLabel?: string;
-  submitting?: boolean;
-}
 
 // ---------- Details: name, category, status, description (also used to add a service) ----------
 

@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Briefcase, Building2, CalendarClock, ClipboardList, Package, Pencil, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Briefcase, Building2, CalendarClock, ClipboardList, Package, Trash2 } from 'lucide-react';
 import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { DetailRow, Panel, Section } from '../../components/ui/Card';
@@ -18,8 +18,9 @@ import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 import { JobIcon } from '../client-jobs/Card';
 import { DatesForm, QuantitiesForm, ServicesForm, StatusForm } from './Form';
+import { useSectionEditing } from '../../hooks/useSectionEditing';
 
-type EditingSection = 'status' | 'dates' | 'quantities' | 'services' | null;
+type EditingSection = 'status' | 'dates' | 'quantities' | 'services';
 
 export default function Page() {
   const { id } = useParams<{ id: string }>();
@@ -31,7 +32,7 @@ export default function Page() {
   const { data: services = [] } = serviceHooks.useList();
   const updateOrder = workOrderHooks.useUpdate();
   const removeOrder = workOrderHooks.useRemove();
-  const [editing, setEditing] = useState<EditingSection>(null);
+  const { editing, setEditing, editButton } = useSectionEditing<EditingSection>();
 
   const serviceById = useMemo(() => new Map(services.map((service) => [service.id, service])), [services]);
 
@@ -92,16 +93,6 @@ export default function Page() {
     toast.success(`${workOrderNumber(order)} deleted`);
     navigate('/work-orders');
   };
-
-  // Pencil / close button for a section's header
-  const editButton = (section: Exclude<EditingSection, null>, label: string) => (
-    <IconButton
-      icon={editing === section ? X : Pencil}
-      label={editing === section ? 'Cancel' : label}
-      active={editing === section}
-      onClick={() => setEditing(editing === section ? null : section)}
-    />
-  );
 
   const serviceIds = order.serviceIds ?? [];
 

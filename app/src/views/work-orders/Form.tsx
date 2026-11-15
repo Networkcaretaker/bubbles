@@ -8,14 +8,7 @@ import { clientJobHooks } from '../../hooks/clientHooks';
 import { formatIcon } from '../../functions/shared_functions';
 import { serviceCategoryLabel } from '../../functions/catalog_functions';
 import { WORK_ORDER_STATUS_OPTIONS, fromDateTimeInput, toDateTimeInput } from '../../functions/work_order_functions';
-
-interface SectionFormProps<Values> {
-  initial: Values;
-  onSubmit: (values: Values) => Promise<void>;
-  onCancel: () => void;
-  submitLabel?: string;
-  submitting?: boolean;
-}
+import type { SectionFormProps } from '../../components/ui/Form';
 
 // ---------- New work order: client, client job, required date ----------
 

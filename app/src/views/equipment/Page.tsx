@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Clock, Copy, Pencil, Trash2, Wrench, X } from 'lucide-react';
+import { ArrowLeft, Clock, Copy, Trash2, Wrench, X } from 'lucide-react';
 import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { DetailRow, Panel, Section } from '../../components/ui/Card';
 import { Avatar, Badge } from '../../components/ui/Badge';
-import { ErrorState, LoadingState } from '../../components/ui/States';
+import { ErrorState, LoadingState, NotSet } from '../../components/ui/States';
 import { RecordSection } from '../../components/ui/RecordSection';
 import type { Equipment } from '../../types/equipment_interface';
 import { equipmentStatusLabel, equipmentTypeLabel, formatCapacity, makeAndModel, typeHasCapacity } from '../../functions/equipment_functions';
@@ -15,8 +15,9 @@ import { confirmDialog } from '../../stores/confirmStore';
 import { EquipmentDetailsForm, EquipmentProgramsForm } from './Form';
 import { NotesForm } from '../../components/forms/NotesForm';
 import type { EquipmentDetailsValues } from './Form';
+import { useSectionEditing } from '../../hooks/useSectionEditing';
 
-type EditingSection = 'details' | 'programs' | 'notes' | null;
+type EditingSection = 'details' | 'programs' | 'notes';
 
 export default function Page() {
   const { id } = useParams<{ id: string }>();
@@ -26,7 +27,7 @@ export default function Page() {
   const updateEquipment = equipmentHooks.useUpdate();
   const removeEquipment = equipmentHooks.useRemove();
   const createEquipment = equipmentHooks.useCreate();
-  const [editing, setEditing] = useState<EditingSection>(null);
+  const { editing, setEditing, editButton } = useSectionEditing<EditingSection>();
   const [copying, setCopying] = useState(false);
 
   const backButton = <IconButton icon={ArrowLeft} label="Back to equipment" onClick={() => navigate('/equipment')} />;
@@ -73,16 +74,6 @@ export default function Page() {
     toast.success(`${equipment.name} deleted`);
     navigate('/equipment');
   };
-
-  // Pencil / close button for a section's header
-  const editButton = (section: Exclude<EditingSection, null>, label: string) => (
-    <IconButton
-      icon={editing === section ? X : Pencil}
-      label={editing === section ? 'Cancel' : label}
-      active={editing === section}
-      onClick={() => setEditing(editing === section ? null : section)}
-    />
-  );
 
   // Copy: new equipment with these details (editable) plus the same programs and notes
   const handleCopy = async (details: EquipmentDetailsValues) => {
@@ -180,12 +171,12 @@ export default function Page() {
               <span className="text-muted-300">Status:</span> {equipmentStatusLabel(equipment.status)}
             </p>
             <p>
-              <span className="text-muted-300">Make and model:</span> {model || <span className="text-muted-300">Not set</span>}
+              <span className="text-muted-300">Make and model:</span> {model || <NotSet />}
             </p>
             {/* Irons don't take loads */}
             {typeHasCapacity(equipment.type) && (
               <p>
-                <span className="text-muted-300">Capacity:</span> {capacity || <span className="text-muted-300">Not set</span>}
+                <span className="text-muted-300">Capacity:</span> {capacity || <NotSet />}
               </p>
             )}
           </>

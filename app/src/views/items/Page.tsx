@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Copy, Pencil, Shirt, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Copy, Shirt, Trash2, X } from 'lucide-react';
 import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { Panel, Section } from '../../components/ui/Card';
 import { Avatar, Badge } from '../../components/ui/Badge';
-import { ErrorState, LoadingState } from '../../components/ui/States';
+import { ErrorState, LoadingState, NotSet } from '../../components/ui/States';
 import { RecordSection } from '../../components/ui/RecordSection';
 import type { CatalogItem, ItemServicePrice, ItemSize } from '../../types/item_interface';
 import type { Service } from '../../types/service_interface';
@@ -24,8 +24,9 @@ import { confirmDialog } from '../../stores/confirmStore';
 import { ItemDetailsForm, ItemPricesForm, ItemSizesForm } from './Form';
 import { ItemProcessForm } from './ProcessForm';
 import type { ItemDetailsValues } from './Form';
+import { useSectionEditing } from '../../hooks/useSectionEditing';
 
-type EditingSection = 'details' | 'process' | 'sizes' | 'prices' | null;
+type EditingSection = 'details' | 'process' | 'sizes' | 'prices';
 
 // One line per size (or one line when there are no sizes). Prices taken from the service default are marked.
 function PriceLines({ entry, service, sizes }: { entry: ItemServicePrice; service?: Service; sizes: ItemSize[] }) {
@@ -54,7 +55,7 @@ export default function Page() {
   const updateItem = itemHooks.useUpdate();
   const removeItem = itemHooks.useRemove();
   const createItem = itemHooks.useCreate();
-  const [editing, setEditing] = useState<EditingSection>(null);
+  const { editing, setEditing, editButton } = useSectionEditing<EditingSection>();
   const [copying, setCopying] = useState(false);
 
   const serviceById = useMemo(() => new Map(services.map((service) => [service.id, service])), [services]);
@@ -120,16 +121,6 @@ export default function Page() {
     toast.success(`${item.name} deleted`);
     navigate('/items');
   };
-
-  // Pencil / close button for a section's header
-  const editButton = (section: Exclude<EditingSection, null>, label: string) => (
-    <IconButton
-      icon={editing === section ? X : Pencil}
-      label={editing === section ? 'Cancel' : label}
-      active={editing === section}
-      onClick={() => setEditing(editing === section ? null : section)}
-    />
-  );
 
   // Copy: a new item with these details (editable) plus the same sizes, prices and default process
   const handleCopy = async (details: ItemDetailsValues) => {
@@ -252,7 +243,7 @@ export default function Page() {
               </ol>
             )}
             <p>
-              <span className="text-muted-300">Drying:</span> {item.drying ? dryingLabel(item.drying) : <span className="text-muted-300">Not set</span>}
+              <span className="text-muted-300">Drying:</span> {item.drying ? dryingLabel(item.drying) : <NotSet />}
             </p>
             <p className="pt-1 text-muted-300">Batches with this item fill in these services. Staff only change the exceptions.</p>
           </>

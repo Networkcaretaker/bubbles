@@ -6,6 +6,7 @@ import type { Address } from '../../types/shared_interface';
 import { Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
 import { AddressFields } from '../../components/forms/AddressFields';
 import { CONTACT_ROLE_OPTIONS } from '../../functions/client_functions';
+import type { SectionFormProps } from '../../components/ui/Form';
 
 export interface ContactFormValues {
   name: string;
@@ -104,13 +105,6 @@ export default function Form({ initial, clients, fixedClientId, onSubmit, onCanc
 }
 
 // ---------- Contact page section forms ----------
-
-interface SectionFormProps<Values> {
-  initial: Values;
-  onSubmit: (values: Values) => Promise<void>;
-  onCancel: () => void;
-  submitting?: boolean;
-}
 
 export interface ContactLinkValues {
   clientId: string | null;

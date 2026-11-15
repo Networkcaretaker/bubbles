@@ -1,11 +1,11 @@
-import { useState } from 'react';
+
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Droplets, FlaskConical, Pencil, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Droplets, FlaskConical, Trash2 } from 'lucide-react';
 import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { Panel, Section } from '../../components/ui/Card';
 import { Avatar, Badge } from '../../components/ui/Badge';
-import { ErrorState, LoadingState } from '../../components/ui/States';
+import { ErrorState, LoadingState, NotSet } from '../../components/ui/States';
 import { RecordSection } from '../../components/ui/RecordSection';
 import { NotesForm } from '../../components/forms/NotesForm';
 import type { Product } from '../../types/product_interface';
@@ -14,8 +14,9 @@ import { productHooks, washProgramHooks } from '../../hooks/washingHooks';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 import { ProductDetailsForm } from './Form';
+import { useSectionEditing } from '../../hooks/useSectionEditing';
 
-type EditingSection = 'details' | 'notes' | null;
+type EditingSection = 'details' | 'notes';
 
 export default function Page() {
   const { id } = useParams<{ id: string }>();
@@ -25,7 +26,7 @@ export default function Page() {
   const { data: programs = [] } = washProgramHooks.useList();
   const updateProduct = productHooks.useUpdate();
   const removeProduct = productHooks.useRemove();
-  const [editing, setEditing] = useState<EditingSection>(null);
+  const { editing, setEditing, editButton } = useSectionEditing<EditingSection>();
 
   const backButton = <IconButton icon={ArrowLeft} label="Back to products" onClick={() => navigate('/products')} />;
 
@@ -74,18 +75,7 @@ export default function Page() {
     navigate('/products');
   };
 
-  // Pencil / close button for a section's header
-  const editButton = (section: Exclude<EditingSection, null>, label: string) => (
-    <IconButton
-      icon={editing === section ? X : Pencil}
-      label={editing === section ? 'Cancel' : label}
-      active={editing === section}
-      onClick={() => setEditing(editing === section ? null : section)}
-    />
-  );
-
   const active = product.status === 'active';
-  const notSet = <span className="text-muted-300">Not set</span>;
 
   return (
     <BasePage
@@ -130,10 +120,10 @@ export default function Page() {
               <span className="text-muted-300">Status:</span> {active ? 'Active' : 'Inactive'}
             </p>
             <p>
-              <span className="text-muted-300">Brand:</span> {product.brand || notSet}
+              <span className="text-muted-300">Brand:</span> {product.brand || <NotSet />}
             </p>
             <p>
-              <span className="text-muted-300">Supplier:</span> {product.supplier || notSet}
+              <span className="text-muted-300">Supplier:</span> {product.supplier || <NotSet />}
             </p>
           </>
         )}

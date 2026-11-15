@@ -1,6 +1,6 @@
-import { useState } from 'react';
+
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Building2, Contact as ContactIcon, Mail, MapPin, Pencil, Phone, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Building2, Contact as ContactIcon, Mail, MapPin, Phone, Trash2 } from 'lucide-react';
 import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { CardAction, CardActions, DetailRow, Panel, Section } from '../../components/ui/Card';
@@ -15,8 +15,9 @@ import { clientHooks, contactHooks } from '../../hooks/clientHooks';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 import { ContactDetailsForm, ContactLinkForm } from './Form';
+import { useSectionEditing } from '../../hooks/useSectionEditing';
 
-type EditingSection = 'client' | 'details' | null;
+type EditingSection = 'client' | 'details';
 
 export default function Page() {
   const { id } = useParams<{ id: string }>();
@@ -27,7 +28,7 @@ export default function Page() {
   const { data: clients = [] } = clientHooks.useList();
   const updateContact = contactHooks.useUpdate();
   const removeContact = contactHooks.useRemove();
-  const [editing, setEditing] = useState<EditingSection>(null);
+  const { editing, setEditing, editButton } = useSectionEditing<EditingSection>();
 
   const backButton = <IconButton icon={ArrowLeft} label="Back to contacts" onClick={() => navigate('/contacts')} />;
 
@@ -73,16 +74,6 @@ export default function Page() {
     toast.success(`${contact.name} deleted`);
     navigate('/contacts');
   };
-
-  // Pencil / close button for a section's header
-  const editButton = (section: Exclude<EditingSection, null>, label: string) => (
-    <IconButton
-      icon={editing === section ? X : Pencil}
-      label={editing === section ? 'Cancel' : label}
-      active={editing === section}
-      onClick={() => setEditing(editing === section ? null : section)}
-    />
-  );
 
   const whatsapp = whatsappNumber(contact.phone);
 

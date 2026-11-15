@@ -6,6 +6,7 @@ import type { Address } from '../../types/shared_interface';
 import { Field, FieldRow, FormActions, Input, Select, Textarea } from '../../components/ui/Form';
 import { AddressFields } from '../../components/forms/AddressFields';
 import { CLIENT_JOB_STATUS_OPTIONS, JOB_TYPE_OPTIONS } from '../../functions/client_functions';
+import type { SectionFormProps } from '../../components/ui/Form';
 
 export interface ClientJobFormValues {
   name: string;
@@ -91,13 +92,6 @@ export default function Form({ initial, clients, fixedClientId, onSubmit, onCanc
 }
 
 // ---------- Client Job page section forms (the client can't be changed after creation) ----------
-
-interface SectionFormProps<Values> {
-  initial: Values;
-  onSubmit: (values: Values) => Promise<void>;
-  onCancel: () => void;
-  submitting?: boolean;
-}
 
 export interface JobDetailsValues {
   name: string;

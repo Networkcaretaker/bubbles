@@ -79,9 +79,15 @@ in-house or outsourced, with an optional default vendor; Claude proposes default
 - [x] Default process for the existing items: James will enter them by hand while testing (proposal shown 2026-11-15)
 
 **Finish**
-- [ ] Rules for the new collections, deployed (James OKs)
-- [ ] Automated checks with the test accounts
-- [ ] Enter today's machines, products and programs through the app
+- [x] Rules for the new collections, deployed (`equipment`, `products`, `wash-programs`, `vendors`)
+- [x] Automated checks with the test accounts: 80/80 pass across the four parts
+- [x] Phase 1 review (2026-11-15): full lint and production build pass; README data model, delete protection and
+      project structure brought up to date; stale "not deployed" comment in `firestore.rules` fixed
+- [x] Tidy-up (no change in behaviour): shared `labelFrom`, number helpers and `plural` in `shared_functions.ts`;
+      `SectionFormProps` in `ui/Form.tsx` (was in 9 forms); `useSectionEditing` hook for the section pencil buttons
+      (was in 10 pages); `<NotSet />` (was 17 copies). Lint, type-check and all 80 checks pass afterwards
+- [ ] Enter today's machines, products, programs, vendors and item defaults through the app (James, while testing)
+- [ ] Later: the app file is now 842 KB (was 730 KB); lazy-loaded routes (in Later) are getting more worthwhile
 
 ## Phase 2 – Clients and Client Jobs: standing instructions
 - [ ] `ClientJob`: usual turnaround, inspection level (basic · standard · detailed), keep bags separate,

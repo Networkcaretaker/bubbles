@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Copy, Droplets, FlaskConical, Pencil, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Copy, Droplets, FlaskConical, Trash2, X } from 'lucide-react';
 import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { Panel, Section } from '../../components/ui/Card';
 import { Avatar, Badge } from '../../components/ui/Badge';
-import { ErrorState, LoadingState } from '../../components/ui/States';
+import { ErrorState, LoadingState, NotSet } from '../../components/ui/States';
 import { RecordSection } from '../../components/ui/RecordSection';
 import { NotesForm } from '../../components/forms/NotesForm';
 import type { WashProgram } from '../../types/wash_program_interface';
@@ -16,8 +16,9 @@ import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 import { WashProgramDefaultsForm, WashProgramDetailsForm, WashProgramProductsForm } from './Form';
 import type { WashProgramDetailsValues } from './Form';
+import { useSectionEditing } from '../../hooks/useSectionEditing';
 
-type EditingSection = 'details' | 'products' | 'defaults' | 'notes' | null;
+type EditingSection = 'details' | 'products' | 'defaults' | 'notes';
 
 export default function Page() {
   const { id } = useParams<{ id: string }>();
@@ -29,7 +30,7 @@ export default function Page() {
   const updateProgram = washProgramHooks.useUpdate();
   const removeProgram = washProgramHooks.useRemove();
   const createProgram = washProgramHooks.useCreate();
-  const [editing, setEditing] = useState<EditingSection>(null);
+  const { editing, setEditing, editButton } = useSectionEditing<EditingSection>();
   const [copying, setCopying] = useState(false);
 
   const backButton = <IconButton icon={ArrowLeft} label="Back to wash programs" onClick={() => navigate('/wash-programs')} />;
@@ -78,16 +79,6 @@ export default function Page() {
     toast.success(`${program.name} deleted`);
     navigate('/wash-programs');
   };
-
-  // Pencil / close button for a section's header
-  const editButton = (section: Exclude<EditingSection, null>, label: string) => (
-    <IconButton
-      icon={editing === section ? X : Pencil}
-      label={editing === section ? 'Cancel' : label}
-      active={editing === section}
-      onClick={() => setEditing(editing === section ? null : section)}
-    />
-  );
 
   const detailsInitial: WashProgramDetailsValues = {
     name: program.name,
@@ -141,7 +132,6 @@ export default function Page() {
   }
 
   const active = program.status === 'active';
-  const notSet = <span className="text-muted-300">Not set</span>;
   const defaultFor = program.defaultFor ?? [];
 
   return (
@@ -183,16 +173,16 @@ export default function Page() {
               <span className="text-muted-300">Status:</span> {active ? 'Active' : 'Inactive'}
             </p>
             <p>
-              <span className="text-muted-300">Cycle:</span> {program.cycle || notSet}
+              <span className="text-muted-300">Cycle:</span> {program.cycle || <NotSet />}
             </p>
             <p>
-              <span className="text-muted-300">Temperature:</span> {program.temperature !== null && program.temperature !== undefined ? `${program.temperature}°C` : notSet}
+              <span className="text-muted-300">Temperature:</span> {program.temperature !== null && program.temperature !== undefined ? `${program.temperature}°C` : <NotSet />}
             </p>
             <p>
-              <span className="text-muted-300">Spin:</span> {program.spin ? `${program.spin} rpm` : notSet}
+              <span className="text-muted-300">Spin:</span> {program.spin ? `${program.spin} rpm` : <NotSet />}
             </p>
             <p>
-              <span className="text-muted-300">Duration:</span> {program.minutes ? `about ${program.minutes} min` : notSet}
+              <span className="text-muted-300">Duration:</span> {program.minutes ? `about ${program.minutes} min` : <NotSet />}
             </p>
           </>
         )}

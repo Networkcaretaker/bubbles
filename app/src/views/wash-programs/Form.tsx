@@ -8,24 +8,8 @@ import { Field, FieldRow, FormActions, Input, Select } from '../../components/ui
 import { Button } from '../../components/ui/Button';
 import { IconButton } from '../../components/ui/IconButton';
 import { ITEM_CATEGORY_OPTIONS, STATUS_OPTIONS } from '../../functions/catalog_functions';
-import { toPositiveNumber } from '../../functions/equipment_functions';
-
-interface SectionFormProps<Values> {
-  initial: Values;
-  onSubmit: (values: Values) => Promise<void>;
-  onCancel: () => void;
-  submitLabel?: string;
-  submitting?: boolean;
-}
-
-const toText = (value: number | null) => (value === null || value === undefined ? '' : String(value));
-
-// Whole number 0 or more (0 °C is unusual but allowed), or null when empty / not valid
-function toWholeNumber(value: string): number | null {
-  if (value.trim() === '') return null;
-  const number = Number(value.replace(',', '.'));
-  return Number.isFinite(number) && number >= 0 ? Math.round(number) : null;
-}
+import { numberToText, toPositiveWholeNumber, toWholeNumber } from '../../functions/shared_functions';
+import type { SectionFormProps } from '../../components/ui/Form';
 
 // ---------- Details: name, status, temperature, cycle, spin, minutes (also used to add and copy) ----------
 
@@ -35,9 +19,9 @@ export function WashProgramDetailsForm({ initial, onSubmit, onCancel, submitLabe
   const [name, setName] = useState(initial.name);
   const [status, setStatus] = useState<WashProgramStatus>(initial.status);
   const [cycle, setCycle] = useState(initial.cycle);
-  const [temperature, setTemperature] = useState(toText(initial.temperature));
-  const [spin, setSpin] = useState(toText(initial.spin));
-  const [minutes, setMinutes] = useState(toText(initial.minutes));
+  const [temperature, setTemperature] = useState(numberToText(initial.temperature));
+  const [spin, setSpin] = useState(numberToText(initial.spin));
+  const [minutes, setMinutes] = useState(numberToText(initial.minutes));
   const [errors, setErrors] = useState<{ name?: string; temperature?: string; spin?: string; minutes?: string }>({});
 
   const handleSubmit = async (event: FormEvent) => {
@@ -46,9 +30,9 @@ export function WashProgramDetailsForm({ initial, onSubmit, onCancel, submitLabe
       name: name.trim(),
       status,
       cycle: cycle.trim(),
-      temperature: toWholeNumber(temperature),
-      spin: toPositiveNumber(spin) === null ? null : Math.round(toPositiveNumber(spin)!),
-      minutes: toPositiveNumber(minutes) === null ? null : Math.round(toPositiveNumber(minutes)!),
+      temperature: toWholeNumber(temperature), // 0 °C is unusual but allowed
+      spin: toPositiveWholeNumber(spin),
+      minutes: toPositiveWholeNumber(minutes),
     };
     const next: typeof errors = {};
     if (!values.name) next.name = 'Enter a name, e.g. White linen 60°';

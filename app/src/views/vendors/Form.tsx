@@ -11,21 +11,14 @@ import type {
 import { Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
 import { AddressFields } from '../../components/forms/AddressFields';
 import { STATUS_OPTIONS } from '../../functions/catalog_functions';
-import { toPositiveNumber } from '../../functions/equipment_functions';
+import { numberToText, toPositiveWholeNumber } from '../../functions/shared_functions';
+import type { SectionFormProps } from '../../components/ui/Form';
 import {
   COMING_BACK_OPTIONS,
   GOING_OUT_OPTIONS,
   VENDOR_PAYMENT_OPTIONS,
   VENDOR_TYPE_OPTIONS,
 } from '../../functions/vendor_functions';
-
-interface SectionFormProps<Values> {
-  initial: Values;
-  onSubmit: (values: Values) => Promise<void>;
-  onCancel: () => void;
-  submitLabel?: string;
-  submitting?: boolean;
-}
 
 // ---------- Details: name, type, status, NIF (also used to add a vendor) ----------
 
@@ -115,12 +108,12 @@ export function VendorArrangementsForm({ initial, onSubmit, onCancel, submitting
   const [goingOut, setGoingOut] = useState(initial.goingOut ?? '');
   const [comingBack, setComingBack] = useState(initial.comingBack ?? '');
   const [paymentMethod, setPaymentMethod] = useState(initial.paymentMethod ?? '');
-  const [days, setDays] = useState(initial.turnaroundDays === null ? '' : String(initial.turnaroundDays));
+  const [days, setDays] = useState(numberToText(initial.turnaroundDays));
   const [daysError, setDaysError] = useState<string>();
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    const parsed = toPositiveNumber(days);
+    const parsed = toPositiveWholeNumber(days);
     if (days.trim() && parsed === null) {
       setDaysError('Enter a number of days above 0, or leave it empty');
       return;
@@ -129,7 +122,7 @@ export function VendorArrangementsForm({ initial, onSubmit, onCancel, submitting
     await onSubmit({
       goingOut: (goingOut || null) as VendorGoingOut | null,
       comingBack: (comingBack || null) as VendorComingBack | null,
-      turnaroundDays: parsed === null ? null : Math.round(parsed),
+      turnaroundDays: parsed,
       paymentMethod: (paymentMethod || null) as VendorPaymentMethod | null,
     });
   };

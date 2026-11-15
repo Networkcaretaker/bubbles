@@ -5,14 +5,7 @@ import type { Address } from '../../types/shared_interface';
 import { Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
 import { AddressFields } from '../../components/forms/AddressFields';
 import { CLIENT_STATUS_OPTIONS, CLIENT_TYPE_OPTIONS } from '../../functions/client_functions';
-
-interface SectionFormProps<Values> {
-  initial: Values;
-  onSubmit: (values: Values) => Promise<void>;
-  onCancel: () => void;
-  submitLabel?: string;
-  submitting?: boolean;
-}
+import type { SectionFormProps } from '../../components/ui/Form';
 
 // ---------- Details: name, type, status (also used to add a new client) ----------
 

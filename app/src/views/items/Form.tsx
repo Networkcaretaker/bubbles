@@ -6,6 +6,7 @@ import type { PricingUnit, Service } from '../../types/service_interface';
 import { Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
 import { Button } from '../../components/ui/Button';
 import { IconButton } from '../../components/ui/IconButton';
+import type { SectionFormProps } from '../../components/ui/Form';
 import {
   ITEM_CATEGORY_OPTIONS,
   ITEM_SIZE_OPTIONS,
@@ -16,14 +17,6 @@ import {
   toPrice,
   unitHasNoPrice,
 } from '../../functions/catalog_functions';
-
-interface SectionFormProps<Values> {
-  initial: Values;
-  onSubmit: (values: Values) => Promise<void>;
-  onCancel: () => void;
-  submitLabel?: string;
-  submitting?: boolean;
-}
 
 // ---------- Details: name, category, status (also used to add an item) ----------
 

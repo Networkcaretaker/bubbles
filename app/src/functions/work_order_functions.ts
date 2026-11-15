@@ -1,5 +1,6 @@
 import type { WorkOrderStatus } from '../types/work_order_interface';
 import type { BadgeTone } from '../components/ui/Badge';
+import { labelFrom } from './shared_functions';
 
 export const WORK_ORDER_STATUS_OPTIONS: { value: WorkOrderStatus; label: string }[] = [
   { value: 'new', label: 'New' },
@@ -19,8 +20,7 @@ export const WORK_ORDER_STATUS_TONES: Record<WorkOrderStatus, BadgeTone> = {
   completed: 'success',
 };
 
-export const workOrderStatusLabel = (status?: WorkOrderStatus) =>
-  WORK_ORDER_STATUS_OPTIONS.find((option) => option.value === status)?.label ?? status ?? '';
+export const workOrderStatusLabel = (status?: WorkOrderStatus) => labelFrom(WORK_ORDER_STATUS_OPTIONS, status);
 
 // "MY Serenity" on 12 Nov 2026 → "my-serenity-261112"
 export function workOrderReference(clientJobName: string, date = new Date()): string {

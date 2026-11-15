@@ -1,5 +1,6 @@
 import type { PricingUnit, Service, ServiceCategory, ServiceProvider, ServiceStatus } from '../types/service_interface';
 import type { CatalogItem, ItemCategory, ItemDrying, ItemServicePrice, ItemSize, ItemStatus } from '../types/item_interface';
+import { labelFrom } from './shared_functions';
 
 // Labels for dropdowns, filters and badges
 
@@ -66,8 +67,6 @@ export const PROVIDER_OPTIONS: { value: ServiceProvider; label: string }[] = [
   { value: 'outsourced', label: 'Outsourced' },
 ];
 
-const labelFrom =<T extends string>(options: { value: T; label: string }[], value?: T | null) =>
-  options.find((option) => option.value === value)?.label ?? value ?? '';
 
 export const serviceCategoryLabel = (value?: ServiceCategory) => labelFrom(SERVICE_CATEGORY_OPTIONS, value);
 export const pricingUnitLabel = (value?: PricingUnit) => labelFrom(PRICING_UNIT_OPTIONS, value);

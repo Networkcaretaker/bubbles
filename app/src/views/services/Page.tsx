@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Copy, Handshake, Pencil, Shirt, Tag, Trash2, WashingMachine, Workflow, X } from 'lucide-react';
+import { ArrowLeft, Copy, Handshake, Shirt, Tag, Trash2, WashingMachine, Workflow, X } from 'lucide-react';
 import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { DetailRow, Panel, Section } from '../../components/ui/Card';
@@ -22,8 +22,9 @@ import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 import { ServiceDetailsForm, ServicePricesForm, ServiceProviderForm } from './Form';
 import type { ServiceDetailsValues } from './Form';
+import { useSectionEditing } from '../../hooks/useSectionEditing';
 
-type EditingSection = 'details' | 'provider' | 'prices' | null;
+type EditingSection = 'details' | 'provider' | 'prices';
 
 export default function Page() {
   const { id } = useParams<{ id: string }>();
@@ -35,7 +36,7 @@ export default function Page() {
   const updateService = serviceHooks.useUpdate();
   const removeService = serviceHooks.useRemove();
   const createService = serviceHooks.useCreate();
-  const [editing, setEditing] = useState<EditingSection>(null);
+  const { editing, setEditing, editButton } = useSectionEditing<EditingSection>();
   const [copying, setCopying] = useState(false);
 
   const backButton = <IconButton icon={ArrowLeft} label="Back to services" onClick={() => navigate('/services')} />;
@@ -87,16 +88,6 @@ export default function Page() {
     toast.success(`${service.name} deleted`);
     navigate('/services');
   };
-
-  // Pencil / close button for a section's header
-  const editButton = (section: Exclude<EditingSection, null>, label: string) => (
-    <IconButton
-      icon={editing === section ? X : Pencil}
-      label={editing === section ? 'Cancel' : label}
-      active={editing === section}
-      onClick={() => setEditing(editing === section ? null : section)}
-    />
-  );
 
   // Copy: a new service with these details (editable) plus the same default prices and who does it
   const handleCopy = async (details: ServiceDetailsValues) => {

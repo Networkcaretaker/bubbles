@@ -5,6 +5,7 @@ import type {
   VendorPaymentMethod,
   VendorType,
 } from '../types/vendor_interface';
+import { labelFrom, plural } from './shared_functions';
 
 // Labels for dropdowns, filters and badges
 
@@ -33,9 +34,6 @@ export const VENDOR_PAYMENT_OPTIONS: { value: VendorPaymentMethod; label: string
   { value: 'transfer', label: 'Bank transfer' },
 ];
 
-const labelFrom = <T extends string>(options: { value: T; label: string }[], value?: T | null) =>
-  options.find((option) => option.value === value)?.label ?? value ?? '';
-
 export const vendorTypeLabel = (value?: VendorType) => labelFrom(VENDOR_TYPE_OPTIONS, value);
 export const goingOutLabel = (value?: VendorGoingOut | null) => labelFrom(GOING_OUT_OPTIONS, value);
 export const comingBackLabel = (value?: VendorComingBack | null) => labelFrom(COMING_BACK_OPTIONS, value);
@@ -44,7 +42,7 @@ export const vendorPaymentLabel = (value?: VendorPaymentMethod | null) => labelF
 // "Vendor collects · We collect · 5 days · Bank transfer", or '' when nothing is set
 export function formatArrangements(vendor: Pick<Vendor, 'goingOut' | 'comingBack' | 'turnaroundDays' | 'paymentMethod'>): string {
   const parts = [goingOutLabel(vendor.goingOut), comingBackLabel(vendor.comingBack)];
-  if (vendor.turnaroundDays) parts.push(`${vendor.turnaroundDays} day${vendor.turnaroundDays === 1 ? '' : 's'}`);
+  if (vendor.turnaroundDays) parts.push(plural(vendor.turnaroundDays, 'day'));
   parts.push(vendorPaymentLabel(vendor.paymentMethod));
   return parts.filter(Boolean).join(' · ');
 }

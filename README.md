@@ -48,7 +48,10 @@ in the app under **Setup → Users**.
 
 ```
 app/
-├── docs/Tasks.md            Rework checklist, decisions and notes
+├── docs/
+│   ├── workflow.md          How the laundry works and how the app models it (the spec for the workflow phases)
+│   ├── Tasks.md             Workflow checklist, decisions and notes
+│   └── ReworkTasks.md       The finished rework checklist
 ├── firebase.json            Hosting, Firestore rules and Functions config
 ├── firestore.rules          Security rules (deployed)
 ├── functions/               Cloud Functions: createUser, updateUser, deleteUser
@@ -57,11 +60,11 @@ app/
     ├── components/
     │   ├── ui/              Shared building blocks (Page, Card, Section, DataList, Form parts, Badge, Button…)
     │   ├── dashboard/       Dashboard tiles and charts
-    │   ├── forms/           Shared form pieces (AddressFields)
+    │   ├── forms/           Shared form pieces (AddressFields, NotesForm)
     │   ├── layout/          AppShell, Sidebar, MobileNavigation, navigation list
     │   └── settings/        Settings tabs and the data export
-    ├── functions/           Labels, option lists and helpers per area (client_, catalog_, work_order_, user_)
-    ├── hooks/               React Query hooks per area (clientHooks, catalogHooks, userHooks…)
+    ├── functions/           Labels, option lists and helpers per area (client_, catalog_, equipment_, washing_, vendor_…)
+    ├── hooks/               React Query hooks per area (clientHooks, catalogHooks, equipmentHooks, washingHooks…)
     ├── lib/                 queryClient, search helper
     ├── services/            Firestore access; firebase/crud.ts is the shared base
     ├── stores/              Zustand stores: auth, toasts, confirm dialog, device settings
@@ -92,8 +95,14 @@ Every rebuilt section follows the same pattern, so a new one is mostly copy-and-
 - `Card.tsx` – expandable `Card` for the list, with `DetailRow`s and `CardAction` buttons.
 - `Page.tsx` – one record: a summary panel, then `Section`s that each have their own ✏️ edit form, and the shared
   `RecordSection` (created by, added, last updated). Delete and Back sit in the header.
-- `Form.tsx` – small forms, one per section, built from `Field`, `Input`, `Select`, `Textarea`, `FieldRow` and
-  `FormActions`. Errors show under the field.
+  `useSectionEditing<'details' | 'notes'>()` (`hooks/useSectionEditing.tsx`) gives `editing`, `setEditing` and
+  `editButton(section, label)` for the pencil/cancel buttons; `<NotSet />` shows an empty value.
+- `Form.tsx` – small forms, one per section, typed with `SectionFormProps<Values>` and built from `Field`, `Input`,
+  `Select`, `Textarea`, `FieldRow` and `FormActions`. Errors show under the field. A plain notes box is the shared
+  `NotesForm`; addresses use `AddressFields`.
+
+Shared helpers in `functions/shared_functions.ts`: `labelFrom(OPTIONS, value)` for option labels, `toPositiveNumber`,
+`toPositiveWholeNumber`, `toWholeNumber` and `numberToText` for numbers typed into forms, `plural`, `formatAddress`.
 
 Messages and confirmations: `toast.success()` / `toast.error()` from `stores/toastStore`, and
 `await confirmDialog({ title, message, danger: true })` from `stores/confirmStore`.
@@ -134,8 +143,12 @@ Dashboard charts use `accent-600` on a `brand-950` surface (checked for contrast
 | `clients` | Name, type, status, phone, email, address | – |
 | `contacts` | People at clients: name, email, phone, address, role | `clientId` (one client, optional) |
 | `client-jobs` | A client's yacht, property, club…: name, type, status, location, notes | `clientId` (required, can't change) |
-| `services` | What the laundry offers: name, category, status, default prices per unit | – |
-| `items` | Things that get laundered: name, category, status, sizes, prices | `prices[].serviceId` (also `serviceIds`, kept automatically) |
+| `services` | What the laundry offers: name, category, status, default prices per unit, in-house / outsourced | `defaultVendorId` (outsourced only) |
+| `items` | Things that get laundered: name, category, status, sizes, prices, default process, drying | `prices[].serviceId` (also `serviceIds`, kept automatically), `defaultServiceIds` (ordered) |
+| `equipment` | Machines: name, type, status, make, model, capacity (loads, kg), programs (name + minutes), notes | – |
+| `products` | Detergents etc.: name, type, status, brand, supplier, notes | – |
+| `wash-programs` | Washing recipes: cycle, temperature, spin, minutes, products + amount, default for item categories | `products[].productId` (also `productIds`, kept automatically) |
+| `vendors` | Companies we send work to: type, status, NIF, contact, address, usual arrangements | – |
 | `work-orders` | Laundry booked in: number (WO-0001), reference, status, dates, bags, items | `clientId`, `clientJobId`, `serviceIds` |
 | `counters` | Last number used, e.g. `counters/work-orders → { last: 42 }` | – |
 | `batches`, `quotes`, `invoices`, `templates` | Name only, for now | – |
@@ -144,7 +157,8 @@ Every record also has `timestamp` and `createdBy`.
 
 **Deleting is protected.** `src/services/relationships.ts` lists what uses each kind of record; a record can't be
 deleted while anything listed there points at it (the message says what, e.g. "3 work orders use it"). Today: clients
-and client jobs are protected by work orders, and services by items and work orders. Deleting a client also deletes
+and client jobs are protected by work orders; services by item prices, item default processes and work orders;
+products by wash programs; vendors by services. Each item category can be the default of only one wash program. Deleting a client also deletes
 its client jobs and unlinks its contacts. Usually the answer is to set the record to Inactive instead.
 
 **Work order numbers** come from `counters/work-orders`, increased in the same transaction that creates the order,

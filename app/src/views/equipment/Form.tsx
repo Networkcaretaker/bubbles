@@ -5,15 +5,9 @@ import type { EquipmentProgram, EquipmentStatus, EquipmentType } from '../../typ
 import { Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
 import { Button } from '../../components/ui/Button';
 import { IconButton } from '../../components/ui/IconButton';
-import { EQUIPMENT_STATUS_OPTIONS, EQUIPMENT_TYPE_OPTIONS, toPositiveNumber, typeHasCapacity } from '../../functions/equipment_functions';
-
-interface SectionFormProps<Values> {
-  initial: Values;
-  onSubmit: (values: Values) => Promise<void>;
-  onCancel: () => void;
-  submitLabel?: string;
-  submitting?: boolean;
-}
+import { EQUIPMENT_STATUS_OPTIONS, EQUIPMENT_TYPE_OPTIONS, typeHasCapacity } from '../../functions/equipment_functions';
+import { numberToText, toPositiveNumber, toPositiveWholeNumber } from '../../functions/shared_functions';
+import type { SectionFormProps } from '../../components/ui/Form';
 
 // ---------- Details: name, type, status, make, model, capacity (also used to add equipment) ----------
 
@@ -27,12 +21,11 @@ export interface EquipmentDetailsValues {
   capacityKg: number | null;
 }
 
-const toText = (value: number | null) => (value === null ? '' : String(value));
 
 export function EquipmentDetailsForm({ initial, onSubmit, onCancel, submitLabel = 'Save', submitting }: SectionFormProps<EquipmentDetailsValues>) {
   const [values, setValues] = useState(initial);
-  const [loads, setLoads] = useState(toText(initial.capacityLoads));
-  const [kg, setKg] = useState(toText(initial.capacityKg));
+  const [loads, setLoads] = useState(numberToText(initial.capacityLoads));
+  const [kg, setKg] = useState(numberToText(initial.capacityKg));
   const [errors, setErrors] = useState<{ name?: string; loads?: string; kg?: string }>({});
 
   const showCapacity = typeHasCapacity(values.type);
@@ -111,7 +104,7 @@ interface ProgramRow {
 }
 
 export function EquipmentProgramsForm({ initial, onSubmit, onCancel, submitting }: SectionFormProps<EquipmentProgram[]>) {
-  const [rows, setRows] = useState<ProgramRow[]>(initial.map((p) => ({ name: p.name, minutes: toText(p.minutes) })));
+  const [rows, setRows] = useState<ProgramRow[]>(initial.map((p) => ({ name: p.name, minutes: numberToText(p.minutes) })));
   const [error, setError] = useState<string>();
 
   const update = (index: number, changes: Partial<ProgramRow>) =>
@@ -126,12 +119,12 @@ export function EquipmentProgramsForm({ initial, onSubmit, onCancel, submitting 
         setError('Give every program a name, or remove the row');
         return;
       }
-      const minutes = toPositiveNumber(row.minutes);
+      const minutes = toPositiveWholeNumber(row.minutes);
       if (row.minutes.trim() && minutes === null) {
         setError(`Minutes for ${name} must be a number above 0, or empty`);
         return;
       }
-      programs.push({ name, minutes: minutes === null ? null : Math.round(minutes) });
+      programs.push({ name, minutes });
     }
     const names = programs.map((p) => p.name.toLowerCase());
     if (new Set(names).size !== names.length) {

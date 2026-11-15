@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// NOT DEPLOYED YET. Deploy after the user Cloud Functions are live and tested.
+// Deployed. Deploy again after every change: firebase deploy --only firestore:rules (from app/)
 // Only signed-in staff (people with a document in /users) can read or write data.
 service cloud.firestore {
   match /databases/{database}/documents {

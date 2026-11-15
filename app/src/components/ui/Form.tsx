@@ -1,6 +1,15 @@
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
 import { Button } from './Button';
 
+// Props shared by the small one-section forms on record pages (Details, Contact, Notes…)
+export interface SectionFormProps<Values> {
+  initial: Values;
+  onSubmit: (values: Values) => Promise<void>;
+  onCancel: () => void;
+  submitLabel?: string;
+  submitting?: boolean;
+}
+
 const controlClass =
   'w-full rounded border border-accent-500 bg-brand-800/70 px-3 py-2 text-accent-50 placeholder:text-muted-400 focus:outline-none focus:ring-2 focus:ring-brand-500 aria-[invalid=true]:border-danger-500 disabled:opacity-50';
 

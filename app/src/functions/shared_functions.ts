@@ -34,3 +34,43 @@ export const formatTagText = (tagText: string) => {
 export const formatIcon = (icon: string): string => {
   return emojiMap[icon as JobType] || '❓';
 };
+
+// ---------- Option lists ----------
+
+export interface Option<T extends string> {
+  value: T;
+  label: string;
+}
+
+// The label for a value in an option list, e.g. labelFrom(VENDOR_TYPE_OPTIONS, 'dry-cleaner') → 'Dry cleaner'.
+// Falls back to the value itself, or '' when there's no value.
+export const labelFrom = <T extends string>(options: Option<T>[], value?: T | null): string =>
+  options.find((option) => option.value === value)?.label ?? value ?? '';
+
+// ---------- Numbers typed into forms ----------
+
+// Typed text → a number above 0 (one decimal place, "2,5" accepted), or null when empty or not valid
+export function toPositiveNumber(value: string): number | null {
+  if (value.trim() === '') return null;
+  const number = Number(value.replace(',', '.'));
+  return Number.isFinite(number) && number > 0 ? Math.round(number * 10) / 10 : null;
+}
+
+// Typed text → a whole number of 1 or more (minutes, days, rpm), or null when empty or not valid
+export function toPositiveWholeNumber(value: string): number | null {
+  const number = toPositiveNumber(value);
+  return number === null ? null : Math.max(1, Math.round(number));
+}
+
+// Typed text → a whole number of 0 or more, or null when empty or not valid
+export function toWholeNumber(value: string): number | null {
+  if (value.trim() === '') return null;
+  const number = Number(value.replace(',', '.'));
+  return Number.isFinite(number) && number >= 0 ? Math.round(number) : null;
+}
+
+// A saved number → text for an input box ('' when not set)
+export const numberToText = (value: number | null | undefined) => (value === null || value === undefined ? '' : String(value));
+
+// "1 load", "3 loads"
+export const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;

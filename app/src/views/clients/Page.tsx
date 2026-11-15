@@ -1,6 +1,6 @@
-import { useState } from 'react';
+
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Building2, Mail, MapPin, Pencil, Phone, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Building2, Mail, MapPin, Phone, Trash2 } from 'lucide-react';
 import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { CardAction, CardActions, DetailRow, Panel, Section } from '../../components/ui/Card';
@@ -17,8 +17,9 @@ import { confirmDialog } from '../../stores/confirmStore';
 import { ContactInfoForm, DetailsForm } from './Form';
 import ContactsSection from './ContactsSection';
 import ClientJobsSection from './ClientJobsSection';
+import { useSectionEditing } from '../../hooks/useSectionEditing';
 
-type EditingSection = 'details' | 'contactInfo' | null;
+type EditingSection = 'details' | 'contactInfo';
 
 export default function Page() {
   const { id } = useParams<{ id: string }>();
@@ -29,7 +30,7 @@ export default function Page() {
   const { data: linkedJobs = [] } = clientJobHooks.useForClient(id);
   const updateClient = clientHooks.useUpdate();
   const removeClient = clientHooks.useRemove();
-  const [editing, setEditing] = useState<EditingSection>(null);
+  const { editing, setEditing, editButton } = useSectionEditing<EditingSection>();
 
   const backButton = <IconButton icon={ArrowLeft} label="Back to clients" onClick={() => navigate('/clients')} />;
 
@@ -81,16 +82,6 @@ export default function Page() {
     toast.success(`${client.name} deleted`);
     navigate('/clients');
   };
-
-  // Pencil / close button for a section's header
-  const editButton = (section: Exclude<EditingSection, null>, label: string) => (
-    <IconButton
-      icon={editing === section ? X : Pencil}
-      label={editing === section ? 'Cancel' : label}
-      active={editing === section}
-      onClick={() => setEditing(editing === section ? null : section)}
-    />
-  );
 
   const whatsapp = whatsappNumber(client.phone);
 

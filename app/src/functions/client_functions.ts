@@ -2,6 +2,7 @@ import type { ClientStatus, ClientType, JobType } from '../types/client_interfac
 import type { ContactRole } from '../types/contact_interface';
 import type { ClientJobStatus } from '../types/client_job_interface';
 import type { BadgeTone } from '../components/ui/Badge';
+import { labelFrom } from './shared_functions';
 
 // Labels for dropdowns, filters and badges
 
@@ -64,8 +65,6 @@ export const CLIENT_JOB_STATUS_OPTIONS: { value: ClientJobStatus; label: string 
   { value: 'inactive', label: 'Inactive' },
 ];
 
-const labelFrom =<T extends string>(options: { value: T; label: string }[], value?: T | null) =>
-  options.find((option) => option.value === value)?.label ?? value ?? '';
 
 export const clientStatusLabel = (value?: ClientStatus) => labelFrom(CLIENT_STATUS_OPTIONS, value);
 export const clientTypeLabel = (value?: ClientType) => labelFrom(CLIENT_TYPE_OPTIONS, value);

@@ -1,6 +1,7 @@
 import type { ProductType } from '../types/product_interface';
 import type { WashProgram } from '../types/wash_program_interface';
 import type { ItemCategory } from '../types/item_interface';
+import { labelFrom } from './shared_functions';
 
 // Labels for dropdowns, filters and badges
 
@@ -13,8 +14,7 @@ export const PRODUCT_TYPE_OPTIONS: { value: ProductType; label: string }[] = [
   { value: 'other', label: 'Other' },
 ];
 
-export const productTypeLabel = (value?: ProductType) =>
-  PRODUCT_TYPE_OPTIONS.find((option) => option.value === value)?.label ?? value ?? '';
+export const productTypeLabel = (value?: ProductType) => labelFrom(PRODUCT_TYPE_OPTIONS, value);
 
 // "60°C · 1000 rpm · about 55 min", or '' when nothing is set
 export function formatWashSettings(program: Pick<WashProgram, 'temperature' | 'spin' | 'minutes'>): string {
