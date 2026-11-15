@@ -44,7 +44,7 @@ export default function Main() {
   const handleAdd = async (details: ItemDetailsValues) => {
     let created;
     try {
-      created = await createItem.mutateAsync({ ...details, sizes: [], prices: [] });
+      created = await createItem.mutateAsync({ ...details, sizes: [], prices: [], defaultServiceIds: [], drying: 'tumble' });
     } catch {
       return; // The error message is shown automatically; keep the form open
     }

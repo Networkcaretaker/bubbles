@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Handshake, Mail, MapPin, Pencil, Phone, Trash2, User, X } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, Handshake, Mail, MapPin, Pencil, Phone, Trash2, User, WashingMachine, X } from 'lucide-react';
 import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { DetailRow, Panel, Section } from '../../components/ui/Card';
@@ -12,6 +12,8 @@ import type { Vendor } from '../../types/vendor_interface';
 import { formatAddress } from '../../functions/shared_functions';
 import { comingBackLabel, goingOutLabel, vendorPaymentLabel, vendorTypeLabel } from '../../functions/vendor_functions';
 import { vendorHooks } from '../../hooks/vendorHooks';
+import { serviceHooks } from '../../hooks/catalogHooks';
+import { servicesForVendor } from '../../functions/catalog_functions';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 import { VendorArrangementsForm, VendorContactForm, VendorDetailsForm } from './Form';
@@ -25,6 +27,7 @@ export default function Page() {
   const vendor = vendorQuery.data;
   const updateVendor = vendorHooks.useUpdate();
   const removeVendor = vendorHooks.useRemove();
+  const { data: services = [] } = serviceHooks.useList();
   const [editing, setEditing] = useState<EditingSection>(null);
 
   const backButton = <IconButton icon={ArrowLeft} label="Back to vendors" onClick={() => navigate('/vendors')} />;
@@ -83,6 +86,7 @@ export default function Page() {
   );
 
   const active = vendor.status === 'active';
+  const vendorServices = servicesForVendor(services, vendor.id);
   const notSet = <span className="text-muted-300">Not set</span>;
 
   return (
@@ -183,6 +187,20 @@ export default function Page() {
           </>
         )}
         <p className="pt-1 text-muted-300">These fill in each outsourcing record and can be changed there.</p>
+      </Section>
+
+      {/* Services sent to this vendor by default */}
+      <Section title={`Services${vendorServices.length ? ` (${vendorServices.length})` : ''}`}>
+        {vendorServices.length === 0 ? (
+          <p className="text-muted-300">No service uses this vendor yet. Set it under "Done by" on an outsourced service.</p>
+        ) : (
+          vendorServices.map((service) => (
+            <Link key={service.id} to={`/services/${service.id}`} className="flex items-center gap-2 font-bold hover:text-accent-300">
+              <WashingMachine className="h-3 w-3 shrink-0" />
+              {service.name}
+            </Link>
+          ))
+        )}
       </Section>
 
       {/* Notes */}

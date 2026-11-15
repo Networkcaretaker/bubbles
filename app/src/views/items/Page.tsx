@@ -11,6 +11,7 @@ import type { CatalogItem, ItemServicePrice, ItemSize } from '../../types/item_i
 import type { Service } from '../../types/service_interface';
 import {
   formatPrice,
+  dryingLabel,
   itemCategoryLabel,
   itemPrice,
   itemSizeLabel,
@@ -21,9 +22,10 @@ import { itemHooks, serviceHooks } from '../../hooks/catalogHooks';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 import { ItemDetailsForm, ItemPricesForm, ItemSizesForm } from './Form';
+import { ItemProcessForm } from './ProcessForm';
 import type { ItemDetailsValues } from './Form';
 
-type EditingSection = 'details' | 'sizes' | 'prices' | null;
+type EditingSection = 'details' | 'process' | 'sizes' | 'prices' | null;
 
 // One line per size (or one line when there are no sizes). Prices taken from the service default are marked.
 function PriceLines({ entry, service, sizes }: { entry: ItemServicePrice; service?: Service; sizes: ItemSize[] }) {
@@ -76,6 +78,7 @@ export default function Page() {
 
   const sizes = item.sizes ?? [];
   const prices = item.prices ?? [];
+  const process = item.defaultServiceIds ?? [];
 
   // Saves one section's changes and closes its form
   const save = async (changes: Partial<Omit<CatalogItem, 'id' | 'timestamp' | 'createdBy'>>, message: string) => {
@@ -128,11 +131,11 @@ export default function Page() {
     />
   );
 
-  // Copy: a new item with these details (editable) plus the same sizes and prices
+  // Copy: a new item with these details (editable) plus the same sizes, prices and default process
   const handleCopy = async (details: ItemDetailsValues) => {
     let created;
     try {
-      created = await createItem.mutateAsync({ ...details, sizes, prices });
+      created = await createItem.mutateAsync({ ...details, sizes, prices, defaultServiceIds: process, drying: item.drying });
     } catch {
       return; // The error message is shown automatically; keep the form open
     }
@@ -153,7 +156,7 @@ export default function Page() {
           <div className="space-y-3">
             <p className="text-lg font-bold text-white">New item</p>
             <p className="text-xs text-accent-200">
-              Copies the sizes and {prices.length} service price{prices.length === 1 ? '' : 's'} from {item.name}. You can change them on the new item afterwards.
+              Copies the default process, sizes and {prices.length} service price{prices.length === 1 ? '' : 's'} from {item.name}. You can change them on the new item afterwards.
             </p>
             <ItemDetailsForm
               initial={{ name: `${item.name} (copy)`, category: item.category, status: item.status }}
@@ -211,6 +214,47 @@ export default function Page() {
             <p>
               <span className="text-muted-300">Status:</span> {active ? 'Active' : 'Inactive'}
             </p>
+          </>
+        )}
+      </Section>
+
+      {/* Default process */}
+      <Section title="Default process" actions={editButton('process', 'Edit default process')}>
+        {editing === 'process' ? (
+          <ItemProcessForm
+            initial={{ defaultServiceIds: process, drying: item.drying ?? 'tumble' }}
+            services={services}
+            onSubmit={(values) => save(values, 'Default process saved')}
+            onCancel={() => setEditing(null)}
+            submitting={updateItem.isPending}
+          />
+        ) : (
+          <>
+            {process.length === 0 ? (
+              <p className="text-muted-300">No default services yet. Use the pencil to add them.</p>
+            ) : (
+              <ol className="space-y-0.5">
+                {process.map((serviceId, index) => {
+                  const service = serviceById.get(serviceId);
+                  return (
+                    <li key={serviceId} className="flex gap-2">
+                      <span className="w-4 text-right text-accent-300">{index + 1}.</span>
+                      {service ? (
+                        <Link to={`/services/${service.id}`} className="font-bold hover:text-accent-300">
+                          {service.name}
+                        </Link>
+                      ) : (
+                        <span className="font-bold text-danger-300">Deleted service</span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+            <p>
+              <span className="text-muted-300">Drying:</span> {item.drying ? dryingLabel(item.drying) : <span className="text-muted-300">Not set</span>}
+            </p>
+            <p className="pt-1 text-muted-300">Batches with this item fill in these services. Staff only change the exceptions.</p>
           </>
         )}
       </Section>

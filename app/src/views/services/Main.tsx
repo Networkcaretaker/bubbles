@@ -41,7 +41,7 @@ export default function Main() {
   const handleAdd = async (details: ServiceDetailsValues) => {
     let created;
     try {
-      created = await createService.mutateAsync({ ...details, prices: [] });
+      created = await createService.mutateAsync({ ...details, prices: [], provider: 'in-house', defaultVendorId: null });
     } catch {
       return; // The error message is shown automatically; keep the form open
     }

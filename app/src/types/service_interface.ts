@@ -14,6 +14,9 @@ export type ServiceCategory =
 
 export type ServiceStatus = 'active' | 'inactive';
 
+// Who does the work. Not set on services added before 2026-11-15, which counts as in-house.
+export type ServiceProvider = 'in-house' | 'outsourced';
+
 // A default price for a service, e.g. €7.50 per kg. Always a number.
 export interface ServicePrice {
   unit: PricingUnit;
@@ -28,6 +31,8 @@ export interface Service {
   status: ServiceStatus;
   description?: string;
   prices: ServicePrice[];
+  provider?: ServiceProvider;
+  defaultVendorId?: string | null; // Only for outsourced services; the vendor normally used
   timestamp?: Timestamp;
   createdBy?: CreatedBy;
 }

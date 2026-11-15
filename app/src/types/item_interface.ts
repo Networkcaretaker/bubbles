@@ -24,6 +24,9 @@ export type ItemSize =
 
 export type ItemStatus = 'active' | 'inactive';
 
+// How the item is usually dried. 'none' = not dried here (e.g. dry cleaned or sent out).
+export type ItemDrying = 'tumble' | 'hang' | 'none';
+
 export interface ItemSizePrice {
   size: ItemSize;
   price: number;
@@ -47,6 +50,10 @@ export interface CatalogItem {
   sizes: ItemSize[];
   prices: ItemServicePrice[];
   serviceIds?: string[]; // The services in `prices`, kept up to date automatically so they can be searched
+  // Default process: the services it usually gets, in the order they happen, e.g. Wash & Dry → Roller Ironing.
+  // Batches fill in their services from these. Not set on items added before 2026-11-15.
+  defaultServiceIds?: string[];
+  drying?: ItemDrying;
   timestamp?: Timestamp;
   createdBy?: CreatedBy;
 }

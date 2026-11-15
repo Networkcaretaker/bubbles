@@ -10,8 +10,12 @@ export const USED_BY: Record<string, UsageCheck[]> = {
     { collection: 'work-orders', field: 'clientJobId', label: 'work order' },
   ],
   services: [
-    { collection: 'items', field: 'serviceIds', contains: true, label: 'item' },
+    { collection: 'items', field: 'serviceIds', contains: true, label: 'item price', labelPlural: 'item prices' },
+    { collection: 'items', field: 'defaultServiceIds', contains: true, label: 'item default process', labelPlural: 'item default processes' },
     { collection: 'work-orders', field: 'serviceIds', contains: true, label: 'work order' },
+  ],
+  vendors: [
+    { collection: 'services', field: 'defaultVendorId', label: 'service' },
   ],
   products: [
     { collection: 'wash-programs', field: 'productIds', contains: true, label: 'wash program' },
@@ -22,4 +26,5 @@ export const USED_BY: Record<string, UsageCheck[]> = {
 // - contacts: nothing points at a contact
 // - items: nothing points at an item yet (work order lines will, later)
 // - equipment, wash programs: nothing points at them yet (runs and Client Job overrides will, later)
+// - vendors: outsourcing records will also point at them (Phase 7); add that check here then
 // Deleting a client also unlinks its contacts and deletes its client jobs (if no work orders use them).

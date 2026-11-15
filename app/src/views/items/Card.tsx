@@ -1,9 +1,9 @@
-import { Info, Ruler, Tag } from 'lucide-react';
+import { Info, Ruler, Tag, Workflow } from 'lucide-react';
 import type { CatalogItem } from '../../types/item_interface';
 import type { Service } from '../../types/service_interface';
 import { Card as BaseCard, CardAction, CardActions, CardSection, DetailRow } from '../../components/ui/Card';
 import { Avatar, Badge } from '../../components/ui/Badge';
-import { itemCategoryLabel, itemSizeLabel, pricingUnitLabel } from '../../functions/catalog_functions';
+import { dryingLabel, formatProcess, itemCategoryLabel, itemSizeLabel, pricingUnitLabel } from '../../functions/catalog_functions';
 
 interface CardProps {
   item: CatalogItem;
@@ -26,6 +26,10 @@ export default function Card({ item, services, expanded, onToggle }: CardProps) 
       onToggle={onToggle}
     >
       <CardSection>
+        <DetailRow icon={Workflow}>
+          {item.defaultServiceIds?.length ? formatProcess(item.defaultServiceIds, services) : 'No default process'}
+          {item.drying && <span className="text-muted-300"> · {dryingLabel(item.drying)}</span>}
+        </DetailRow>
         <DetailRow icon={Ruler}>{sizes.length ? sizes.map(itemSizeLabel).join(', ') : 'No sizes'}</DetailRow>
       </CardSection>
       <CardSection title="Services">

@@ -65,8 +65,18 @@ usual turnaround and usual payment method; product suppliers stay free text unti
 - [ ] Later: services that use the vendor shown on its page (next task); protect vendors in use from deletion
 
 **Catalogue additions**
-- [ ] `CatalogItem`: default services and drying method (tumble / hang)
-- [ ] `Service`: in-house / outsourced, default vendor
+Decisions (2026-11-15): an item's default services are their own ordered list (not ticks on its prices; any active
+service, prices still fall back to the service default); drying is tumble / hang / not dried here; services are
+in-house or outsourced, with an optional default vendor; Claude proposes defaults for the existing items for review.
+- [x] `CatalogItem`: `defaultServiceIds` (ordered) and `drying`; "Default process" section on the item page (pick,
+      reorder, remove), shown on the item card; copied with Copy
+- [x] `Service`: `provider` (missing = in-house) and `defaultVendorId`; "Done by" section on the service page,
+      "Outsourced" badge on the card; service page lists items with it in their default process
+- [x] Vendor page lists the services that use it; a vendor can't be deleted while a service uses it
+- [x] A service can't be deleted while an item has it in its default process
+- [x] Automated checks with the test accounts (process order, drying, provider/vendor set and cleared, both delete
+      blocks, old services count as in-house, owner and manager): 16/16 pass
+- [x] Default process for the existing items: James will enter them by hand while testing (proposal shown 2026-11-15)
 
 **Finish**
 - [ ] Rules for the new collections, deployed (James OKs)

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Copy, Pencil, Shirt, Tag, Trash2, WashingMachine, X } from 'lucide-react';
+import { ArrowLeft, Copy, Handshake, Pencil, Shirt, Tag, Trash2, WashingMachine, Workflow, X } from 'lucide-react';
 import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { DetailRow, Panel, Section } from '../../components/ui/Card';
@@ -8,14 +8,22 @@ import { Avatar, Badge } from '../../components/ui/Badge';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { RecordSection } from '../../components/ui/RecordSection';
 import type { Service } from '../../types/service_interface';
-import { formatPrice, itemsUsingService, serviceCategoryLabel } from '../../functions/catalog_functions';
+import {
+  formatPrice,
+  itemsUsingService,
+  itemsWithDefaultService,
+  providerLabel,
+  serviceCategoryLabel,
+  serviceProvider,
+} from '../../functions/catalog_functions';
 import { itemHooks, serviceHooks } from '../../hooks/catalogHooks';
+import { vendorHooks } from '../../hooks/vendorHooks';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
-import { ServiceDetailsForm, ServicePricesForm } from './Form';
+import { ServiceDetailsForm, ServicePricesForm, ServiceProviderForm } from './Form';
 import type { ServiceDetailsValues } from './Form';
 
-type EditingSection = 'details' | 'prices' | null;
+type EditingSection = 'details' | 'provider' | 'prices' | null;
 
 export default function Page() {
   const { id } = useParams<{ id: string }>();
@@ -23,6 +31,7 @@ export default function Page() {
   const serviceQuery = serviceHooks.useOne(id);
   const service = serviceQuery.data;
   const { data: items = [] } = itemHooks.useList();
+  const { data: vendors = [] } = vendorHooks.useList();
   const updateService = serviceHooks.useUpdate();
   const removeService = serviceHooks.useRemove();
   const createService = serviceHooks.useCreate();
@@ -47,6 +56,9 @@ export default function Page() {
   }
 
   const usedBy = itemsUsingService(items, service.id);
+  const defaultFor = itemsWithDefaultService(items, service.id);
+  const vendor = vendors.find((entry) => entry.id === service.defaultVendorId);
+  const outsourced = serviceProvider(service) === 'outsourced';
 
   // Saves one section's changes and closes its form
   const save = async (changes: Partial<Omit<Service, 'id' | 'timestamp' | 'createdBy'>>, message: string) => {
@@ -86,11 +98,16 @@ export default function Page() {
     />
   );
 
-  // Copy: a new service with these details (editable) plus the same default prices
+  // Copy: a new service with these details (editable) plus the same default prices and who does it
   const handleCopy = async (details: ServiceDetailsValues) => {
     let created;
     try {
-      created = await createService.mutateAsync({ ...details, prices: service.prices });
+      created = await createService.mutateAsync({
+        ...details,
+        prices: service.prices,
+        provider: serviceProvider(service),
+        defaultVendorId: service.defaultVendorId ?? null,
+      });
     } catch {
       return; // The error message is shown automatically; keep the form open
     }
@@ -174,6 +191,32 @@ export default function Page() {
         )}
       </Section>
 
+      {/* Done by */}
+      <Section title="Done by" actions={editButton('provider', 'Edit who does it')}>
+        {editing === 'provider' ? (
+          <ServiceProviderForm
+            initial={{ provider: serviceProvider(service), defaultVendorId: service.defaultVendorId ?? null }}
+            vendors={vendors}
+            onSubmit={(values) => save(values, 'Saved')}
+            onCancel={() => setEditing(null)}
+            submitting={updateService.isPending}
+          />
+        ) : (
+          <>
+            <p>{providerLabel(service)}</p>
+            {outsourced &&
+              (vendor ? (
+                <Link to={`/vendors/${vendor.id}`} className="flex items-center gap-2 font-bold hover:text-accent-300">
+                  <Handshake className="h-3 w-3 shrink-0" />
+                  {vendor.name}
+                </Link>
+              ) : (
+                <p className="text-muted-300">No default vendor yet.</p>
+              ))}
+          </>
+        )}
+      </Section>
+
       {/* Default prices */}
       <Section title="Default prices" actions={editButton('prices', 'Edit prices')}>
         {editing === 'prices' ? (
@@ -195,8 +238,22 @@ export default function Page() {
         <p className="pt-1 text-muted-300">Items can set their own price for this service. These are used when they don't.</p>
       </Section>
 
+      {/* Items that have this service in their default process */}
+      <Section title={`In default process${defaultFor.length ? ` (${defaultFor.length})` : ''}`}>
+        {defaultFor.length === 0 ? (
+          <p className="text-muted-300">No item has this service in its default process. Set it on an item's page.</p>
+        ) : (
+          defaultFor.map((item) => (
+            <Link key={item.id} to={`/items/${item.id}`} className="flex items-center gap-2 font-bold hover:text-accent-300">
+              <Workflow className="h-3 w-3 shrink-0" />
+              {item.name}
+            </Link>
+          ))
+        )}
+      </Section>
+
       {/* Items priced for this service */}
-      <Section title={`Items${usedBy.length ? ` (${usedBy.length})` : ''}`}>
+      <Section title={`Item prices${usedBy.length ? ` (${usedBy.length})` : ''}`}>
         {usedBy.length === 0 ? (
           <p className="text-muted-300">No items have a price for this service yet. Add one from an item's page.</p>
         ) : (

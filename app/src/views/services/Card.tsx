@@ -16,7 +16,13 @@ export default function Card({ service, expanded, onToggle }: CardProps) {
       title={service.name}
       subtitle={serviceCategoryLabel(service.category)}
       avatar={<Avatar name={service.name} />}
-      badge={service.status === 'inactive' ? <Badge tone="muted">Inactive</Badge> : undefined}
+      badge={
+        service.status === 'inactive' ? (
+          <Badge tone="muted">Inactive</Badge>
+        ) : service.provider === 'outsourced' ? (
+          <Badge tone="purple">Outsourced</Badge>
+        ) : undefined
+      }
       expanded={expanded}
       onToggle={onToggle}
     >

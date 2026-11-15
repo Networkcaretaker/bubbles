@@ -1,5 +1,5 @@
-import type { PricingUnit, Service, ServiceCategory, ServiceStatus } from '../types/service_interface';
-import type { CatalogItem, ItemCategory, ItemServicePrice, ItemSize, ItemStatus } from '../types/item_interface';
+import type { PricingUnit, Service, ServiceCategory, ServiceProvider, ServiceStatus } from '../types/service_interface';
+import type { CatalogItem, ItemCategory, ItemDrying, ItemServicePrice, ItemSize, ItemStatus } from '../types/item_interface';
 
 // Labels for dropdowns, filters and badges
 
@@ -55,13 +55,40 @@ export const STATUS_OPTIONS: { value: ServiceStatus & ItemStatus; label: string 
   { value: 'inactive', label: 'Inactive' },
 ];
 
-const labelFrom = <T extends string>(options: { value: T; label: string }[], value?: T | null) =>
+export const DRYING_OPTIONS: { value: ItemDrying; label: string }[] = [
+  { value: 'tumble', label: 'Tumble dry' },
+  { value: 'hang', label: 'Hang dry (1–2 days)' },
+  { value: 'none', label: 'Not dried here' },
+];
+
+export const PROVIDER_OPTIONS: { value: ServiceProvider; label: string }[] = [
+  { value: 'in-house', label: 'In-house' },
+  { value: 'outsourced', label: 'Outsourced' },
+];
+
+const labelFrom =<T extends string>(options: { value: T; label: string }[], value?: T | null) =>
   options.find((option) => option.value === value)?.label ?? value ?? '';
 
 export const serviceCategoryLabel = (value?: ServiceCategory) => labelFrom(SERVICE_CATEGORY_OPTIONS, value);
 export const pricingUnitLabel = (value?: PricingUnit) => labelFrom(PRICING_UNIT_OPTIONS, value);
 export const itemCategoryLabel = (value?: ItemCategory) => labelFrom(ITEM_CATEGORY_OPTIONS, value);
 export const itemSizeLabel = (value?: ItemSize) => labelFrom(ITEM_SIZE_OPTIONS, value);
+export const dryingLabel = (value?: ItemDrying) => labelFrom(DRYING_OPTIONS, value);
+// Services without a provider were added before it existed and count as in-house
+export const serviceProvider = (service: Pick<Service, 'provider'>): ServiceProvider => service.provider ?? 'in-house';
+export const providerLabel = (service: Pick<Service, 'provider'>) => labelFrom(PROVIDER_OPTIONS, serviceProvider(service));
+
+// "Wash & Dry → Roller Ironing", or '' when there are none
+export const formatProcess = (serviceIds: string[] | undefined, services: Map<string, Pick<Service, 'name'>>) =>
+  (serviceIds ?? []).map((id) => services.get(id)?.name ?? 'Deleted service').join(' → ');
+
+// Items that have this service in their default process
+export const itemsWithDefaultService = (items: CatalogItem[], serviceId: string) =>
+  items.filter((item) => item.defaultServiceIds?.includes(serviceId));
+
+// Services normally sent to this vendor
+export const servicesForVendor = (services: Service[], vendorId: string) =>
+  services.filter((service) => service.defaultVendorId === vendorId);
 
 // Units that don't need a price typed in
 export const unitHasNoPrice = (unit: PricingUnit) => unit === 'free' || unit === 'per_quote';

@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
-import type { PricingUnit, ServiceCategory, ServicePrice, ServiceStatus } from '../../types/service_interface';
+import type { PricingUnit, ServiceCategory, ServicePrice, ServiceProvider, ServiceStatus } from '../../types/service_interface';
+import type { Vendor } from '../../types/vendor_interface';
 import { Field, FieldRow, FormActions, Input, Select, Textarea } from '../../components/ui/Form';
 import { Button } from '../../components/ui/Button';
 import { IconButton } from '../../components/ui/IconButton';
 import {
   PRICING_UNIT_OPTIONS,
+  PROVIDER_OPTIONS,
   SERVICE_CATEGORY_OPTIONS,
   STATUS_OPTIONS,
   toPrice,
@@ -137,6 +139,49 @@ export function ServicePricesForm({ initial, onSubmit, onCancel, submitting }: S
       <Button variant="secondary" icon={Plus} onClick={addRow} disabled={usedUnits.length >= PRICING_UNIT_OPTIONS.length}>
         Add price
       </Button>
+      <FormActions onCancel={onCancel} submitting={submitting} />
+    </form>
+  );
+}
+
+// ---------- Done by: in-house or outsourced, with a default vendor ----------
+
+export interface ServiceProviderValues {
+  provider: ServiceProvider;
+  defaultVendorId: string | null;
+}
+
+interface ServiceProviderFormProps extends SectionFormProps<ServiceProviderValues> {
+  vendors: Vendor[];
+}
+
+export function ServiceProviderForm({ initial, vendors, onSubmit, onCancel, submitting }: ServiceProviderFormProps) {
+  const [provider, setProvider] = useState<ServiceProvider>(initial.provider);
+  const [vendorId, setVendorId] = useState(initial.defaultVendorId ?? '');
+
+  // Active vendors, plus the current one if it has been set to inactive
+  const vendorOptions = vendors
+    .filter((vendor) => vendor.status === 'active' || vendor.id === initial.defaultVendorId)
+    .map((vendor) => ({ value: vendor.id, label: vendor.status === 'active' ? vendor.name : `${vendor.name} (inactive)` }));
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    // In-house services never keep a vendor
+    await onSubmit({ provider, defaultVendorId: provider === 'outsourced' && vendorId ? vendorId : null });
+  };
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="space-y-3">
+      <FieldRow>
+        <Field label="Done by">
+          <Select options={PROVIDER_OPTIONS} value={provider} onChange={(e) => setProvider(e.target.value as ServiceProvider)} />
+        </Field>
+        {provider === 'outsourced' && (
+          <Field label="Default vendor" hint={vendorOptions.length ? 'Can be changed on each job' : 'Add vendors under Setup → Vendors first'}>
+            <Select placeholder="None yet" options={vendorOptions} value={vendorId} onChange={(e) => setVendorId(e.target.value)} />
+          </Field>
+        )}
+      </FieldRow>
       <FormActions onCancel={onCancel} submitting={submitting} />
     </form>
   );

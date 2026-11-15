@@ -199,7 +199,8 @@ a quote.
 
 ### Catalogue item defaults
 
-Each catalogue item gets a **default process** and **drying method**:
+Each catalogue item gets a **default process** (an ordered list of services, separate from the services it has
+prices for) and a **drying method** (tumble, hang, or not dried here, e.g. dry-cleaned items):
 
 | Item | Default services | Drying |
 |---|---|---|
