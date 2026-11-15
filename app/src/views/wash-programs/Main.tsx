@@ -44,7 +44,7 @@ export default function Main() {
   const handleAdd = async (details: WashProgramDetailsValues) => {
     let created;
     try {
-      created = await createProgram.mutateAsync({ ...details, products: [], defaultFor: [], notes: '' });
+      created = await createProgram.mutateAsync({ ...details, products: [], defaultFor: [], notes: [] });
     } catch {
       return; // The error message is shown automatically; keep the form open
     }

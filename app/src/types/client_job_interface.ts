@@ -1,5 +1,6 @@
 import type { Address, CreatedBy, Timestamp } from './shared_interface';
 import type { JobType } from './client_interface';
+import type { Note } from './note_interface';
 
 export type ClientJobStatus = 'active' | 'inactive';
 
@@ -12,7 +13,7 @@ export interface ClientJob {
   status: ClientJobStatus;
   clientId?: string | null; // null when not linked to a client
   address?: Address; // Villa address, or marina/berth for a yacht
-  notes?: string;
+  notes?: Note[]; // Older records may still have a plain text here; asNoteList() handles both
   timestamp?: Timestamp;
   createdBy?: CreatedBy;
 }

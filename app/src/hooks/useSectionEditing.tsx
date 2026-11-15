@@ -5,10 +5,10 @@ import { IconButton } from '../components/ui/IconButton';
 // Which section of a record page is being edited (only one at a time), plus the pencil / cancel button for
 // each section's header:
 //
-//   type EditingSection = 'details' | 'notes';
+//   type EditingSection = 'details' | 'contact';
 //   const { editing, setEditing, editButton } = useSectionEditing<EditingSection>();
-//   <Section title="Notes" actions={editButton('notes', 'Edit notes')}>
-//     {editing === 'notes' ? <NotesForm … /> : …}
+//   <Section title="Contact" actions={editButton('contact', 'Edit contact')}>
+//     {editing === 'contact' ? <ContactForm … /> : …}
 export function useSectionEditing<Section extends string>() {
   const [editing, setEditing] = useState<Section | null>(null);
 

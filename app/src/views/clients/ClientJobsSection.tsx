@@ -24,7 +24,7 @@ export default function ClientJobsSection({ client }: { client: Client }) {
 
   const addNew = async (values: ClientJobFormValues) => {
     try {
-      await createJob.mutateAsync({ ...values, clientId: client.id });
+      await createJob.mutateAsync({ ...values, clientId: client.id, notes: [] });
     } catch {
       return; // The error message is shown automatically; keep the form open
     }

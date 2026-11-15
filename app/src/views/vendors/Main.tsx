@@ -52,7 +52,7 @@ export default function Main() {
         comingBack: null,
         turnaroundDays: null,
         paymentMethod: null,
-        notes: '',
+        notes: [],
       });
     } catch {
       return; // The error message is shown automatically; keep the form open

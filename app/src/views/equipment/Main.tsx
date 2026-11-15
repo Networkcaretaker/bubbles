@@ -41,7 +41,7 @@ export default function Main() {
   const handleAdd = async (details: EquipmentDetailsValues) => {
     let created;
     try {
-      created = await createEquipment.mutateAsync({ ...details, programs: [], notes: '' });
+      created = await createEquipment.mutateAsync({ ...details, programs: [], notes: [] });
     } catch {
       return; // The error message is shown automatically; keep the form open
     }

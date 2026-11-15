@@ -17,6 +17,7 @@ import { confirmDialog } from '../../stores/confirmStore';
 import { ContactInfoForm, DetailsForm } from './Form';
 import ContactsSection from './ContactsSection';
 import ClientJobsSection from './ClientJobsSection';
+import { NotesSection } from '../../components/notes/NotesSection';
 import { useSectionEditing } from '../../hooks/useSectionEditing';
 
 type EditingSection = 'details' | 'contactInfo';
@@ -161,6 +162,9 @@ export default function Page() {
 
       {/* Client Jobs */}
       <ClientJobsSection client={client} />
+
+      {/* Notes */}
+      <NotesSection collection="clients" record={client} placeholder="e.g. Prefers WhatsApp to email" />
 
       {/* Record */}
       <RecordSection timestamp={client.timestamp} createdBy={client.createdBy} />

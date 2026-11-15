@@ -1,4 +1,5 @@
 import type { Address, CreatedBy, Timestamp } from './shared_interface';
+import type { Note } from './note_interface';
 
 // The contact's role at their client
 export type ContactRole =
@@ -20,6 +21,7 @@ export interface Contact {
   address?: Address;
   clientId?: string | null; // null when not linked to a client
   role?: ContactRole | null;
+  notes?: Note[];
   timestamp?: Timestamp;
   createdBy?: CreatedBy;
 }

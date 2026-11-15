@@ -1,3 +1,4 @@
+import type { Note } from './note_interface';
 import type { CreatedBy, Timestamp } from './shared_interface';
 
 // Fixed in code; add new types here when needed
@@ -14,7 +15,7 @@ export interface Product {
   status: ProductStatus;
   brand: string;
   supplier: string;
-  notes: string;
+  notes: Note[];
   timestamp?: Timestamp;
   createdBy?: CreatedBy;
 }

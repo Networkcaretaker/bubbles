@@ -1,3 +1,4 @@
+import type { Note } from './note_interface';
 import type { Address, CreatedBy, Timestamp } from './shared_interface';
 
 // Fixed in code; add new types here when needed
@@ -27,7 +28,7 @@ export interface Vendor {
   comingBack: VendorComingBack | null;
   turnaroundDays: number | null;
   paymentMethod: VendorPaymentMethod | null;
-  notes: string;
+  notes: Note[];
   timestamp?: Timestamp;
   createdBy?: CreatedBy;
 }

@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import type { ClientJob, ClientJobStatus } from '../../types/client_job_interface';
 import type { Client, JobType } from '../../types/client_interface';
 import type { Address } from '../../types/shared_interface';
-import { Field, FieldRow, FormActions, Input, Select, Textarea } from '../../components/ui/Form';
+import { Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
 import { AddressFields } from '../../components/forms/AddressFields';
 import { CLIENT_JOB_STATUS_OPTIONS, JOB_TYPE_OPTIONS } from '../../functions/client_functions';
 import type { SectionFormProps } from '../../components/ui/Form';
@@ -14,7 +14,6 @@ export interface ClientJobFormValues {
   status: ClientJobStatus;
   clientId: string | null;
   address: Address;
-  notes: string;
 }
 
 interface FormProps {
@@ -33,7 +32,6 @@ export default function Form({ initial, clients, fixedClientId, onSubmit, onCanc
   const [status, setStatus] = useState<ClientJobStatus>(initial?.status ?? 'active');
   const [clientId, setClientId] = useState(fixedClientId ?? initial?.clientId ?? '');
   const [address, setAddress] = useState<Address>(initial?.address ?? {});
-  const [notes, setNotes] = useState(initial?.notes ?? '');
   const [errors, setErrors] = useState<{ name?: string; client?: string }>({});
 
   const handleSubmit = async (event: FormEvent) => {
@@ -44,7 +42,7 @@ export default function Form({ initial, clients, fixedClientId, onSubmit, onCanc
     if (!clientId) found.client = 'Choose a client';
     setErrors(found);
     if (Object.keys(found).length > 0) return;
-    await onSubmit({ name: name.trim(), jobType, status, clientId, address, notes: notes.trim() });
+    await onSubmit({ name: name.trim(), jobType, status, clientId, address });
   };
 
   return (
@@ -81,10 +79,6 @@ export default function Form({ initial, clients, fixedClientId, onSubmit, onCanc
 
       <p className="pt-1 text-xs font-medium text-accent-400">Location</p>
       <AddressFields value={address} onChange={setAddress} />
-
-      <Field label="Notes" hint="Access codes, laundry preferences, special instructions…">
-        <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} />
-      </Field>
 
       <FormActions onCancel={onCancel} submitting={submitting} submitLabel={submitLabel} />
     </form>
@@ -147,25 +141,6 @@ export function JobLocationForm({ initial, onSubmit, onCancel, submitting }: Sec
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-3">
       <AddressFields value={address} onChange={setAddress} />
-      <FormActions onCancel={onCancel} submitting={submitting} />
-    </form>
-  );
-}
-
-// Notes section
-export function JobNotesForm({ initial, onSubmit, onCancel, submitting }: SectionFormProps<string>) {
-  const [notes, setNotes] = useState(initial);
-
-  const handleSubmit = async (event: FormEvent) => {
-    event.preventDefault();
-    await onSubmit(notes.trim());
-  };
-
-  return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-3">
-      <Field label="Notes" hint="Access codes, laundry preferences, special instructions…">
-        <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={5} />
-      </Field>
       <FormActions onCancel={onCancel} submitting={submitting} />
     </form>
   );

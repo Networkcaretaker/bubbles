@@ -3,6 +3,7 @@ import type { Product } from '../../types/product_interface';
 import { Card as BaseCard, CardAction, CardActions, CardSection, DetailRow } from '../../components/ui/Card';
 import { Avatar, Badge } from '../../components/ui/Badge';
 import { productTypeLabel } from '../../functions/washing_functions';
+import { latestNoteText } from '../../functions/note_functions';
 
 interface CardProps {
   product: Product;
@@ -25,7 +26,7 @@ export default function Card({ product, expanded, onToggle }: CardProps) {
         {product.supplier && <DetailRow icon={Store}>{product.supplier}</DetailRow>}
         {!product.brand && !product.supplier && <p className="text-muted-300">No brand or supplier yet.</p>}
       </CardSection>
-      {product.notes && <CardSection>{product.notes}</CardSection>}
+      {latestNoteText(product.notes) && <CardSection title="Latest note">{latestNoteText(product.notes)}</CardSection>}
       <CardActions>
         <CardAction icon={Info} label={`Open ${product.name}`} to={`/products/${product.id}`} />
       </CardActions>

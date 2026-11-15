@@ -7,7 +7,7 @@ import { DetailRow, Panel, Section } from '../../components/ui/Card';
 import { Avatar, Badge } from '../../components/ui/Badge';
 import { ErrorState, LoadingState, NotSet } from '../../components/ui/States';
 import { RecordSection } from '../../components/ui/RecordSection';
-import { NotesForm } from '../../components/forms/NotesForm';
+import { NotesSection } from '../../components/notes/NotesSection';
 import type { Vendor } from '../../types/vendor_interface';
 import { formatAddress, plural } from '../../functions/shared_functions';
 import { comingBackLabel, goingOutLabel, vendorPaymentLabel, vendorTypeLabel } from '../../functions/vendor_functions';
@@ -19,7 +19,7 @@ import { confirmDialog } from '../../stores/confirmStore';
 import { VendorArrangementsForm, VendorContactForm, VendorDetailsForm } from './Form';
 import { useSectionEditing } from '../../hooks/useSectionEditing';
 
-type EditingSection = 'details' | 'contact' | 'arrangements' | 'notes';
+type EditingSection = 'details' | 'contact' | 'arrangements';
 
 export default function Page() {
   const { id } = useParams<{ id: string }>();
@@ -194,21 +194,7 @@ export default function Page() {
       </Section>
 
       {/* Notes */}
-      <Section title="Notes" actions={editButton('notes', 'Edit notes')}>
-        {editing === 'notes' ? (
-          <NotesForm
-            placeholder="e.g. Closed in August"
-            initial={vendor.notes ?? ''}
-            onSubmit={(notes) => save({ notes }, 'Notes saved')}
-            onCancel={() => setEditing(null)}
-            submitting={updateVendor.isPending}
-          />
-        ) : vendor.notes ? (
-          <p className="whitespace-pre-wrap">{vendor.notes}</p>
-        ) : (
-          <p className="text-muted-300">No notes.</p>
-        )}
-      </Section>
+      <NotesSection collection="vendors" record={vendor} placeholder="e.g. Closed in August" />
 
       <RecordSection timestamp={vendor.timestamp} createdBy={vendor.createdBy} />
     </BasePage>

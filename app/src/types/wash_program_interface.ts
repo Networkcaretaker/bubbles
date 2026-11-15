@@ -1,3 +1,4 @@
+import type { Note } from './note_interface';
 import type { CreatedBy, Timestamp } from './shared_interface';
 import type { ItemCategory } from './item_interface';
 
@@ -22,7 +23,7 @@ export interface WashProgram {
   products: WashProgramProduct[];
   productIds?: string[]; // The products in `products`, kept up to date automatically so they can be searched
   defaultFor: ItemCategory[]; // Item categories this is the default program for (one program per category)
-  notes: string;
+  notes: Note[];
   timestamp?: Timestamp;
   createdBy?: CreatedBy;
 }

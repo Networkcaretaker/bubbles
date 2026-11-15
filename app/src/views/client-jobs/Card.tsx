@@ -4,6 +4,7 @@ import { Card as BaseCard, CardAction, CardActions, CardSection, DetailRow } fro
 import { Badge } from '../../components/ui/Badge';
 import { jobTypeName } from '../../functions/client_functions';
 import { formatAddress, formatIcon } from '../../functions/shared_functions';
+import { latestNoteText } from '../../functions/note_functions';
 
 interface CardProps {
   job: ClientJob;
@@ -34,7 +35,7 @@ export default function Card({ job, clientName, expanded, onToggle }: CardProps)
       <CardSection>
         <DetailRow icon={Building2}>{clientName ?? 'No client'}</DetailRow>
         <DetailRow icon={MapPin}>{formatAddress(job.address)}</DetailRow>
-        {job.notes && <DetailRow icon={StickyNote}>{job.notes}</DetailRow>}
+        {latestNoteText(job.notes) && <DetailRow icon={StickyNote}>{latestNoteText(job.notes)}</DetailRow>}
       </CardSection>
       <CardActions>
         <CardAction icon={Info} label={`Open ${job.name}`} to={`/client-jobs/${job.id}`} />

@@ -13,6 +13,7 @@ import { toast } from '../../stores/toastStore';
 import Card from './Card';
 import Form from './Form';
 import type { ClientJobFormValues } from './Form';
+import { notesText } from '../../functions/note_functions';
 
 const NO_CLIENT = '__none';
 
@@ -44,7 +45,7 @@ export default function Main() {
 
   const handleAdd = async (values: ClientJobFormValues) => {
     try {
-      await createJob.mutateAsync(values);
+      await createJob.mutateAsync({ ...values, notes: [] });
     } catch {
       return; // The error message is shown automatically; keep the form open
     }
@@ -129,7 +130,7 @@ export default function Main() {
           query={jobs}
           getKey={(job) => job.id}
           filter={(job) =>
-            matchesSearch(search, job.name, job.notes, clientNames.get(job.clientId ?? '')) &&
+            matchesSearch(search, job.name, notesText(job.notes), clientNames.get(job.clientId ?? '')) &&
             matchesClient(job.clientId) &&
             (!typeFilter || job.jobType === typeFilter) &&
             (!statusFilter || job.status === statusFilter)

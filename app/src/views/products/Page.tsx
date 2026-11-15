@@ -7,7 +7,7 @@ import { Panel, Section } from '../../components/ui/Card';
 import { Avatar, Badge } from '../../components/ui/Badge';
 import { ErrorState, LoadingState, NotSet } from '../../components/ui/States';
 import { RecordSection } from '../../components/ui/RecordSection';
-import { NotesForm } from '../../components/forms/NotesForm';
+import { NotesSection } from '../../components/notes/NotesSection';
 import type { Product } from '../../types/product_interface';
 import { productTypeLabel, programsUsingProduct } from '../../functions/washing_functions';
 import { productHooks, washProgramHooks } from '../../hooks/washingHooks';
@@ -16,7 +16,7 @@ import { confirmDialog } from '../../stores/confirmStore';
 import { ProductDetailsForm } from './Form';
 import { useSectionEditing } from '../../hooks/useSectionEditing';
 
-type EditingSection = 'details' | 'notes';
+type EditingSection = 'details';
 
 export default function Page() {
   const { id } = useParams<{ id: string }>();
@@ -130,21 +130,7 @@ export default function Page() {
       </Section>
 
       {/* Notes */}
-      <Section title="Notes" actions={editButton('notes', 'Edit notes')}>
-        {editing === 'notes' ? (
-          <NotesForm
-            placeholder="e.g. Not for wool"
-            initial={product.notes ?? ''}
-            onSubmit={(notes) => save({ notes }, 'Notes saved')}
-            onCancel={() => setEditing(null)}
-            submitting={updateProduct.isPending}
-          />
-        ) : product.notes ? (
-          <p className="whitespace-pre-wrap">{product.notes}</p>
-        ) : (
-          <p className="text-muted-300">No notes.</p>
-        )}
-      </Section>
+      <NotesSection collection="products" record={product} placeholder="e.g. Not for wool" />
 
       {/* Wash programs that use it */}
       <Section title={`Wash programs${usedBy.length ? ` (${usedBy.length})` : ''}`}>

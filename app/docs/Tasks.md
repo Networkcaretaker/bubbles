@@ -97,14 +97,25 @@ in-house or outsourced, with an optional default vendor; Claude proposes default
 - [ ] Standing instructions panel (a shared component, shown later at the top of every batch)
 
 **Notes as a list** (James, 2026-11-15) – do first in this phase
-- [ ] Shared `Note` type: text, createdBy, createdAt, updatedAt/updatedBy; records hold `notes: Note[]`
-- [ ] Adding a note only adds that note (`arrayUnion`), editing/deleting one is a transaction, so two people never
-      overwrite each other
-- [ ] Who can edit or delete a note: its author, plus managers and owners (confirmed by James, 2026-11-15)
-- [ ] Shared `NotesSection` replaces `NotesForm` on equipment, products, wash programs, vendors and client jobs
-- [ ] One-off conversion: each existing notes text becomes the first note (export first)
-- [ ] Client Job standing instructions stay one agreed text, separate from the notes list
-- [ ] Notes on Clients and Contacts
+Decisions (2026-11-15): stored as a list inside the record (not separate documents), so "author, manager or owner"
+is checked by the app, not the security rules; deleted notes are gone for good (after a confirm); existing Client Job
+notes become the first note.
+- [x] Shared `Note` type (`types/note_interface.ts`): id, text, createdBy, createdAt, updatedBy/updatedAt; records
+      hold `notes: Note[]`
+- [x] Every add, edit and delete is a transaction (`services/firebase/notes.ts`), so two people never overwrite each
+      other (tested: 5 notes saved at the same moment, none lost)
+- [x] Edit/delete only by the note's author, a manager or an owner: buttons hidden for others, and checked again in
+      the service
+- [x] Shared `NotesSection` (`components/notes/`): newest first, add / edit / delete, "edited by … when"; replaces
+      `NotesForm` on equipment, products, wash programs, vendors and client jobs; list cards show the latest note
+- [x] Old plain-text notes still read correctly (`asNoteList`) and are converted the first time a note is changed
+- [x] New Client Job form no longer has a notes box (notes are added on its page); Copy no longer copies notes
+- [x] Notes on Clients and Contacts
+- [x] Automated checks with the test accounts: 16/16 pass
+- [x] One-off conversion of the 9 records still holding a text (8 empty → empty list; MY Serenity "Crew laundry
+      Mondays and Thursdays." → first note, by "Unknown" as the job predates createdBy). Backup taken first; a second
+      dry run found nothing left. Consider moving MY Serenity's note into its standing instructions later
+- [ ] Client Job standing instructions stay one agreed text, separate from the notes list (with standing instructions)
 
 **Vendor contacts** (James, 2026-11-15)
 - [ ] Contacts can link to a vendor: add `vendorId` next to `clientId` (one or the other); the contact's type follows

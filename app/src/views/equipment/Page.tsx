@@ -13,11 +13,11 @@ import { equipmentHooks } from '../../hooks/equipmentHooks';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 import { EquipmentDetailsForm, EquipmentProgramsForm } from './Form';
-import { NotesForm } from '../../components/forms/NotesForm';
+import { NotesSection } from '../../components/notes/NotesSection';
 import type { EquipmentDetailsValues } from './Form';
 import { useSectionEditing } from '../../hooks/useSectionEditing';
 
-type EditingSection = 'details' | 'programs' | 'notes';
+type EditingSection = 'details' | 'programs';
 
 export default function Page() {
   const { id } = useParams<{ id: string }>();
@@ -75,11 +75,11 @@ export default function Page() {
     navigate('/equipment');
   };
 
-  // Copy: new equipment with these details (editable) plus the same programs and notes
+  // Copy: new equipment with these details (editable) plus the same programs (notes stay with the original)
   const handleCopy = async (details: EquipmentDetailsValues) => {
     let created;
     try {
-      created = await createEquipment.mutateAsync({ ...details, programs: equipment.programs, notes: equipment.notes });
+      created = await createEquipment.mutateAsync({ ...details, programs: equipment.programs, notes: [] });
     } catch {
       return; // The error message is shown automatically; keep the form open
     }
@@ -109,7 +109,7 @@ export default function Page() {
         <Panel>
           <div className="space-y-3">
             <p className="text-lg font-bold text-white">New equipment</p>
-            <p className="text-xs text-accent-200">Copies the details below, plus the programs and notes from {equipment.name}.</p>
+            <p className="text-xs text-accent-200">Copies the details below, plus the programs from {equipment.name}. Notes aren't copied.</p>
             <EquipmentDetailsForm
               initial={{ ...detailsInitial, name: `${equipment.name} (copy)` }}
               onSubmit={handleCopy}
@@ -205,21 +205,7 @@ export default function Page() {
       </Section>
 
       {/* Notes */}
-      <Section title="Notes" actions={editButton('notes', 'Edit notes')}>
-        {editing === 'notes' ? (
-          <NotesForm
-            placeholder="e.g. Door seal worn, close gently"
-            initial={equipment.notes ?? ''}
-            onSubmit={(notes) => save({ notes }, 'Notes saved')}
-            onCancel={() => setEditing(null)}
-            submitting={updateEquipment.isPending}
-          />
-        ) : equipment.notes ? (
-          <p className="whitespace-pre-wrap">{equipment.notes}</p>
-        ) : (
-          <p className="text-muted-300">No notes.</p>
-        )}
-      </Section>
+      <NotesSection collection="equipment" record={equipment} placeholder="e.g. Door seal worn, close gently" />
 
       <RecordSection timestamp={equipment.timestamp} createdBy={equipment.createdBy} />
     </BasePage>

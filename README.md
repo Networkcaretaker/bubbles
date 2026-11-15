@@ -60,7 +60,8 @@ app/
     ├── components/
     │   ├── ui/              Shared building blocks (Page, Card, Section, DataList, Form parts, Badge, Button…)
     │   ├── dashboard/       Dashboard tiles and charts
-    │   ├── forms/           Shared form pieces (AddressFields, NotesForm)
+    │   ├── forms/           Shared form pieces (AddressFields)
+    │   ├── notes/           NotesSection: the notes list on record pages
     │   ├── layout/          AppShell, Sidebar, MobileNavigation, navigation list
     │   └── settings/        Settings tabs and the data export
     ├── functions/           Labels, option lists and helpers per area (client_, catalog_, equipment_, washing_, vendor_…)
@@ -98,8 +99,11 @@ Every rebuilt section follows the same pattern, so a new one is mostly copy-and-
   `useSectionEditing<'details' | 'notes'>()` (`hooks/useSectionEditing.tsx`) gives `editing`, `setEditing` and
   `editButton(section, label)` for the pencil/cancel buttons; `<NotSet />` shows an empty value.
 - `Form.tsx` – small forms, one per section, typed with `SectionFormProps<Values>` and built from `Field`, `Input`,
-  `Select`, `Textarea`, `FieldRow` and `FormActions`. Errors show under the field. A plain notes box is the shared
-  `NotesForm`; addresses use `AddressFields`.
+  `Select`, `Textarea`, `FieldRow` and `FormActions`. Errors show under the field. Addresses use `AddressFields`.
+- Notes: records keep `notes: Note[]` (`types/note_interface.ts`) and show `<NotesSection collection="vendors"
+  record={vendor} />` (`components/notes/`). Each add/edit/delete is a transaction in `services/firebase/notes.ts`,
+  so nobody overwrites another note; only the author, a manager or an owner can edit or delete one. Start new
+  records with `notes: []`.
 
 Shared helpers in `functions/shared_functions.ts`: `labelFrom(OPTIONS, value)` for option labels, `toPositiveNumber`,
 `toPositiveWholeNumber`, `toWholeNumber` and `numberToText` for numbers typed into forms, `plural`, `formatAddress`.

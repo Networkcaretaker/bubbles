@@ -1,4 +1,5 @@
 import type { Address, CreatedBy, Timestamp } from './shared_interface';
+import type { Note } from './note_interface';
 
 export type ClientStatus =
   | 'active'
@@ -59,4 +60,5 @@ export interface Client {
   timestamp?: Timestamp;
   createdBy?: CreatedBy;
   status: ClientStatus;
+  notes?: Note[];
 }

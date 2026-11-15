@@ -14,10 +14,11 @@ import { clientHooks, clientJobHooks } from '../../hooks/clientHooks';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 import { JobIcon } from './Card';
-import { JobDetailsForm, JobLocationForm, JobNotesForm } from './Form';
+import { NotesSection } from '../../components/notes/NotesSection';
+import { JobDetailsForm, JobLocationForm } from './Form';
 import { useSectionEditing } from '../../hooks/useSectionEditing';
 
-type EditingSection = 'details' | 'location' | 'notes';
+type EditingSection = 'details' | 'location';
 
 export default function Page() {
   const { id } = useParams<{ id: string }>();
@@ -147,20 +148,7 @@ export default function Page() {
       </Section>
 
       {/* Notes */}
-      <Section title="Notes" actions={editButton('notes', 'Edit notes')}>
-        {editing === 'notes' ? (
-          <JobNotesForm
-            initial={job.notes ?? ''}
-            onSubmit={(notes) => save({ notes }, 'Notes saved')}
-            onCancel={() => setEditing(null)}
-            submitting={updateJob.isPending}
-          />
-        ) : job.notes ? (
-          <p className="whitespace-pre-wrap">{job.notes}</p>
-        ) : (
-          <p className="text-muted-300">No notes.</p>
-        )}
-      </Section>
+      <NotesSection collection="client-jobs" record={job} />
 
       <RecordSection timestamp={job.timestamp} createdBy={job.createdBy} />
     </BasePage>

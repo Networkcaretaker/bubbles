@@ -7,7 +7,7 @@ import { Panel, Section } from '../../components/ui/Card';
 import { Avatar, Badge } from '../../components/ui/Badge';
 import { ErrorState, LoadingState, NotSet } from '../../components/ui/States';
 import { RecordSection } from '../../components/ui/RecordSection';
-import { NotesForm } from '../../components/forms/NotesForm';
+import { NotesSection } from '../../components/notes/NotesSection';
 import type { WashProgram } from '../../types/wash_program_interface';
 import { formatWashSettings, takenDefaults } from '../../functions/washing_functions';
 import { itemCategoryLabel } from '../../functions/catalog_functions';
@@ -18,7 +18,7 @@ import { WashProgramDefaultsForm, WashProgramDetailsForm, WashProgramProductsFor
 import type { WashProgramDetailsValues } from './Form';
 import { useSectionEditing } from '../../hooks/useSectionEditing';
 
-type EditingSection = 'details' | 'products' | 'defaults' | 'notes';
+type EditingSection = 'details' | 'products' | 'defaults';
 
 export default function Page() {
   const { id } = useParams<{ id: string }>();
@@ -89,12 +89,12 @@ export default function Page() {
     minutes: program.minutes ?? null,
   };
 
-  // Copy: a new program with these settings (editable) plus the same products and notes.
+  // Copy: a new program with these settings (editable) plus the same products (notes stay with the original).
   // Defaults aren't copied, as each category can only have one default program.
   const handleCopy = async (details: WashProgramDetailsValues) => {
     let created;
     try {
-      created = await createProgram.mutateAsync({ ...details, products: program.products, defaultFor: [], notes: program.notes ?? '' });
+      created = await createProgram.mutateAsync({ ...details, products: program.products, defaultFor: [], notes: [] });
     } catch {
       return; // The error message is shown automatically; keep the form open
     }
@@ -115,7 +115,7 @@ export default function Page() {
           <div className="space-y-3">
             <p className="text-lg font-bold text-white">New wash program</p>
             <p className="text-xs text-accent-200">
-              Copies the settings below, plus the products and notes from {program.name}. "Default for" isn't copied, as each
+              Copies the settings below, plus the products from {program.name}. Notes and "Default for" aren't copied, as each
               category can only have one default program.
             </p>
             <WashProgramDetailsForm
@@ -243,21 +243,7 @@ export default function Page() {
       </Section>
 
       {/* Notes */}
-      <Section title="Notes" actions={editButton('notes', 'Edit notes')}>
-        {editing === 'notes' ? (
-          <NotesForm
-            placeholder="e.g. Pre-soak heavily stained items"
-            initial={program.notes ?? ''}
-            onSubmit={(notes) => save({ notes }, 'Notes saved')}
-            onCancel={() => setEditing(null)}
-            submitting={updateProgram.isPending}
-          />
-        ) : program.notes ? (
-          <p className="whitespace-pre-wrap">{program.notes}</p>
-        ) : (
-          <p className="text-muted-300">No notes.</p>
-        )}
-      </Section>
+      <NotesSection collection="wash-programs" record={program} placeholder="e.g. Pre-soak heavily stained items" />
 
       <RecordSection timestamp={program.timestamp} createdBy={program.createdBy} />
     </BasePage>

@@ -1,3 +1,4 @@
+import type { Note } from './note_interface';
 import type { CreatedBy, Timestamp } from './shared_interface';
 
 // Fixed in code so process steps can rely on 'washer' and 'dryer'. Add new types here when needed.
@@ -23,7 +24,7 @@ export interface Equipment {
   capacityLoads: number | null; // How many loads it holds (not used for irons)
   capacityKg: number | null;
   programs: EquipmentProgram[];
-  notes: string;
+  notes: Note[];
   timestamp?: Timestamp;
   createdBy?: CreatedBy;
 }

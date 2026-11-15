@@ -15,6 +15,7 @@ import { clientHooks, contactHooks } from '../../hooks/clientHooks';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 import { ContactDetailsForm, ContactLinkForm } from './Form';
+import { NotesSection } from '../../components/notes/NotesSection';
 import { useSectionEditing } from '../../hooks/useSectionEditing';
 
 type EditingSection = 'client' | 'details';
@@ -147,6 +148,8 @@ export default function Page() {
           </>
         )}
       </Section>
+
+      <NotesSection collection="contacts" record={contact} placeholder="e.g. Away until March, call the office instead" />
 
       <RecordSection timestamp={contact.timestamp} createdBy={contact.createdBy} />
     </BasePage>
