@@ -47,6 +47,11 @@ export interface Option<T extends string> {
 export const labelFrom = <T extends string>(options: Option<T>[], value?: T | null): string =>
   options.find((option) => option.value === value)?.label ?? value ?? '';
 
+// ---------- Text typed into forms ----------
+
+// A simple check that typed text looks like an email address (something@something.something)
+export const isValidEmail = (email: string) => /^\S+@\S+\.\S+$/.test(email.trim());
+
 // ---------- Numbers typed into forms ----------
 
 // Typed text → a number above 0 (one decimal place, "2,5" accepted), or null when empty or not valid

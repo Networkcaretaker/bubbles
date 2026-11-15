@@ -1,15 +1,23 @@
 
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Building2, Mail, MapPin, Phone, Trash2 } from 'lucide-react';
+import { ArrowLeft, Building2, CalendarClock, Mail, MapPin, Phone, Receipt, Trash2 } from 'lucide-react';
+import { BillingForm } from './BillingForms';
 import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { CardAction, CardActions, DetailRow, Panel, Section } from '../../components/ui/Card';
 import { Avatar, Badge } from '../../components/ui/Badge';
-import { ErrorState, LoadingState } from '../../components/ui/States';
+import { ErrorState, LoadingState, NotSet } from '../../components/ui/States';
 import { RecordSection } from '../../components/ui/RecordSection';
 import { WhatsApp } from '../../components/ui/IconSets';
 import type { Client } from '../../types/client_interface';
-import { CLIENT_STATUS_TONES, clientStatusLabel, clientTypeLabel, whatsappNumber } from '../../functions/client_functions';
+import {
+  CLIENT_STATUS_TONES,
+  clientStatusLabel,
+  clientTypeLabel,
+  formatPaymentTerms,
+  invoiceEmailFor,
+  whatsappNumber,
+} from '../../functions/client_functions';
 import { formatAddress } from '../../functions/shared_functions';
 import { clientHooks, clientJobHooks, contactHooks } from '../../hooks/clientHooks';
 import { toast } from '../../stores/toastStore';
@@ -20,7 +28,7 @@ import ClientJobsSection from './ClientJobsSection';
 import { NotesSection } from '../../components/notes/NotesSection';
 import { useSectionEditing } from '../../hooks/useSectionEditing';
 
-type EditingSection = 'details' | 'contactInfo';
+type EditingSection = 'details' | 'contactInfo' | 'billing';
 
 export default function Page() {
   const { id } = useParams<{ id: string }>();
@@ -85,6 +93,7 @@ export default function Page() {
   };
 
   const whatsapp = whatsappNumber(client.phone);
+  const invoiceTo = invoiceEmailFor(client, linkedContacts);
 
   return (
     <BasePage
@@ -153,6 +162,42 @@ export default function Page() {
             <DetailRow icon={Phone}>{client.phone || 'No phone number'}</DetailRow>
             <DetailRow icon={Mail}>{client.email || 'No email'}</DetailRow>
             <DetailRow icon={MapPin}>{formatAddress(client.address)}</DetailRow>
+          </>
+        )}
+      </Section>
+
+      {/* Billing: payment terms and where invoices go */}
+      <Section title="Billing" actions={editButton('billing', 'Edit billing')}>
+        {editing === 'billing' ? (
+          <BillingForm
+            initial={{
+              paymentTerms: client.paymentTerms ?? 'on-receipt',
+              paymentDay: client.paymentDay ?? null,
+              invoiceEmail: client.invoiceEmail ?? '',
+            }}
+            fallbackHint={
+              invoiceTo.source === 'billing-contact'
+                ? `Leave empty to use ${invoiceTo.contactName}'s email (Billing contact)`
+                : 'Leave empty to use the Billing contact’s email, else the client’s email'
+            }
+            onSubmit={(values) => save(values, 'Billing saved')}
+            onCancel={() => setEditing(null)}
+            submitting={updateClient.isPending}
+          />
+        ) : (
+          <>
+            <DetailRow icon={CalendarClock}>{formatPaymentTerms(client)}</DetailRow>
+            <DetailRow icon={Receipt}>
+              {invoiceTo.email ? (
+                <>
+                  Invoices to {invoiceTo.email}
+                  {invoiceTo.source === 'billing-contact' && <span className="text-muted-300"> ({invoiceTo.contactName}, Billing contact)</span>}
+                  {invoiceTo.source === 'client' && <span className="text-muted-300"> (client’s email)</span>}
+                </>
+              ) : (
+                <NotSet>No email for invoices yet</NotSet>
+              )}
+            </DetailRow>
           </>
         )}
       </Section>

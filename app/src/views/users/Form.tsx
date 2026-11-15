@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import type { AppUser, UserRole } from '../../types/user_interface';
 import { Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
 import { ROLE_OPTIONS } from '../../functions/user_functions';
+import { isValidEmail } from '../../functions/shared_functions';
 
 export interface UserFormValues {
   name: string;
@@ -48,7 +49,7 @@ export default function Form({
     const found: Errors = {};
     if (!values.name.trim()) found.name = 'Enter a name';
     if (mode === 'create') {
-      if (!/^\S+@\S+\.\S+$/.test(values.email.trim())) found.email = 'Enter a valid email address';
+      if (!isValidEmail(values.email.trim())) found.email = 'Enter a valid email address';
       if (values.password.length < 6) found.password = 'Use at least 6 characters';
       if (confirmPassword !== values.password) found.confirmPassword = "Passwords don't match";
     }

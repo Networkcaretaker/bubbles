@@ -106,7 +106,8 @@ Every rebuilt section follows the same pattern, so a new one is mostly copy-and-
   records with `notes: []`.
 
 Shared helpers in `functions/shared_functions.ts`: `labelFrom(OPTIONS, value)` for option labels, `toPositiveNumber`,
-`toPositiveWholeNumber`, `toWholeNumber` and `numberToText` for numbers typed into forms, `plural`, `formatAddress`.
+`toPositiveWholeNumber`, `toWholeNumber` and `numberToText` for numbers typed into forms, `isValidEmail`, `plural`,
+`formatAddress`.
 
 Messages and confirmations: `toast.success()` / `toast.error()` from `stores/toastStore`, and
 `await confirmDialog({ title, message, danger: true })` from `stores/confirmStore`.
@@ -144,7 +145,7 @@ Dashboard charts use `accent-600` on a `brand-950` surface (checked for contrast
 | Collection | Holds | Links |
 |---|---|---|
 | `users` | Staff: name, email, phone, role, permissions | Document id = login uid. Changed only by Cloud Functions |
-| `clients` | Name, type, status, phone, email, address | – |
+| `clients` | Name, type, status, phone, email, address, payment terms (+ day), invoice email, notes | – |
 | `contacts` | People at clients or vendors: name, email, phone, address, role, notes | `clientId` or `vendorId` (one or the other, optional) |
 | `client-jobs` | A client's yacht, property, club…: name, type, status, location, standing instructions (turnaround, inspection, bags, packing, instructions), wash program overrides, notes | `clientId` (required, can't change), `washProgramOverrides[].washProgramId` (also `washProgramIds`) |
 | `services` | What the laundry offers: name, category, status, default prices per unit, in-house / outsourced | `defaultVendorId` (outsourced only) |

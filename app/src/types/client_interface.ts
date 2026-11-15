@@ -32,9 +32,11 @@ export type JobType =
   | 'tennis-club'
   | 'football-club'
   | 'hotel-resort'
-  | 'restaurant';
+  | 'restaurant'
+  | 'general'; // Walk-ins and anything without a specific place
 
 export const emojiMap: Record<JobType, string> = {
+  'general': '🧺',
   'residential': '🏠',
   'mixed-apparel': '🧳',
   'mens-apparel': '👔',
@@ -60,5 +62,15 @@ export interface Client {
   timestamp?: Timestamp;
   createdBy?: CreatedBy;
   status: ClientStatus;
+  // Billing. Not set on clients added before 2026-11-15, which counts as "on receipt".
+  paymentTerms?: PaymentTerms;
+  paymentDay?: PaymentDay | null; // Only for 'fixed-date': the day of the month they pay everything outstanding
+  invoiceEmail?: string; // Where invoices go; if empty, the Billing contact's email, then the client's email
   notes?: Note[];
 }
+
+// On receipt: they pay each invoice when they get it. Fixed date: they pay all outstanding invoices on a set day.
+export type PaymentTerms = 'on-receipt' | 'fixed-date';
+
+// Day of the month (1–28, so it exists in every month) or the last day of the month
+export type PaymentDay = number | 'last';

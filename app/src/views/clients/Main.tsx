@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, Plus, Search } from 'lucide-react';
+import { Building2, Footprints, Plus, Search } from 'lucide-react';
+import { WalkInForm } from './BillingForms';
+import type { WalkInValues } from './BillingForms';
 import { Page } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { Panel } from '../../components/ui/Card';
@@ -19,8 +21,9 @@ export default function Main() {
   const navigate = useNavigate();
   const clients = clientHooks.useList();
   const createClient = clientHooks.useCreate();
+  const quickAdd = clientHooks.useQuickAddWalkIn();
 
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<'full' | 'walk-in' | null>(null);
   const [showFilter, setShowFilter] = useState(false);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
@@ -49,28 +52,55 @@ export default function Main() {
     navigate(`/clients/${created.id}`);
   };
 
+  // Walk-in: name + phone only, with a "General" Client Job ready for work orders
+  const handleWalkIn = async (values: WalkInValues) => {
+    let created;
+    try {
+      created = await quickAdd.mutateAsync(values);
+    } catch {
+      return; // The error message is shown automatically; keep the form open
+    }
+    toast.success(`${values.name} added as a walk-in`);
+    navigate(`/clients/${created.client.id}`);
+  };
+
   return (
     <Page
       title="Clients"
       icon={Building2}
       actions={
         <>
-          <IconButton icon={Plus} label="Add client" active={adding} onClick={() => setAdding(!adding)} />
+          <IconButton
+            icon={Footprints}
+            label="Quick add walk-in"
+            active={adding === 'walk-in'}
+            onClick={() => setAdding(adding === 'walk-in' ? null : 'walk-in')}
+          />
+          <IconButton icon={Plus} label="Add client" active={adding === 'full'} onClick={() => setAdding(adding === 'full' ? null : 'full')} />
           {!adding && <IconButton icon={Search} label="Search and filter" active={showFilter} onClick={toggleFilter} />}
         </>
       }
     >
-      {adding && (
+      {adding === 'full' && (
         <Panel>
           <div className="space-y-3">
             <p className="text-lg font-bold text-white">New client</p>
             <DetailsForm
               initial={{ name: '', clientType: 'residential', status: 'active' }}
               onSubmit={handleAdd}
-              onCancel={() => setAdding(false)}
+              onCancel={() => setAdding(null)}
               submitLabel="Add client"
               submitting={createClient.isPending}
             />
+          </div>
+        </Panel>
+      )}
+
+      {adding === 'walk-in' && (
+        <Panel>
+          <div className="space-y-3">
+            <p className="text-lg font-bold text-white">Quick add walk-in</p>
+            <WalkInForm onSubmit={handleWalkIn} onCancel={() => setAdding(null)} submitting={quickAdd.isPending} />
           </div>
         </Panel>
       )}

@@ -170,7 +170,9 @@ Bags          Number of bags (now, or when picked up)
 - **Due date** is required. It's filled in from the Client Job's usual turnaround and changed when the client gives a
   date. The Dashboard can then show *due today / tomorrow / overdue*.
 - **Walk-ins** (e.g. tourists): quick-add a client with just a name and phone (type *individual*). They get an
-  automatic **General** Client Job, so nobody has to create a villa or yacht first. Full details can be added later.
+  automatic **General** Client Job (job type *General* 🧺, standard standing instructions), so nobody has to create a
+  villa or yacht first. Walk-ins pay on receipt. Full details can be added later. *(Built: Clients list → Quick add
+  walk-in; the wizard will use the same.)*
   *(The code currently requires `clientJobId` on a work order. The automatic General job keeps that working.)*
 - **Pickup:** the work order exists before any laundry does. It starts as `scheduled`.
 - **From a quote:** copies in the client, the Client Job, the expected items and services, and the quote's prices.
@@ -602,7 +604,9 @@ Making an invoice:
 - **On delivery the driver can take payment**, cash or card.
 - **Account clients** pay in one of two ways, set per client as their **payment terms**:
   - **On receipt:** they pay each invoice when they get it.
-  - **Fixed date:** they pay all outstanding invoices on a set date (e.g. monthly).
+  - **Fixed date:** they pay all outstanding invoices on a set **day of the month** (1st–28th, or the last day).
+- **Invoices are emailed** to the client's invoice email; if that's empty, to the email of their contact with the
+  **Billing** role, then to the client's own email.
 - A payment records: amount, method (cash, card, transfer), date, and who took it. One payment can cover **several
   invoices** (the fixed-date clients).
 - An **unpaid invoices** list per client shows what's outstanding. It's the basis for chasing and for statements.

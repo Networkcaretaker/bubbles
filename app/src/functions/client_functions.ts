@@ -1,4 +1,4 @@
-import type { ClientStatus, ClientType, JobType } from '../types/client_interface';
+import type { Client, ClientStatus, ClientType, JobType, PaymentDay, PaymentTerms } from '../types/client_interface';
 import type { Contact, ContactLinkKind, ContactRole, VendorContactRole } from '../types/contact_interface';
 import type { ClientJob, ClientJobStatus, InspectionLevel } from '../types/client_job_interface';
 import type { BadgeTone } from '../components/ui/Badge';
@@ -36,6 +36,7 @@ export const CLIENT_TYPE_OPTIONS: { value: ClientType; label: string }[] = [
 ];
 
 export const JOB_TYPE_OPTIONS: { value: JobType; label: string }[] = [
+  { value: 'general', label: '🧺 General' },
   { value: 'residential', label: '🏠 Residential' },
   { value: 'motor-yacht', label: '🚤 Motor Yacht' },
   { value: 'sailing-yacht', label: '⛵️ Sailing Yacht' },
@@ -109,6 +110,54 @@ export const NEW_CLIENT_JOB_DEFAULTS: Pick<
   washProgramOverrides: [],
   packingStyle: '',
   instructions: '',
+};
+
+// ---------- Billing ----------
+
+export const PAYMENT_TERMS_OPTIONS: { value: PaymentTerms; label: string; description: string }[] = [
+  { value: 'on-receipt', label: 'On receipt', description: 'They pay each invoice when they get it' },
+  { value: 'fixed-date', label: 'Fixed date', description: 'They pay everything outstanding on a set day each month' },
+];
+
+const ordinal = (day: number) => {
+  const tens = day % 100;
+  const suffix = tens >= 11 && tens <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[day % 10] ?? 'th';
+  return `${day}${suffix}`;
+};
+
+// 1st … 28th, then "Last day" (stored as 'last'). Select values are text, so days are '1', '2'…
+export const PAYMENT_DAY_OPTIONS: { value: string; label: string }[] = [
+  ...Array.from({ length: 28 }, (_, i) => ({ value: String(i + 1), label: ordinal(i + 1) })),
+  { value: 'last', label: 'Last day' },
+];
+
+export const paymentDayFromText = (value: string): PaymentDay | null => (value === 'last' ? 'last' : value ? Number(value) : null);
+
+// "On receipt", "Fixed date: the 1st of each month", "Fixed date: the last day of each month"
+export function formatPaymentTerms(client: Pick<Client, 'paymentTerms' | 'paymentDay'>): string {
+  if ((client.paymentTerms ?? 'on-receipt') === 'on-receipt') return 'On receipt';
+  if (!client.paymentDay) return 'Fixed date (day not set)';
+  return `Fixed date: the ${client.paymentDay === 'last' ? 'last day' : ordinal(client.paymentDay)} of each month`;
+}
+
+// Where invoices go: the client's invoice email, else its Billing contact's email, else the client's own email
+export function invoiceEmailFor(
+  client: Pick<Client, 'invoiceEmail' | 'email'>,
+  contacts: Pick<Contact, 'name' | 'email' | 'role'>[],
+): { email: string; source: 'invoice' | 'billing-contact' | 'client' | 'none'; contactName?: string } {
+  if (client.invoiceEmail) return { email: client.invoiceEmail, source: 'invoice' };
+  const billing = contacts.find((contact) => contact.role === 'billing' && contact.email);
+  if (billing) return { email: billing.email, source: 'billing-contact', contactName: billing.name };
+  if (client.email) return { email: client.email, source: 'client' };
+  return { email: '', source: 'none' };
+}
+
+// What a new client starts with: pays on receipt, no separate invoice email
+export const NEW_CLIENT_DEFAULTS: Pick<Client, 'paymentTerms' | 'paymentDay' | 'invoiceEmail' | 'notes'> = {
+  paymentTerms: 'on-receipt',
+  paymentDay: null,
+  invoiceEmail: '',
+  notes: [],
 };
 
 export const CLIENT_JOB_STATUS_OPTIONS: { value: ClientJobStatus; label: string }[] = [

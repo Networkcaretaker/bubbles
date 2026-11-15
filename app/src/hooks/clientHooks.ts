@@ -20,6 +20,18 @@ export const clientHooks = {
       },
     });
   },
+
+  // Walk-in quick add: creates a client and its "General" Client Job, so refresh both
+  useQuickAddWalkIn() {
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationFn: clientService.quickAddWalkIn,
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ['client-jobs'] });
+        return queryClient.invalidateQueries({ queryKey: ['clients'] });
+      },
+    });
+  },
 };
 
 export const clientJobHooks = {

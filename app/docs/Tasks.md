@@ -90,11 +90,15 @@ in-house or outsourced, with an optional default vendor; Claude proposes default
 - [ ] Later: the app file is now 842 KB (was 730 KB); lazy-loaded routes (in Later) are getting more worthwhile
 
 ## Phase 2 – Clients and Client Jobs: standing instructions
-- [ ] `ClientJob`: usual turnaround, inspection level (basic · standard · detailed), keep bags separate,
-      wash program overrides, packing style, delivery zone (once zones exist), notes
-- [ ] `Client`: payment terms (on receipt · fixed date), invoice email
-- [ ] Walk-ins: quick add (name + phone, type *individual*) with an automatic **General** Client Job
-- [ ] Standing instructions panel (a shared component, shown later at the top of every batch)
+Built in four parts, each committed separately: notes, vendor contacts, standing instructions, billing and walk-ins.
+- [x] `ClientJob`: usual turnaround, inspection level (basic · standard · detailed), keep bags separate,
+      wash program overrides, packing style, instructions, notes (details below)
+- [ ] `ClientJob` delivery zone: Phase 9, once zones exist
+- [x] `Client`: payment terms (on receipt · fixed date), invoice email (details below)
+- [x] Walk-ins: quick add (name + phone, type *individual*) with an automatic **General** Client Job (details below)
+- [x] Standing instructions panel (`StandingInstructionsView`, shared, shown later at the top of every batch)
+- [x] Note: James's Sidebar tidy (tighter spacing, logo removed) went into the "Vendor contacts" commit by accident;
+      kept as it is (2026-11-15)
 
 **Notes as a list** (James, 2026-11-15) – do first in this phase
 Decisions (2026-11-15): stored as a list inside the record (not separate documents), so "author, manager or owner"
@@ -128,6 +132,24 @@ start with Standard inspection, 4-day turnaround, bags not separate.
 - [x] A wash program can't be deleted while a Client Job overrides with it; its page lists those jobs
 - [x] Automated checks with the test accounts: 11/11 pass
 - [ ] The 3 existing jobs (Villa Sol, Villa Del Mar, MY Serenity) show "Not set" until filled in (James)
+
+**Billing and walk-ins** (2026-11-15)
+Decisions: fixed-date clients pay on a day of the month (1st–28th or last day); invoice email is its own field,
+falling back to the Billing contact's email, then the client's email; walk-in quick add on the Clients list; the
+automatic job uses a new job type "General" (🧺).
+- [x] `Client`: paymentTerms (on-receipt / fixed-date; missing = on receipt), paymentDay, invoiceEmail; new clients
+      get `NEW_CLIENT_DEFAULTS` in `clientService.create`
+- [x] Client page: "Billing" section showing the terms and where invoices actually go (and why)
+- [x] Clients list: "Quick add walk-in" (name + phone) → Individual client, pays on receipt, plus a "General" Client
+      Job with the standard standing instructions, both saved together in one batch (`clientService.quickAddWalkIn`)
+- [x] Automated checks with the test accounts: 19/19 pass
+- [ ] Phase 3: the New Work Order wizard uses the same quick add
+
+**Phase 2 review** (2026-11-15)
+- [x] Production build, full lint and type-check pass; app cache 1,323 KB (1,306 KB after Phase 1)
+- [x] Tidy-up: the email check copied in 6 forms is now the shared `isValidEmail()`
+- [x] README (data model, delete protection, helpers) and workflow.md brought up to date during the phase
+- [x] All Phase 1 and 2 test scripts rerun: 142/142 pass, nothing left behind
 
 **Vendor contacts** (James, 2026-11-15)
 Decision (2026-11-15): vendor contacts get their own shorter role list: Primary, Accounts, Driver, Other.

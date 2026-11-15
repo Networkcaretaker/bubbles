@@ -8,6 +8,7 @@ import { Field, FieldRow, FormActions, Input, Select } from '../../components/ui
 import { AddressFields } from '../../components/forms/AddressFields';
 import { contactLink, contactLinkKind, contactRoleOptionsFor } from '../../functions/client_functions';
 import type { SectionFormProps } from '../../components/ui/Form';
+import { isValidEmail } from '../../functions/shared_functions';
 
 export interface ContactLinkValues {
   clientId: string | null;
@@ -100,7 +101,7 @@ export default function Form({ initial, clients, vendors, fixedLink, onSubmit, o
     event.preventDefault();
     const found: typeof errors = {};
     if (!name.trim()) found.name = 'Enter a name';
-    if (email.trim() && !/^\S+@\S+\.\S+$/.test(email.trim())) found.email = 'Enter a valid email address';
+    if (email.trim() && !isValidEmail(email.trim())) found.email = 'Enter a valid email address';
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
@@ -201,7 +202,7 @@ export function ContactDetailsForm({ initial, onSubmit, onCancel, submitting }: 
     event.preventDefault();
     const found: typeof errors = {};
     if (!values.name.trim()) found.name = 'Enter a name';
-    if (values.email.trim() && !/^\S+@\S+\.\S+$/.test(values.email.trim())) found.email = 'Enter a valid email address';
+    if (values.email.trim() && !isValidEmail(values.email.trim())) found.email = 'Enter a valid email address';
     setErrors(found);
     if (Object.keys(found).length > 0) return;
     await onSubmit({ ...values, name: values.name.trim(), email: values.email.trim(), phone: values.phone.trim() });

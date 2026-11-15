@@ -6,6 +6,7 @@ import { Field, FieldRow, FormActions, Input, Select } from '../../components/ui
 import { AddressFields } from '../../components/forms/AddressFields';
 import { CLIENT_STATUS_OPTIONS, CLIENT_TYPE_OPTIONS } from '../../functions/client_functions';
 import type { SectionFormProps } from '../../components/ui/Form';
+import { isValidEmail } from '../../functions/shared_functions';
 
 // ---------- Details: name, type, status (also used to add a new client) ----------
 
@@ -73,7 +74,7 @@ export function ContactInfoForm({ initial, onSubmit, onCancel, submitting }: Sec
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     const email = values.email.trim();
-    if (email && !/^\S+@\S+\.\S+$/.test(email)) {
+    if (email && !isValidEmail(email)) {
       setEmailError('Enter a valid email address');
       return;
     }

@@ -11,7 +11,7 @@ import type {
 import { Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
 import { AddressFields } from '../../components/forms/AddressFields';
 import { STATUS_OPTIONS } from '../../functions/catalog_functions';
-import { numberToText, toPositiveWholeNumber } from '../../functions/shared_functions';
+import { numberToText, toPositiveWholeNumber, isValidEmail } from '../../functions/shared_functions';
 import type { SectionFormProps } from '../../components/ui/Form';
 import {
   COMING_BACK_OPTIONS,
@@ -69,7 +69,7 @@ export function VendorContactForm({ initial, onSubmit, onCancel, submitting }: S
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     const email = values.email.trim();
-    if (email && !/^\S+@\S+\.\S+$/.test(email)) {
+    if (email && !isValidEmail(email)) {
       setEmailError('Enter a valid email address');
       return;
     }
