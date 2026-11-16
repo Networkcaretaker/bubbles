@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Briefcase, Building2, CalendarClock, ClipboardList, Package, Trash2 } from 'lucide-react';
+import { ArrowLeft, Briefcase, Building2, CalendarClock, ClipboardList, Package, Trash2, Truck } from 'lucide-react';
 import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { DetailRow, Panel, Section } from '../../components/ui/Card';
@@ -8,19 +8,33 @@ import { Badge } from '../../components/ui/Badge';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { RecordSection } from '../../components/ui/RecordSection';
 import type { WorkOrder, WorkOrderStatus } from '../../types/work_order_interface';
-import { formatDate, formatIcon } from '../../functions/shared_functions';
+import { formatDate, formatIcon, plural } from '../../functions/shared_functions';
 import { serviceCategoryLabel } from '../../functions/catalog_functions';
-import { WORK_ORDER_STATUS_OPTIONS, WORK_ORDER_STATUS_TONES, workOrderNumber, workOrderStatusLabel } from '../../functions/work_order_functions';
+import {
+  LOGISTICS_OPTIONS,
+  WORK_ORDER_STATUS_TONES,
+  bagLabels,
+  datesForStatus,
+  dueState,
+  formatDueDate,
+  logisticsLabel,
+  nextStatus,
+  statusSteps,
+  workOrderName,
+  workOrderNumber,
+  workOrderStatusLabel,
+} from '../../functions/work_order_functions';
+import { DueBadge } from './DueBadge';
 import { workOrderHooks } from '../../hooks/workOrderHooks';
 import { clientHooks, clientJobHooks } from '../../hooks/clientHooks';
 import { serviceHooks } from '../../hooks/catalogHooks';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 import { JobIcon } from '../client-jobs/Card';
-import { DatesForm, QuantitiesForm, ServicesForm, StatusForm } from './Form';
+import { DatesForm, LogisticsForm, QuantitiesForm, ServicesForm, StatusForm } from './Form';
 import { useSectionEditing } from '../../hooks/useSectionEditing';
 
-type EditingSection = 'status' | 'dates' | 'quantities' | 'services';
+type EditingSection = 'status' | 'dates' | 'logistics' | 'quantities' | 'services';
 
 export default function Page() {
   const { id } = useParams<{ id: string }>();
@@ -64,18 +78,16 @@ export default function Page() {
     setEditing(null);
   };
 
-  // Moving to Received or Completed also records when, if not already set
-  const saveStatus = (status: WorkOrderStatus) => {
-    const now = new Date().toISOString();
-    const changes: Partial<WorkOrder> = { status };
-    if (status === 'received' && !order.dateReceived) changes.dateReceived = now;
-    if (status === 'completed' && !order.dateComplete) changes.dateComplete = now;
-    return save(changes, `Status: ${workOrderStatusLabel(status)}`);
-  };
+  // Moving to Received, Ready or Collected / Delivered also records when, if not already set
+  const saveStatus = (status: WorkOrderStatus) =>
+    save({ status, ...datesForStatus(order, status) }, `Status: ${workOrderStatusLabel(status)}`);
 
-  // Quick button to move to the next stage
-  const currentIndex = WORK_ORDER_STATUS_OPTIONS.findIndex((option) => option.value === order.status);
-  const nextStatus = WORK_ORDER_STATUS_OPTIONS[currentIndex + 1];
+  // This order's own steps (pickups start Scheduled, deliveries go out), and a quick button to the next one
+  const steps = statusSteps(order.logistics);
+  const currentIndex = steps.indexOf(order.status);
+  const next = nextStatus(order);
+  const name = workOrderName(clientJob, client?.name);
+  const labels = bagLabels(name, order.bagsCount);
 
   const handleDelete = async () => {
     const confirmed = await confirmDialog({
@@ -112,12 +124,15 @@ export default function Page() {
         <div className="flex items-center gap-2">
           <JobIcon job={{ jobType: clientJob?.jobType ?? 'residential' }} />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-lg font-bold text-white">{clientJob?.name ?? 'Unknown client job'}</p>
+            <p className="truncate text-lg font-bold text-white">{name}</p>
             <p className="truncate text-xs font-medium text-accent-300">
               {workOrderNumber(order)} · {order.reference}
             </p>
           </div>
-          <Badge tone={WORK_ORDER_STATUS_TONES[order.status]}>{workOrderStatusLabel(order.status)}</Badge>
+          <div className="flex shrink-0 flex-col items-end gap-1">
+            <Badge tone={WORK_ORDER_STATUS_TONES[order.status]}>{workOrderStatusLabel(order.status)}</Badge>
+            <DueBadge state={dueState(order)} />
+          </div>
         </div>
       </Panel>
 
@@ -129,25 +144,31 @@ export default function Page() {
           <>
             {/* Progress steps */}
             <div className="flex gap-1">
-              {WORK_ORDER_STATUS_OPTIONS.map((option, index) => (
+              {steps.map((step, index) => (
                 <div
-                  key={option.value}
-                  title={option.label}
+                  key={step}
+                  title={workOrderStatusLabel(step)}
                   className={`h-2 flex-1 rounded-full ${index <= currentIndex ? 'bg-accent-400' : 'bg-brand-800/70'}`}
                 />
               ))}
             </div>
             <p>
               <span className="text-muted-300">Now:</span> <span className="font-bold">{workOrderStatusLabel(order.status)}</span>
+              {next && (
+                <span className="text-muted-300">
+                  {' '}
+                  · next: {workOrderStatusLabel(next)}
+                </span>
+              )}
             </p>
-            {nextStatus && (
+            {next && (
               <button
                 type="button"
-                onClick={() => saveStatus(nextStatus.value)}
+                onClick={() => saveStatus(next)}
                 disabled={updateOrder.isPending}
                 className="mt-1 w-full rounded-md border border-accent-500 bg-gradient-to-t from-accent-700 to-accent-500 px-4 py-2 text-sm font-medium text-accent-50 hover:from-accent-600 hover:to-accent-400 disabled:opacity-50"
               >
-                Mark as {nextStatus.label}
+                Mark as {workOrderStatusLabel(next)}
               </button>
             )}
           </>
@@ -178,33 +199,74 @@ export default function Page() {
       <Section title="Dates" actions={editButton('dates', 'Edit dates')}>
         {editing === 'dates' ? (
           <DatesForm
-            initial={{ dateRequired: order.dateRequired ?? null, dateReceived: order.dateReceived ?? null, dateComplete: order.dateComplete ?? null }}
+            initial={{
+              dueDate: order.dueDate,
+              dateReceived: order.dateReceived ?? null,
+              dateReady: order.dateReady ?? null,
+              dateHandedOver: order.dateHandedOver ?? null,
+            }}
             onSubmit={(values) => save(values, 'Dates saved')}
             onCancel={() => setEditing(null)}
             submitting={updateOrder.isPending}
           />
         ) : (
           <>
-            <DetailRow icon={CalendarClock}>Required by {order.dateRequired ? formatDate(order.dateRequired) : '—'}</DetailRow>
+            <DetailRow icon={CalendarClock}>
+              <span className="font-bold">Due {formatDueDate(order.dueDate) || '—'}</span>
+            </DetailRow>
             <DetailRow icon={CalendarClock}>Received {order.dateReceived ? formatDate(order.dateReceived) : '—'}</DetailRow>
-            <DetailRow icon={CalendarClock}>Completed {order.dateComplete ? formatDate(order.dateComplete) : '—'}</DetailRow>
+            <DetailRow icon={CalendarClock}>Ready {order.dateReady ? formatDate(order.dateReady) : '—'}</DetailRow>
+            <DetailRow icon={CalendarClock}>
+              {order.status === 'delivered' ? 'Delivered' : order.status === 'collected' ? 'Collected' : 'Handed back'}{' '}
+              {order.dateHandedOver ? formatDate(order.dateHandedOver) : '—'}
+            </DetailRow>
           </>
         )}
       </Section>
 
-      {/* Quantities */}
-      <Section title="Quantities" actions={editButton('quantities', 'Edit quantities')}>
-        {editing === 'quantities' ? (
-          <QuantitiesForm
-            initial={{ bagsCount: order.bagsCount ?? null, itemsCount: order.itemsCount ?? null }}
-            onSubmit={(values) => save(values, 'Quantities saved')}
+      {/* Logistics */}
+      <Section title="Collection and delivery" actions={editButton('logistics', 'Edit collection and delivery')}>
+        {editing === 'logistics' ? (
+          <LogisticsForm
+            initial={order.logistics}
+            onSubmit={(logistics) => save({ logistics }, 'Collection and delivery saved')}
             onCancel={() => setEditing(null)}
             submitting={updateOrder.isPending}
           />
         ) : (
-          <DetailRow icon={Package}>
-            {order.bagsCount ?? '—'} bag{order.bagsCount === 1 ? '' : 's'} · {order.itemsCount ?? '—'} item{order.itemsCount === 1 ? '' : 's'}
+          <DetailRow icon={Truck}>
+            <span className="font-bold">{logisticsLabel(order.logistics)}</span>
+            <span className="block text-muted-300">{LOGISTICS_OPTIONS.find((option) => option.value === order.logistics)?.description}</span>
           </DetailRow>
+        )}
+      </Section>
+
+      {/* Bags and items */}
+      <Section title="Bags and items" actions={editButton('quantities', 'Edit bags and items')}>
+        {editing === 'quantities' ? (
+          <QuantitiesForm
+            initial={{ bagsCount: order.bagsCount ?? null, itemsCount: order.itemsCount ?? null }}
+            onSubmit={(values) => save(values, 'Bags and items saved')}
+            onCancel={() => setEditing(null)}
+            submitting={updateOrder.isPending}
+          />
+        ) : (
+          <>
+            <DetailRow icon={Package}>
+              {order.bagsCount != null ? plural(order.bagsCount, 'bag') : 'Bags not counted yet'} ·{' '}
+              {order.itemsCount != null ? plural(order.itemsCount, 'item') : 'items not counted yet'}
+            </DetailRow>
+            {/* Bag labels, as written on each bag (printing comes with the label printer) */}
+            {labels.length > 0 && (
+              <div className="flex flex-wrap gap-2 pt-1">
+                {labels.map((label) => (
+                  <span key={label} className="rounded border border-dashed border-accent-400 bg-brand-950/60 px-2 py-1 font-bold text-white">
+                    {label}
+                  </span>
+                ))}
+              </div>
+            )}
+          </>
         )}
       </Section>
 

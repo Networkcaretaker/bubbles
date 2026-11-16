@@ -1,6 +1,6 @@
 import { collection, doc, orderBy, runTransaction } from 'firebase/firestore';
 import { db } from './firebase/config';
-import { createCrudService, currentUserStamp, friendlyError } from './firebase/crud';
+import { createCrudService, currentUserStamp, friendlyError, listWhere } from './firebase/crud';
 import type { NewRecord } from './firebase/crud';
 import type { WorkOrder } from '../types/work_order_interface';
 
@@ -34,4 +34,13 @@ export const workOrderService = {
       throw friendlyError('create work order', error);
     }
   },
+
+  getForClient: (clientId: string) => listForField('clientId', clientId, "load the client's work orders"),
+  getForClientJob: (clientJobId: string) => listForField('clientJobId', clientJobId, "load the Client Job's work orders"),
 };
+
+// Work orders where one field equals a value, newest first (sorted here, so no extra Firestore index is needed)
+async function listForField(field: 'clientId' | 'clientJobId', value: string, action: string): Promise<WorkOrder[]> {
+  const orders = await listWhere<WorkOrder>('work-orders', field, value, action);
+  return orders.sort((a, b) => (b.timestamp?.createdAt ?? '').localeCompare(a.timestamp?.createdAt ?? ''));
+}

@@ -25,6 +25,7 @@ import { confirmDialog } from '../../stores/confirmStore';
 import { ContactInfoForm, DetailsForm } from './Form';
 import LinkedContactsSection from '../contacts/LinkedContactsSection';
 import ClientJobsSection from './ClientJobsSection';
+import LinkedWorkOrdersSection from '../work-orders/LinkedWorkOrdersSection';
 import { NotesSection } from '../../components/notes/NotesSection';
 import { useSectionEditing } from '../../hooks/useSectionEditing';
 
@@ -207,6 +208,9 @@ export default function Page() {
 
       {/* Client Jobs */}
       <ClientJobsSection client={client} />
+
+      {/* Work orders across all the client's jobs */}
+      <LinkedWorkOrdersSection kind="client" client={client} />
 
       {/* Notes */}
       <NotesSection collection="clients" record={client} placeholder="e.g. Prefers WhatsApp to email" />

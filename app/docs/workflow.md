@@ -149,7 +149,8 @@ in the job's **notes** instead (see [Notes on records](#notes-on-records)).
 
 ## 4. Starting a work order
 
-There is one **New Work Order** wizard with four starting points:
+There is one **New Work Order** form (built in Phase 3 as one form on the Work Orders list, not separate wizard
+steps) with four starting points:
 
 ```
 Where from?   Drop-off now │ Arrange pickup │ From a quote │ Copy a previous work order
@@ -167,8 +168,11 @@ Estimate      Optional: service + unit + loads / kg / items (mainly for walk-ins
 Bags          Number of bags (now, or when picked up)
 ```
 
-- **Due date** is required. It's filled in from the Client Job's usual turnaround and changed when the client gives a
-  date. The Dashboard can then show *due today / tomorrow / overdue*.
+- **Due date** is required and is a **day** (no time). It's filled in from the Client Job's usual turnaround and
+  changed when the client gives a date. Work order lists show *overdue / due today / due tomorrow*, and so will the
+  Dashboard (Phase 11).
+- The form asks two simple questions, **how it arrives** (drop-off now / arrange pickup) and **how it goes back**
+  (client collects / we deliver), which give the logistics.
 - **Walk-ins** (e.g. tourists): quick-add a client with just a name and phone (type *individual*). They get an
   automatic **General** Client Job (job type *General* 🧺, standard standing instructions), so nobody has to create a
   villa or yacht first. Walk-ins pay on receipt. Full details can be added later. *(Built: Clients list → Quick add
@@ -535,7 +539,8 @@ Quotes come in several forms:
 
 - Each work order has a logistics choice: **None** (drop-off and collect) · **Collection** · **Delivery** · **Both**.
 - Each trip has its own date and address. The address defaults to the Client Job's, and can be changed (e.g. a yacht
-  on a different berth).
+  on a different berth). *(James, 2026-11-16: trips will be stored in their own `logistics` collection. The work
+  order only keeps the choice for now.)*
 - Each trip adds its own charge line, so *Both* gives two lines.
 - Delivery is usually **free** to the ports and towns we visit regularly. Further away there's a **fixed** or
   **per km** charge.
@@ -636,6 +641,9 @@ scheduled → received → processing → ready → (out for delivery) → colle
 ```
 
 - `scheduled` is for pickups booked before any laundry arrives.
+- *(Built in Phase 3.)* Each order follows its own steps from its logistics: only pickups have *scheduled*, only
+  deliveries have *out for delivery → delivered*, the rest end *collected*. Moving to received, ready and
+  collected / delivered records the date. Until batches exist, staff move the status by hand.
 - The work order's status mostly follows from its batches.
 - **Invoice and payment are tracked separately**, not as steps in this line, because their timing varies: a delivery
   is invoiced before it leaves, an account client's invoice may be emailed after collection, and payment can come at

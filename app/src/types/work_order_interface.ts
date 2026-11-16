@@ -1,14 +1,21 @@
 import type { CreatedBy, Timestamp } from './shared_interface';
 
+// scheduled (pickup booked, nothing here yet) → received → processing → ready →
+// out for delivery → delivered, or ready → collected. Collected and delivered are the end: the laundry is handed over.
 export type WorkOrderStatus =
-  | 'new'
+  | 'scheduled'
   | 'received'
-  | 'inspecting'
-  | 'in_progress'
-  | 'quality_check'
-  | 'completed';
+  | 'processing'
+  | 'ready'
+  | 'out-for-delivery'
+  | 'collected'
+  | 'delivered';
 
-// A laundry job booked against a Client Job. Stored in 'work-orders' (replaces the old 'jobs').
+// How the laundry gets here and back. none = the client drops it off and collects it.
+// Trip dates and addresses will live in a separate logistics collection later (James, 2026-11-16).
+export type Logistics = 'none' | 'collection' | 'delivery' | 'both';
+
+// A laundry job booked against a Client Job. Stored in 'work-orders'.
 export interface WorkOrder {
   id: string;
   number?: number; // Sequential, shown as WO-0001. Set automatically when the work order is created
@@ -16,12 +23,14 @@ export interface WorkOrder {
   clientId: string;
   clientJobId: string;
   status: WorkOrderStatus;
-  dateRequired?: string | null; // ISO date-time
-  dateReceived?: string | null;
-  dateComplete?: string | null;
-  bagsCount?: number | null;
-  itemsCount?: number | null;
-  serviceIds: string[];
+  logistics: Logistics;
+  dueDate: string; // Day it's due, "2026-11-20" (no time). Pre-filled from the Client Job's usual turnaround
+  dateReceived?: string | null; // ISO date-time, set when it becomes Received
+  dateReady?: string | null; // Set when it becomes Ready
+  dateHandedOver?: string | null; // Set when it's Collected or Delivered
+  bagsCount?: number | null; // Bags that arrived; labels are "Villa Sol 1/3", 2/3, 3/3
+  itemsCount?: number | null; // Kept until batches count items (Phase 4)
+  serviceIds: string[]; // Kept until batches and charge lines replace it (Phases 4 and 8)
   timestamp?: Timestamp;
   createdBy?: CreatedBy;
 }

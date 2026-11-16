@@ -19,6 +19,7 @@ import { JobDetailsForm, JobLocationForm } from './Form';
 import { StandingInstructionsForm, StandingInstructionsView, WashOverridesForm, WashOverridesView } from './StandingInstructions';
 import { washProgramHooks } from '../../hooks/washingHooks';
 import { useSectionEditing } from '../../hooks/useSectionEditing';
+import LinkedWorkOrdersSection from '../work-orders/LinkedWorkOrdersSection';
 
 type EditingSection = 'details' | 'instructions' | 'overrides' | 'location';
 
@@ -114,6 +115,9 @@ export default function Page() {
           <p className="text-muted-300">Not linked to a client.</p>
         )}
       </Section>
+
+      {/* Work orders for this job, active ones first shown */}
+      <LinkedWorkOrdersSection kind="client-job" job={job} clientName={client?.name} />
 
       {/* Details */}
       <Section title="Details" actions={editButton('details', 'Edit details')}>

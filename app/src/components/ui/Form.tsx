@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
 import { Button } from './Button';
 
@@ -68,6 +69,40 @@ export function Select({ options, placeholder, className = '', ...props }: Selec
         </option>
       ))}
     </select>
+  );
+}
+
+interface ChoiceProps<T extends string> {
+  label: string;
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+  hint?: string;
+}
+
+// A few big side-by-side buttons where exactly one is chosen (radio buttons underneath, so keyboards work)
+export function Choice<T extends string>({ label, options, value, onChange, hint }: ChoiceProps<T>) {
+  const name = useId(); // One group, so arrow keys move between the options
+  return (
+    <fieldset>
+      <legend className="mb-1 block text-xs font-medium text-accent-400">{label}</legend>
+      <div className="flex gap-2">
+        {options.map((option) => (
+          <label
+            key={option.value}
+            className={`flex flex-1 cursor-pointer items-center justify-center rounded border px-3 py-2 text-center text-sm font-medium has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500 ${
+              option.value === value
+                ? 'border-accent-300 bg-gradient-to-t from-accent-700 to-accent-500 text-white'
+                : 'border-accent-500 bg-brand-800/70 text-accent-200 hover:text-white'
+            }`}
+          >
+            <input type="radio" name={name} className="sr-only" checked={option.value === value} onChange={() => onChange(option.value)} />
+            {option.label}
+          </label>
+        ))}
+      </div>
+      {hint && <span className="mt-1 block text-xs text-muted-400">{hint}</span>}
+    </fieldset>
   );
 }
 

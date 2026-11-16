@@ -99,7 +99,7 @@ Every rebuilt section follows the same pattern, so a new one is mostly copy-and-
   `useSectionEditing<'details' | 'notes'>()` (`hooks/useSectionEditing.tsx`) gives `editing`, `setEditing` and
   `editButton(section, label)` for the pencil/cancel buttons; `<NotSet />` shows an empty value.
 - `Form.tsx` – small forms, one per section, typed with `SectionFormProps<Values>` and built from `Field`, `Input`,
-  `Select`, `Textarea`, `FieldRow` and `FormActions`. Errors show under the field. Addresses use `AddressFields`.
+  `Select`, `Textarea`, `FieldRow`, `Choice` (a few big either/or buttons) and `FormActions`. Errors show under the field. Addresses use `AddressFields`.
 - Notes: records keep `notes: Note[]` (`types/note_interface.ts`) and show `<NotesSection collection="vendors"
   record={vendor} />` (`components/notes/`). Each add/edit/delete is a transaction in `services/firebase/notes.ts`,
   so nobody overwrites another note; only the author, a manager or an owner can edit or delete one. Start new
@@ -154,7 +154,7 @@ Dashboard charts use `accent-600` on a `brand-950` surface (checked for contrast
 | `products` | Detergents etc.: name, type, status, brand, supplier, notes | – |
 | `wash-programs` | Washing recipes: cycle, temperature, spin, minutes, products + amount, default for item categories | `products[].productId` (also `productIds`, kept automatically) |
 | `vendors` | Companies we send work to: type, status, NIF, company phone/email/address, usual arrangements, notes | – (their people are contacts with `vendorId`) |
-| `work-orders` | Laundry booked in: number (WO-0001), reference, status, dates, bags, items | `clientId`, `clientJobId`, `serviceIds` |
+| `work-orders` | Laundry booked in: number (WO-0001), reference, status, logistics (none / collection / delivery / both), due day, received / ready / handed-back dates, bags, items | `clientId`, `clientJobId`, `serviceIds` |
 | `counters` | Last number used, e.g. `counters/work-orders → { last: 42 }` | – |
 | `batches`, `quotes`, `invoices`, `templates` | Name only, for now | – |
 

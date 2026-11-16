@@ -1,51 +1,132 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import type { Client } from '../../types/client_interface';
+import type { ClientJob } from '../../types/client_job_interface';
 import type { Service } from '../../types/service_interface';
-import type { WorkOrderStatus } from '../../types/work_order_interface';
-import { Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
+import type { Logistics, WorkOrderStatus } from '../../types/work_order_interface';
+import { Choice, Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
 import { clientJobHooks } from '../../hooks/clientHooks';
-import { formatIcon } from '../../functions/shared_functions';
+import { formatIcon, plural, toWholeNumber } from '../../functions/shared_functions';
 import { serviceCategoryLabel } from '../../functions/catalog_functions';
-import { WORK_ORDER_STATUS_OPTIONS, fromDateTimeInput, toDateTimeInput } from '../../functions/work_order_functions';
+import {
+  DEFAULT_TURNAROUND_DAYS,
+  LOGISTICS_OPTIONS,
+  WORK_ORDER_STATUS_OPTIONS,
+  dueDateFor,
+  fromDateTimeInput,
+  logisticsFrom,
+  toDateTimeInput,
+} from '../../functions/work_order_functions';
+import type { Arrival, Return } from '../../functions/work_order_functions';
 import type { SectionFormProps } from '../../components/ui/Form';
 
-// ---------- New work order: client, client job, required date ----------
+// ---------- New work order ----------
+
+// Either an existing client and one of its jobs, or a new walk-in (name + phone) who gets a "General" job
+export type NewWorkOrderClient =
+  | { kind: 'existing'; clientId: string; job: ClientJob }
+  | { kind: 'walk-in'; name: string; phone: string };
 
 export interface NewWorkOrderValues {
-  clientId: string;
-  clientJobId: string;
-  clientJobName: string; // Used to make the reference
-  dateRequired: string | null;
+  client: NewWorkOrderClient;
+  arrival: Arrival;
+  logistics: Logistics;
+  dueDate: string;
+  bagsCount: number | null;
 }
 
 interface NewWorkOrderFormProps {
   clients: Client[];
+  initialClientId?: string; // Opened from a Client or Client Job page
+  initialClientJobId?: string;
   onSubmit: (values: NewWorkOrderValues) => Promise<void>;
   onCancel: () => void;
   submitting?: boolean;
 }
 
-export function NewWorkOrderForm({ clients, onSubmit, onCancel, submitting }: NewWorkOrderFormProps) {
-  const [clientId, setClientId] = useState('');
-  const [clientJobId, setClientJobId] = useState('');
-  const [dateRequired, setDateRequired] = useState('');
-  const [errors, setErrors] = useState<{ client?: string; job?: string }>({});
+const ARRIVAL_OPTIONS: { value: Arrival; label: string }[] = [
+  { value: 'drop-off', label: 'Drop-off now' },
+  { value: 'pickup', label: 'Arrange pickup' },
+];
+
+const RETURN_OPTIONS: { value: Return; label: string }[] = [
+  { value: 'collect', label: 'Client collects' },
+  { value: 'deliver', label: 'We deliver' },
+];
+
+const CLIENT_KIND_OPTIONS: { value: NewWorkOrderClient['kind']; label: string }[] = [
+  { value: 'existing', label: 'Existing client' },
+  { value: 'walk-in', label: 'New walk-in' },
+];
+
+export function NewWorkOrderForm({ clients, initialClientId = '', initialClientJobId = '', onSubmit, onCancel, submitting }: NewWorkOrderFormProps) {
+  const [arrival, setArrival] = useState<Arrival>('drop-off');
+  const [handBack, setHandBack] = useState<Return>('collect');
+  const [clientKind, setClientKind] = useState<NewWorkOrderClient['kind']>('existing');
+  const [clientId, setClientId] = useState(initialClientId);
+  const [clientJobId, setClientJobId] = useState(initialClientJobId);
+  const [walkInName, setWalkInName] = useState('');
+  const [walkInPhone, setWalkInPhone] = useState('');
+  const [dueDate, setDueDate] = useState(() => dueDateFor(undefined));
+  const [bags, setBags] = useState('');
+  const [errors, setErrors] = useState<{ client?: string; job?: string; name?: string; due?: string; bags?: string }>({});
 
   // The chosen client's active jobs
-  const { data: allJobs = [], isLoading: jobsLoading } = clientJobHooks.useForClient(clientId || undefined);
+  const { data: allJobs = [], isLoading: jobsLoading } = clientJobHooks.useForClient(clientKind === 'existing' && clientId ? clientId : undefined);
   const jobs = allJobs.filter((job) => job.status !== 'inactive');
+  const job = jobs.find((j) => j.id === clientJobId);
+
+  // Opened with a job already chosen: start the due date from its turnaround once it has loaded
+  const [prefilledFor, setPrefilledFor] = useState('');
+  if (job && prefilledFor !== job.id && job.id === initialClientJobId) {
+    setPrefilledFor(job.id);
+    setDueDate(dueDateFor(job));
+  }
+
+  // Choosing a job fills the due date from its usual turnaround; a client with one job gets it chosen
+  const chooseJob = (id: string) => {
+    setClientJobId(id);
+    setPrefilledFor(id);
+    setDueDate(dueDateFor(jobs.find((j) => j.id === id)));
+  };
+
+  const chooseClient = (id: string) => {
+    setClientId(id);
+    setClientJobId('');
+  };
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     const found: typeof errors = {};
-    if (!clientId) found.client = 'Choose a client';
-    if (!clientJobId) found.job = 'Choose a client job';
+    const bagsCount = toWholeNumber(bags);
+    if (clientKind === 'existing') {
+      if (!clientId) found.client = 'Choose a client';
+      else if (!job) found.job = 'Choose a client job';
+    } else if (!walkInName.trim()) {
+      found.name = 'Enter their name';
+    }
+    if (!dueDate) found.due = 'Choose the day it’s due';
+    if (bags.trim() !== '' && bagsCount === null) found.bags = 'Enter a whole number';
+    else if (arrival === 'drop-off' && !bagsCount) found.bags = 'How many bags arrived?';
     setErrors(found);
     if (Object.keys(found).length > 0) return;
-    const job = jobs.find((j) => j.id === clientJobId);
-    await onSubmit({ clientId, clientJobId, clientJobName: job?.name ?? '', dateRequired: fromDateTimeInput(dateRequired) });
+
+    await onSubmit({
+      client:
+        clientKind === 'existing'
+          ? { kind: 'existing', clientId, job: job as ClientJob }
+          : { kind: 'walk-in', name: walkInName.trim(), phone: walkInPhone.trim() },
+      arrival,
+      logistics: logisticsFrom(arrival, handBack),
+      dueDate,
+      bagsCount,
+    });
   };
+
+  // A client with a single active job: choose it straight away
+  if (clientKind === 'existing' && clientId && !clientJobId && jobs.length === 1 && !jobsLoading) {
+    chooseJob(jobs[0].id);
+  }
 
   const jobHint = !clientId
     ? 'Choose a client first'
@@ -55,35 +136,82 @@ export function NewWorkOrderForm({ clients, onSubmit, onCancel, submitting }: Ne
         ? 'This client has no active jobs. Add one on the client’s page.'
         : undefined;
 
+  const turnaround = clientKind === 'existing' ? job?.turnaroundDays : undefined;
+  const dueHint =
+    clientKind === 'existing' && job
+      ? `Usual turnaround for ${job.name}: ${plural(turnaround ?? DEFAULT_TURNAROUND_DAYS, 'day')}`
+      : `Usual turnaround: ${plural(DEFAULT_TURNAROUND_DAYS, 'day')}`;
+
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-3">
+      <Choice label="How does it arrive?" options={ARRIVAL_OPTIONS} value={arrival} onChange={setArrival} />
+
+      <Choice
+        label="Client"
+        options={CLIENT_KIND_OPTIONS}
+        value={clientKind}
+        onChange={(kind) => {
+          setClientKind(kind);
+          setErrors({});
+          if (kind === 'walk-in') setDueDate(dueDateFor(undefined));
+          else if (job) setDueDate(dueDateFor(job));
+        }}
+      />
+
+      {clientKind === 'existing' ? (
+        <FieldRow>
+          <Field label="Client" required error={errors.client}>
+            <Select
+              placeholder="Choose a client…"
+              options={clients.filter((client) => client.status !== 'inactive' || client.id === clientId).map((client) => ({ value: client.id, label: client.name }))}
+              value={clientId}
+              onChange={(e) => chooseClient(e.target.value)}
+              aria-invalid={Boolean(errors.client)}
+            />
+          </Field>
+          <Field label="Client job" required error={errors.job} hint={errors.job ? undefined : jobHint}>
+            <Select
+              placeholder="Choose a job…"
+              options={jobs.map((j) => ({ value: j.id, label: `${formatIcon(j.jobType)} ${j.name}` }))}
+              value={clientJobId}
+              onChange={(e) => chooseJob(e.target.value)}
+              disabled={!clientId || jobs.length === 0}
+              aria-invalid={Boolean(errors.job)}
+            />
+          </Field>
+        </FieldRow>
+      ) : (
+        <>
+          <FieldRow>
+            <Field label="Name" required error={errors.name}>
+              <Input value={walkInName} onChange={(e) => setWalkInName(e.target.value)} aria-invalid={Boolean(errors.name)} autoFocus />
+            </Field>
+            <Field label="Phone">
+              <Input type="tel" value={walkInPhone} onChange={(e) => setWalkInPhone(e.target.value)} />
+            </Field>
+          </FieldRow>
+          <p className="text-xs text-muted-300">
+            Adds an Individual client who pays on collection, with a "General" Client Job. Full details can be added later.
+          </p>
+        </>
+      )}
+
       <FieldRow>
-        <Field label="Client" required error={errors.client}>
-          <Select
-            placeholder="Choose a client…"
-            options={clients.map((client) => ({ value: client.id, label: client.name }))}
-            value={clientId}
-            onChange={(e) => {
-              setClientId(e.target.value);
-              setClientJobId('');
-            }}
-            aria-invalid={Boolean(errors.client)}
-          />
+        <Field label="Due" required error={errors.due} hint={dueHint}>
+          <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} aria-invalid={Boolean(errors.due)} />
         </Field>
-        <Field label="Client job" required error={errors.job} hint={errors.job ? undefined : jobHint}>
-          <Select
-            placeholder="Choose a job…"
-            options={jobs.map((job) => ({ value: job.id, label: `${formatIcon(job.jobType)} ${job.name}` }))}
-            value={clientJobId}
-            onChange={(e) => setClientJobId(e.target.value)}
-            disabled={!clientId || jobs.length === 0}
-            aria-invalid={Boolean(errors.job)}
-          />
+        <Field
+          label="Bags"
+          required={arrival === 'drop-off'}
+          error={errors.bags}
+          hint={arrival === 'pickup' ? 'If known; can be added when it’s picked up' : 'How many arrived'}
+        >
+          <Input type="number" min={1} inputMode="numeric" value={bags} onChange={(e) => setBags(e.target.value)} aria-invalid={Boolean(errors.bags)} />
         </Field>
       </FieldRow>
-      <Field label="Required by" hint="Optional">
-        <Input type="datetime-local" value={dateRequired} onChange={(e) => setDateRequired(e.target.value)} />
-      </Field>
+
+      <Choice label="How does it go back?" options={RETURN_OPTIONS} value={handBack} onChange={setHandBack} />
+
       <FormActions onCancel={onCancel} submitting={submitting} submitLabel="Create work order" />
     </form>
   );
@@ -102,8 +230,29 @@ export function StatusForm({ initial, onSubmit, onCancel, submitting }: SectionF
       noValidate
       className="space-y-3"
     >
-      <Field label="Status" hint="Received and Completed also record the date and time, if not set yet">
+      <Field label="Status" hint="Received, Ready and Collected / Delivered also record the date and time, if not set yet">
         <Select options={WORK_ORDER_STATUS_OPTIONS} value={status} onChange={(e) => setStatus(e.target.value as WorkOrderStatus)} />
+      </Field>
+      <FormActions onCancel={onCancel} submitting={submitting} />
+    </form>
+  );
+}
+
+// ---------- Logistics ----------
+
+export function LogisticsForm({ initial, onSubmit, onCancel, submitting }: SectionFormProps<Logistics>) {
+  const [logistics, setLogistics] = useState(initial);
+  return (
+    <form
+      onSubmit={async (event) => {
+        event.preventDefault();
+        await onSubmit(logistics);
+      }}
+      noValidate
+      className="space-y-3"
+    >
+      <Field label="Collection and delivery" hint={LOGISTICS_OPTIONS.find((option) => option.value === logistics)?.description}>
+        <Select options={LOGISTICS_OPTIONS} value={logistics} onChange={(e) => setLogistics(e.target.value as Logistics)} />
       </Field>
       <FormActions onCancel={onCancel} submitting={submitting} />
     </form>
@@ -113,40 +262,51 @@ export function StatusForm({ initial, onSubmit, onCancel, submitting }: SectionF
 // ---------- Dates ----------
 
 export interface DatesValues {
-  dateRequired: string | null;
+  dueDate: string;
   dateReceived: string | null;
-  dateComplete: string | null;
+  dateReady: string | null;
+  dateHandedOver: string | null;
 }
 
 export function DatesForm({ initial, onSubmit, onCancel, submitting }: SectionFormProps<DatesValues>) {
-  const [required, setRequired] = useState(toDateTimeInput(initial.dateRequired));
+  const [due, setDue] = useState(initial.dueDate);
   const [received, setReceived] = useState(toDateTimeInput(initial.dateReceived));
-  const [complete, setComplete] = useState(toDateTimeInput(initial.dateComplete));
+  const [ready, setReady] = useState(toDateTimeInput(initial.dateReady));
+  const [handedOver, setHandedOver] = useState(toDateTimeInput(initial.dateHandedOver));
+  const [dueError, setDueError] = useState<string>();
 
   return (
     <form
       onSubmit={async (event) => {
         event.preventDefault();
+        if (!due) {
+          setDueError('Choose the day it’s due');
+          return;
+        }
         await onSubmit({
-          dateRequired: fromDateTimeInput(required),
+          dueDate: due,
           dateReceived: fromDateTimeInput(received),
-          dateComplete: fromDateTimeInput(complete),
+          dateReady: fromDateTimeInput(ready),
+          dateHandedOver: fromDateTimeInput(handedOver),
         });
       }}
       noValidate
       className="space-y-3"
     >
-      <Field label="Required by">
-        <Input type="datetime-local" value={required} onChange={(e) => setRequired(e.target.value)} />
+      <Field label="Due" required error={dueError}>
+        <Input type="date" value={due} onChange={(e) => setDue(e.target.value)} aria-invalid={Boolean(dueError)} />
       </Field>
       <FieldRow>
         <Field label="Received">
           <Input type="datetime-local" value={received} onChange={(e) => setReceived(e.target.value)} />
         </Field>
-        <Field label="Completed">
-          <Input type="datetime-local" value={complete} onChange={(e) => setComplete(e.target.value)} />
+        <Field label="Ready">
+          <Input type="datetime-local" value={ready} onChange={(e) => setReady(e.target.value)} />
         </Field>
       </FieldRow>
+      <Field label="Collected / delivered">
+        <Input type="datetime-local" value={handedOver} onChange={(e) => setHandedOver(e.target.value)} />
+      </Field>
       <FormActions onCancel={onCancel} submitting={submitting} />
     </form>
   );

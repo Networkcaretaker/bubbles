@@ -143,7 +143,7 @@ automatic job uses a new job type "General" (🧺).
 - [x] Clients list: "Quick add walk-in" (name + phone) → Individual client, pays on receipt, plus a "General" Client
       Job with the standard standing instructions, both saved together in one batch (`clientService.quickAddWalkIn`)
 - [x] Automated checks with the test accounts: 19/19 pass
-- [ ] Phase 3: the New Work Order wizard uses the same quick add
+- [x] Phase 3: the New Work Order form uses the same quick add ("New walk-in")
 
 **Phase 2 review** (2026-11-15)
 - [x] Production build, full lint and type-check pass; app cache 1,323 KB (1,306 KB after Phase 1)
@@ -163,15 +163,35 @@ Decision (2026-11-15): vendor contacts get their own shorter role list: Primary,
 - [x] Deleting a vendor unlinks its contacts, like clients
 - [x] Automated checks with the test accounts: 16/16 pass
 
-## Phase 3 – Work orders and the New Work Order wizard
-- [ ] `WorkOrder`: due date required, new statuses (scheduled → received → processing → ready →
-      out for delivery → collected / delivered), logistics (none · collection · delivery · both), bags
-- [ ] Wizard: Drop-off now and Arrange pickup (From a quote and Copy come with Phases 8 and 4)
-- [ ] Due date pre-filled from the Client Job's usual turnaround
-- [ ] Bag labels on screen ("Villa Sol 1/3"); printing them comes with Phase 6
-- [ ] Dashboard: due today / tomorrow / overdue from real data
-- [ ] Client Job page: Work Orders section, filtered by status, active ones (not yet handed over) shown by default
-      (James, 2026-11-15); the same list on the Client page across all its jobs
+## Phase 3 – Work orders and the New Work Order form
+Decisions (James, 2026-11-16):
+- One form at the top of the Work Orders list rather than a step-by-step wizard.
+- The due date is a day only (no time); exact times will belong to collection and delivery trips.
+- Logistics is just the choice for now (none · collection · delivery · both). Trip dates, slots and addresses will
+  get their own `logistics` collection later.
+- The Services tick list and the Items count stay on the work order until Phases 4 and 8 replace them.
+
+- [x] `WorkOrder`: `dueDate` required ("2026-11-20"), new statuses (scheduled → received → processing → ready →
+      out for delivery → delivered, or ready → collected), `logistics`, `dateReady` and `dateHandedOver` recorded
+      automatically. `dateRequired`, `dateComplete` and the old statuses are gone (work order data had been cleared)
+- [x] New Work Order form: "Drop-off now" or "Arrange pickup" (starts Received or Scheduled); existing client + job,
+      or a new walk-in (name + phone, gets the "General" job); due date; bags (required for a drop-off); "Client
+      collects" or "We deliver". The two questions give the logistics. A client with one job gets it chosen
+- [x] Due date pre-filled from the Client Job's usual turnaround (4 days if not set), changed freely
+- [x] Each order follows its own steps: pickups start Scheduled, deliveries go Out for delivery → Delivered, the rest
+      are Collected. "Mark as …" moves to the next step; the status can still be set by hand
+- [x] Bag labels on screen ("Villa Sol 1/3"; a walk-in's use the client's name); search finds them. Printing comes
+      with Phase 6
+- Dashboard: built with real data, then put back to sample data until there's enough test data (James,
+  2026-11-16). Moved to the Dashboard phase
+- [x] Client Job page: Work Orders section, active ones (not handed back) shown by default, with a status filter;
+      the same list on the Client page across all its jobs. + opens the form with the client and job chosen
+- [x] Lists: status filter gains "Active" and "Handed back"; cards show the due date with an overdue / today /
+      tomorrow badge, and the logistics
+- [x] Automated checks with the test accounts: 27/27 pass (test orders used work order numbers; the counter isn't
+      reset)
+- Later: "From a quote" (Phase 8) and "Copy a previous work order" (Phase 4) starting points; timing warnings for
+  hang-dry or outsourced items (Phase 5/7)
 
 ## Phase 4 – Batches, counting and inspection *(outline)*
 - Replace the `Batch` type completely; batches belong to a work order and list their bags
@@ -222,6 +242,20 @@ Decision (2026-11-15): vendor contacts get their own shorter role list: Primary,
 - One invoice per work order, built from charge lines; sequential number; locked once issued
 - Payments (one payment can cover several invoices); unpaid invoices per client
 - Decide: does the app issue invoices itself (VeriFactu) or pass them to the existing software?
+
+## Phase 11 – Dashboard *(outline; when the app has enough test data)*
+Decision (James, 2026-11-16): the Dashboard keeps its sample data (`views/dashboard/sampleData.ts`, marked "Sample
+data") until there's enough test data to show. Then each widget is connected here, not during the other phases.
+- Work orders in progress: count of received / processing / ready / out for delivery, by stage, plus "N pickups
+  scheduled". The sample's stages are the old ones (Inspecting, Quality check) and need replacing
+- Due soon: active orders that are overdue, due today or due tomorrow, soonest first, each linking to its order.
+  `dueState()` and the shared `DueBadge` (`views/work-orders/`) already exist from Phase 3
+- KPI tiles: received today, due today, completed this week (from `dateReceived`, `dueDate`, `dateHandedOver`),
+  revenue this month (needs Phase 8/10)
+- Items processed per day (needs Phase 4 counts or Phase 5 process steps)
+- Top clients by revenue and service mix (need Phase 8 charge lines)
+- Recent activity across the team (needs an activity log; see Later)
+- Remove the "Sample data" badge and the sample file once every widget is connected
 
 ---
 
