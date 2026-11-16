@@ -112,7 +112,7 @@ export default function BubbleAnimation(): ReactElement {
   }, [animationOn]);
 
   return (
-    <div className="relative h-screen w-full overflow-hidden bg-gradient-to-b from-brand-900 to-brand-950">
+    <div className="relative h-full w-full overflow-hidden bg-gradient-to-b from-brand-900 to-brand-950">
       {bubbles.map((bubble) => (
         <div
           key={bubble.id}

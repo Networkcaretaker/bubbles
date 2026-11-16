@@ -11,7 +11,8 @@
 body {
   margin: 0;
   min-width: 320px;
-  min-height: 100vh;
+  /* dvh = the height you can actually see on a phone (100vh includes the hidden browser bars) */
+  min-height: 100dvh;
   /* Dark blue straight away, so there's no white flash while the app loads */
   background-color: #172554;
 }

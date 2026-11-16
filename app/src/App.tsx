@@ -42,12 +42,12 @@ const simpleSections = [batchesSection, quotesSection, invoicesSection, template
 function App() {
   return (
     <BrowserRouter>
-      <div className="relative w-full min-h-screen">
+      <div className="relative w-full min-h-dvh">
         {/* Bubble animation as continuous background */}
         <div className="fixed inset-0 z-0">
           <BubbleAnimation />
         </div>
-        <div className="relative z-10 min-h-screen flex flex-col">
+        <div className="relative z-10 min-h-dvh flex flex-col">
           <Routes>
             <Route path="/login" element={<Login />} />
 
