@@ -15,8 +15,10 @@ import {
   dueDateFor,
   fromDateTimeInput,
   logisticsFrom,
+  previousOrderLabel,
   toDateTimeInput,
 } from '../../functions/work_order_functions';
+import { workOrderHooks } from '../../hooks/workOrderHooks';
 import type { Arrival, Return } from '../../functions/work_order_functions';
 import type { SectionFormProps } from '../../components/ui/Form';
 
@@ -33,6 +35,7 @@ export interface NewWorkOrderValues {
   logistics: Logistics;
   dueDate: string;
   bagsCount: number | null;
+  copyFromId: string; // A previous order of the same job to copy batches from, or ''
 }
 
 interface NewWorkOrderFormProps {
@@ -69,12 +72,16 @@ export function NewWorkOrderForm({ clients, initialClientId = '', initialClientJ
   const [walkInPhone, setWalkInPhone] = useState('');
   const [dueDate, setDueDate] = useState(() => dueDateFor(undefined));
   const [bags, setBags] = useState('');
+  const [copyFromId, setCopyFromId] = useState('');
   const [errors, setErrors] = useState<{ client?: string; job?: string; name?: string; due?: string; bags?: string }>({});
 
   // The chosen client's active jobs
   const { data: allJobs = [], isLoading: jobsLoading } = clientJobHooks.useForClient(clientKind === 'existing' && clientId ? clientId : undefined);
   const jobs = allJobs.filter((job) => job.status !== 'inactive');
   const job = jobs.find((j) => j.id === clientJobId);
+
+  // The job's previous orders (newest first), to copy batches from
+  const { data: previousOrders = [] } = workOrderHooks.useForClientJob(clientKind === 'existing' && job ? job.id : undefined);
 
   // Opened with a job already chosen: start the due date from its turnaround once it has loaded
   const [prefilledFor, setPrefilledFor] = useState('');
@@ -86,6 +93,7 @@ export function NewWorkOrderForm({ clients, initialClientId = '', initialClientJ
   // Choosing a job fills the due date from its usual turnaround; a client with one job gets it chosen
   const chooseJob = (id: string) => {
     setClientJobId(id);
+    setCopyFromId('');
     setPrefilledFor(id);
     setDueDate(dueDateFor(jobs.find((j) => j.id === id)));
   };
@@ -120,6 +128,7 @@ export function NewWorkOrderForm({ clients, initialClientId = '', initialClientJ
       logistics: logisticsFrom(arrival, handBack),
       dueDate,
       bagsCount,
+      copyFromId: clientKind === 'existing' ? copyFromId : '',
     });
   };
 
@@ -211,6 +220,17 @@ export function NewWorkOrderForm({ clients, initialClientId = '', initialClientJ
       </FieldRow>
 
       <Choice label="How does it go back?" options={RETURN_OPTIONS} value={handBack} onChange={setHandBack} />
+
+      {clientKind === 'existing' && job && previousOrders.length > 0 && (
+        <Field label="Start from" hint="Copies that order's batches and counts; staff confirm or change them. Its counts become what we expect.">
+          <Select
+            placeholder="Nothing: count from scratch"
+            options={previousOrders.map((order) => ({ value: order.id, label: `Copy ${previousOrderLabel(order)}` }))}
+            value={copyFromId}
+            onChange={(e) => setCopyFromId(e.target.value)}
+          />
+        </Field>
+      )}
 
       <FormActions onCancel={onCancel} submitting={submitting} submitLabel="Create work order" />
     </form>

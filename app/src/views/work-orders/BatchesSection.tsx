@@ -1,6 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Plus, X } from 'lucide-react';
+import { Copy, Plus, X } from 'lucide-react';
+import { Select } from '../../components/ui/Form';
+import { previousOrderLabel } from '../../functions/work_order_functions';
+import { workOrderHooks } from '../../hooks/workOrderHooks';
 import type { WorkOrder } from '../../types/work_order_interface';
 import type { ClientJob } from '../../types/client_job_interface';
 import { Section } from '../../components/ui/Card';
@@ -50,6 +53,22 @@ export default function BatchesSection({ order, clientJob, name }: BatchesSectio
     navigate(`/batches/${created.id}`);
   };
 
+  // Copy a previous order of the same job: its batches, with last time's counts to confirm
+  const { data: jobOrders = [] } = workOrderHooks.useForClientJob(batches.length === 0 && !linked.isLoading ? order.clientJobId : undefined);
+  const previousOrders = jobOrders.filter((previous) => previous.id !== order.id);
+  const copyFrom = batchHooks.useCopyFrom();
+  const [copySourceId, setCopySourceId] = useState('');
+
+  const copy = async () => {
+    try {
+      const copied = await copyFrom.mutateAsync({ targetOrderId: order.id, sourceOrderId: copySourceId });
+      toast.success(`${copied.length} ${copied.length === 1 ? 'batch' : 'batches'} copied. Confirm or change the counts.`);
+      setCopySourceId('');
+    } catch {
+      // The error message is shown automatically
+    }
+  };
+
   // The Client Job keeps bags separate: one batch per bag, named after it
   const makeOnePerBag = async () => {
     setMakingPerBag(true);
@@ -96,6 +115,22 @@ export default function BatchesSection({ order, clientJob, name }: BatchesSectio
             <Button variant="secondary" onClick={makeOnePerBag} loading={makingPerBag}>
               {clientJob.name} keeps bags separate: make one batch per bag ({bagsCount})
             </Button>
+          )}
+          {/* Start from a previous order of the same job */}
+          {previousOrders.length > 0 && !handedOver && (
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Select
+                className="min-w-0 flex-1"
+                placeholder="Copy batches from a previous order…"
+                options={previousOrders.map((previous) => ({ value: previous.id, label: previousOrderLabel(previous) }))}
+                value={copySourceId}
+                onChange={(e) => setCopySourceId(e.target.value)}
+                aria-label="Previous order to copy from"
+              />
+              <Button variant="secondary" onClick={copy} loading={copyFrom.isPending} disabled={!copySourceId}>
+                <Copy className="h-4 w-4" /> Copy
+              </Button>
+            </div>
           )}
         </>
       )}

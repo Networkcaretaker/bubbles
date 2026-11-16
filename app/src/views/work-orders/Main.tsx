@@ -12,6 +12,7 @@ import { Field, FieldRow, Input, Select } from '../../components/ui/Form';
 import { matchesSearch } from '../../lib/search';
 import { STATUS_FILTER_OPTIONS, bagLabels, matchesStatusFilter, workOrderName, workOrderNumber, workOrderReference } from '../../functions/work_order_functions';
 import { workOrderHooks } from '../../hooks/workOrderHooks';
+import { batchHooks } from '../../hooks/batchHooks';
 import { clientHooks, clientJobHooks } from '../../hooks/clientHooks';
 import { toast } from '../../stores/toastStore';
 import Card from './Card';
@@ -25,6 +26,7 @@ export default function Main() {
   const { data: clientJobs = [] } = clientJobHooks.useList();
   const createOrder = workOrderHooks.useCreate();
   const quickAdd = clientHooks.useQuickAddWalkIn();
+  const copyFrom = batchHooks.useCopyFrom();
 
   // Client and Client Job pages open the form with ?new=1&clientId=…&clientJobId=…
   const [searchParams, setSearchParams] = useSearchParams();
@@ -90,6 +92,16 @@ export default function Main() {
       return; // The error message is shown automatically; keep the form open
     }
     toast.success(`Work order ${workOrderNumber(created)} created`);
+    // Starting from a previous order: copy its batches. If that fails the order still exists, and the copy can be
+    // tried again from its page.
+    if (values.copyFromId) {
+      try {
+        const batches = await copyFrom.mutateAsync({ targetOrderId: created.id, sourceOrderId: values.copyFromId });
+        toast.success(`${batches.length} ${batches.length === 1 ? 'batch' : 'batches'} copied. Confirm or change the counts.`);
+      } catch {
+        // The error message is shown automatically
+      }
+    }
     navigate(`/work-orders/${created.id}`);
   };
 
@@ -114,7 +126,7 @@ export default function Main() {
               initialClientJobId={searchParams.get('clientJobId') ?? undefined}
               onSubmit={handleAdd}
               onCancel={closeForm}
-              submitting={quickAdd.isPending || createOrder.isPending}
+              submitting={quickAdd.isPending || createOrder.isPending || copyFrom.isPending}
             />
           </div>
         </Panel>

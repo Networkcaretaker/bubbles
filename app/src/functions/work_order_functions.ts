@@ -164,6 +164,13 @@ export function workOrderReference(name: string, date = new Date()): string {
 export const bagLabels = (name: string, count?: number | null) =>
   Array.from({ length: count ?? 0 }, (_, index) => `${name} ${index + 1}/${count}`);
 
+// For choosing a previous order to copy: "WO-0012 · received 9 Nov 2026"
+export function previousOrderLabel(order: Pick<WorkOrder, 'number' | 'dateReceived' | 'timestamp'>): string {
+  const when = order.dateReceived ?? order.timestamp?.createdAt;
+  const day = when ? new Date(when).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  return `${workOrderNumber(order)}${day ? ` · ${order.dateReceived ? 'received' : 'booked'} ${day}` : ''}`;
+}
+
 // ISO date-time ⇄ the value a <input type="datetime-local"> uses (local time, no seconds)
 export function toDateTimeInput(iso?: string | null): string {
   if (!iso) return '';

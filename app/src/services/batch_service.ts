@@ -6,7 +6,9 @@ import type { Batch, BatchItemLine, BatchService, SubBatchReason } from '../type
 import type { WorkOrder } from '../types/work_order_interface';
 import {
   batchLabel,
+  fullLines,
   itemIdsOf,
+  totalsByItem,
   mergeBatchServices,
   moveItems,
   serviceIdsOf,
@@ -71,6 +73,67 @@ export const batchService = {
   // A work order's batches, B1 first, each followed by its sub-batches (B1.1, B1.2…)
   async getForWorkOrder(workOrderId: string): Promise<Batch[]> {
     return sortBatches(await listWhere<Batch>('batches', 'workOrderId', workOrderId, "load the work order's batches"));
+  },
+
+  // Copy a previous work order: makes the same batches (name, colour, loads, services, item lines with last time's
+  // quantities, including items that were away in sub-batches) and sets the expected items from them. Staff then
+  // confirm or change the counts. Only onto a work order with no batches yet. One transaction.
+  async copyFrom(targetOrderId: string, sourceOrderId: string): Promise<Batch[]> {
+    if (targetOrderId === sourceOrderId) throw new AppError('Choose a different work order to copy from.', 'invalid');
+    const [existing, sourceBatches] = await Promise.all([batchService.getForWorkOrder(targetOrderId), batchService.getForWorkOrder(sourceOrderId)]);
+    if (existing.length > 0) throw new AppError('This work order already has batches. Copying only works before any are added.', 'invalid');
+    const mains = sourceBatches.filter((batch) => !batch.parentBatchId);
+    if (mains.length === 0) throw new AppError('That work order has no batches to copy.', 'invalid');
+    try {
+      const createdBy = await currentUserStamp();
+      return await runTransaction(db, async (transaction) => {
+        const orderRef = doc(db, 'work-orders', targetOrderId);
+        const orderSnap = await transaction.get(orderRef);
+        if (!orderSnap.exists()) throw new AppError('This work order no longer exists. It may have been deleted.', 'not-found');
+        const order = orderSnap.data() as WorkOrder;
+        const now = new Date().toISOString();
+        let number = order.lastBatchNumber ?? 0;
+        const created: Batch[] = mains.map((source) => {
+          const lines = fullLines(source, sourceBatches).map((line) => ({ ...line, id: newLineId() }));
+          const services = source.services ?? [];
+          const ref = doc(collection(db, 'batches'));
+          number += 1;
+          const batch: Batch = {
+            id: ref.id,
+            workOrderId: targetOrderId,
+            clientId: order.clientId,
+            clientJobId: order.clientJobId,
+            number,
+            name: source.name,
+            status: 'sorting',
+            colour: source.colour ?? null,
+            bagNumbers: [], // This time's bags may differ
+            loads: source.loads ?? null,
+            weightKg: null, // Weighed each time
+            tag: '',
+            itemLines: lines,
+            services,
+            ...idsFor(lines, services),
+            notes: [],
+            timestamp: { createdAt: now, updatedAt: now },
+            createdBy,
+          };
+          transaction.set(ref, batch);
+          return batch;
+        });
+        const orderChanges: Partial<WorkOrder> = {
+          lastBatchNumber: number,
+          expectedItems: totalsByItem(created.flatMap((batch) => batch.itemLines)),
+          copiedFromId: sourceOrderId,
+        };
+        const status = workOrderStatusFromBatches(order.status, ['sorting']);
+        if (status) Object.assign(orderChanges, { status, ...datesForStatus(order, status) });
+        transaction.update(orderRef, { ...orderChanges, 'timestamp.updatedAt': now });
+        return created;
+      });
+    } catch (error) {
+      throw friendlyError('copy the batches', error);
+    }
   },
 
   // Moves items off a batch into a new sub-batch. From a sub-batch, the new one still belongs to the main batch

@@ -52,6 +52,15 @@ export const batchHooks = {
     });
   },
 
+  // Copy a previous work order's batches (and expected items) onto a work order with no batches
+  useCopyFrom() {
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationFn: ({ targetOrderId, sourceOrderId }: { targetOrderId: string; sourceOrderId: string }) => batchService.copyFrom(targetOrderId, sourceOrderId),
+      onSuccess: () => refresh(queryClient),
+    });
+  },
+
   // Sub-batches: split items off (into a new sub-batch), or return them to the main batch
   useSplitOff() {
     const queryClient = useQueryClient();

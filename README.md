@@ -154,7 +154,7 @@ Dashboard charts use `accent-600` on a `brand-950` surface (checked for contrast
 | `products` | Detergents etc.: name, type, status, brand, supplier, notes | – |
 | `wash-programs` | Washing recipes: cycle, temperature, spin, minutes, products + amount, default for item categories | `products[].productId` (also `productIds`, kept automatically) |
 | `vendors` | Companies we send work to: type, status, NIF, company phone/email/address, usual arrangements, notes | – (their people are contacts with `vendorId`) |
-| `work-orders` | Laundry booked in: number (WO-0001), reference, status, logistics (none / collection / delivery / both), due day, received / ready / handed-back dates, bags, items | `clientId`, `clientJobId`, `serviceIds` |
+| `work-orders` | Laundry booked in: number (WO-0001), reference, status, logistics (none / collection / delivery / both), due day, received / ready / handed-back dates, bags, items, expected items (item, size, quantity) | `clientId`, `clientJobId`, `serviceIds`, `copiedFromId` |
 | `batches` | How a work order's laundry is processed: number (B1), name, status, colour, bags, loads, kg, net/tag, item lines (item, size, quantity, group, per-item services), batch services (service + unit), notes. Sub-batches (B1.1) are batches too, with a reason | `workOrderId` (+ `clientId`, `clientJobId` copied), `itemIds` and `serviceIds` (kept automatically), `parentBatchId` and `splitFromId` (sub-batches) |
 | `counters` | Last number used, e.g. `counters/work-orders → { last: 42 }` | – |
 | `quotes`, `invoices`, `templates` | Name only, for now | – |

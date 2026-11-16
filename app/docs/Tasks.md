@@ -14,7 +14,7 @@ The previous checklist is in [ReworkTasks.md](ReworkTasks.md). Its open "Later" 
 - [x] `workflow` branch
 - [x] Commit `workflow.md`, `Tasks.md` and `ReworkTasks.md`
 - [x] Existing work orders and basic Batch records cleared (James)
-- [x] Firebase Storage activated (James); storage rules still to write, in Phase 4 with issue photos
+- [x] Firebase Storage activated (James); storage rules still to write, in Phase 12 with issue photos
 
 ## Phase 1 – Setup lists
 Things other records point to, so they come first. All edited in the app, nothing hard-coded.
@@ -242,11 +242,22 @@ that fills in its name. Items are moved by choosing how many of each line.
 - [x] Delete protection: a main batch with sub-batches; a sub-batch still holding items
 - [x] Automated checks with the test accounts (James's example end to end): 26/26 pass; 4a's 33/33 still pass
 
-**4c – Issues**
-- Issues: note + photos, where found, status; offer to move items to a sub-batch. Storage rules for the photos
+**4c – Issues** → moved to Phase 12 (James, 2026-11-16: photos aren't needed yet)
 
-**4d – Expected vs counted**
-- Expected vs counted; Copy a previous work order
+**4d – Expected vs counted and Copy a previous work order**
+Decisions (James, 2026-11-16): the expected list lives on the work order and is compared with the totals across all
+its batches and sub-batches (however they're grouped). Copy makes the same batches with last time's quantities to
+confirm, and sets the expected list from them. Started from the New Work Order form, or from a work order with no
+batches.
+- [x] `WorkOrder`: `expectedItems` (item, size, quantity) and `copiedFromId`
+- [x] Copy (one transaction): the previous order's main batches with name, colour, loads, services and item lines.
+      Items that were away in sub-batches are included, so nothing's missing. Bags, weight and tag start empty;
+      status Sorting. Only onto an order with no batches
+- [x] New Work Order form: "Start from" lists the Client Job's previous orders once the job is chosen; work order
+      page: "Copy batches from a previous order" while it has no batches
+- [x] Work order page: Expected vs counted (per item and size: OK, −1, +1, not counted; totals), with a link to the
+      order it came from; the expected list can be cleared. A quote will fill it in Phase 8
+- [x] Automated checks with the test accounts: 15/15 pass
 
 ## Phase 5 – Washing, drying and ironing *(outline)*
 - Process steps (`process-steps`, James 2026-11-15): one collection for every step a batch goes through (wash, dry,
@@ -299,6 +310,12 @@ data") until there's enough test data to show. Then each widget is connected her
 - Top clients by revenue and service mix (need Phase 8 charge lines)
 - Recent activity across the team (needs an activity log; see Later)
 - Remove the "Sample data" badge and the sample file once every widget is connected
+
+## Phase 12 – Issues and photos *(outline; moved from 4c, James 2026-11-16)*
+- Issues: note + photos, linked to a batch (optionally an item line), where found (intake, after washing, ironing),
+  status (found → reported to client → in treatment → removed / cannot be removed)
+- Raising an issue offers to move the affected items into a sub-batch (4b's split)
+- Firebase Storage rules for the photos (Storage is already activated)
 
 ---
 

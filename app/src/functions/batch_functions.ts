@@ -1,7 +1,7 @@
 import type { Batch, BatchColour, BatchItemLine, BatchService, BatchStatus, SubBatchReason } from '../types/batch_interface';
-import type { CatalogItem, ItemCategory } from '../types/item_interface';
+import type { CatalogItem, ItemCategory, ItemSize } from '../types/item_interface';
 import type { PricingUnit, Service } from '../types/service_interface';
-import type { WorkOrderStatus } from '../types/work_order_interface';
+import type { ExpectedItem, WorkOrderStatus } from '../types/work_order_interface';
 import type { BadgeTone } from '../components/ui/Badge';
 import { labelFrom, plural } from './shared_functions';
 import type { Option } from './shared_functions';
@@ -256,6 +256,60 @@ export function groupItemLines(lines: BatchItemLine[]): { group: string; lines: 
     entry.lines.push(line);
   }
   return groups;
+}
+
+// ---------- Expected vs counted, and copying ----------
+
+const itemKey = (entry: Pick<BatchItemLine, 'itemId' | 'size'>) => `${entry.itemId}|${entry.size ?? ''}`;
+
+// Totals per item and size across lines (groups ignored), in the order items first appear
+export function totalsByItem(lines: Pick<BatchItemLine, 'itemId' | 'size' | 'quantity'>[]): ExpectedItem[] {
+  const totals = new Map<string, ExpectedItem>();
+  for (const line of lines) {
+    const key = itemKey(line);
+    const entry = totals.get(key);
+    if (entry) entry.quantity += line.quantity;
+    else totals.set(key, { itemId: line.itemId, size: line.size ?? null, quantity: line.quantity });
+  }
+  return [...totals.values()];
+}
+
+// A main batch's full contents: its own lines plus whatever is away in its sub-batches (joined to matching lines).
+// Used when copying, so last time's stain-treatment items aren't missing from the copy.
+export function fullLines(main: Pick<Batch, 'id' | 'itemLines'>, batches: Pick<Batch, 'parentBatchId' | 'itemLines'>[]): BatchItemLine[] {
+  const lines = (main.itemLines ?? []).map((line) => ({ ...line }));
+  for (const sub of batches.filter((b) => b.parentBatchId === main.id)) {
+    for (const line of sub.itemLines ?? []) {
+      const match = lines.find((l) => sameLine(l, line));
+      if (match) match.quantity += line.quantity;
+      else lines.push({ ...line });
+    }
+  }
+  return lines;
+}
+
+export interface ExpectedRow {
+  itemId: string;
+  size: ItemSize | null;
+  expected: number;
+  counted: number;
+  difference: number; // counted − expected
+}
+
+// One row per item and size that's expected or counted: expected first (in their order), then extras
+export function compareExpected(expected: ExpectedItem[], counted: ExpectedItem[]): ExpectedRow[] {
+  const countedByKey = new Map(counted.map((entry) => [itemKey(entry), entry.quantity]));
+  const rows: ExpectedRow[] = expected.map((entry) => {
+    const got = countedByKey.get(itemKey(entry)) ?? 0;
+    return { itemId: entry.itemId, size: entry.size ?? null, expected: entry.quantity, counted: got, difference: got - entry.quantity };
+  });
+  const expectedKeys = new Set(expected.map(itemKey));
+  for (const entry of counted) {
+    if (!expectedKeys.has(itemKey(entry))) {
+      rows.push({ itemId: entry.itemId, size: entry.size ?? null, expected: 0, counted: entry.quantity, difference: entry.quantity });
+    }
+  }
+  return rows;
 }
 
 // Group labels used so far in a batch, for suggestions

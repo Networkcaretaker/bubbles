@@ -192,6 +192,11 @@ A quote or a copy gives what we **expect** to receive; counting gives what **act
 difference (e.g. "Expected 8 pillow cases, counted 7") to catch missing items and to explain invoice changes against
 a quote.
 
+*(Built in Phase 4d.)* The expected list is kept on the work order (item, size, quantity) and compared with the total
+counted across all its batches and sub-batches, however they're grouped. A copy makes the same batches with last
+time's quantities, including items that were away in sub-batches, for staff to confirm or change; those quantities
+become the expected list.
+
 ---
 
 ## 5. Batches

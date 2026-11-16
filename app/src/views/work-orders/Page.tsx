@@ -26,6 +26,7 @@ import {
 } from '../../functions/work_order_functions';
 import { DueBadge } from './DueBadge';
 import BatchesSection from './BatchesSection';
+import ExpectedSection from './ExpectedSection';
 import { workOrderHooks } from '../../hooks/workOrderHooks';
 import { clientHooks, clientJobHooks } from '../../hooks/clientHooks';
 import { serviceHooks } from '../../hooks/catalogHooks';
@@ -273,6 +274,9 @@ export default function Page() {
 
       {/* Batches: how the laundry is processed */}
       <BatchesSection order={order} clientJob={clientJob} name={name} />
+
+      {/* Expected (from a copy, later a quote) against what the batches counted */}
+      <ExpectedSection order={order} />
 
       {/* Services */}
       <Section title={`Services${serviceIds.length ? ` (${serviceIds.length})` : ''}`} actions={editButton('services', 'Edit services')}>
