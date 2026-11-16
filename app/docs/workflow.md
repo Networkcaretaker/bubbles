@@ -219,6 +219,13 @@ a quote.
   the parent before packaging. If a stain can't be removed, its items may be packed separately instead (see
   [Ironing and folding](#9-ironing-and-folding)).
 - **One level only:** a batch can have sub-batches, but sub-batches can't have their own.
+- **Splitting a sub-batch** (James, 2026-11-16): e.g. 4 items go for stain treatment (B1.1) and 2 of them need a
+  second round. Those 2 are split off into **B1.2**, which still belongs to B1 (so it stays one level) and records
+  that it was **split from B1.1**. Everything rejoins B1.
+- Items can be returned all at once or a few at a time. A sub-batch whose items have all gone back is marked
+  **rejoined** and kept as history. Each sub-batch records its **reason**: stain treatment, hang drying, outsourcing
+  or other.
+- The work order isn't ready until every sub-batch still holding items is ready too.
 - Common reasons for a sub-batch: **stain treatment**, **hang drying**, **outsourcing** (e.g. one suit for dry
   cleaning inside a linen job).
 

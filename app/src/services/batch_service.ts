@@ -2,9 +2,21 @@ import { collection, doc, orderBy, runTransaction } from 'firebase/firestore';
 import { db } from './firebase/config';
 import { AppError, createCrudService, currentUserStamp, friendlyError, listWhere } from './firebase/crud';
 import type { RecordChanges } from './firebase/crud';
-import type { Batch, BatchItemLine, BatchService } from '../types/batch_interface';
+import type { Batch, BatchItemLine, BatchService, SubBatchReason } from '../types/batch_interface';
 import type { WorkOrder } from '../types/work_order_interface';
-import { itemIdsOf, mergeBatchServices, serviceIdsOf, workOrderStatusFromBatches } from '../functions/batch_functions';
+import {
+  batchLabel,
+  itemIdsOf,
+  mergeBatchServices,
+  moveItems,
+  serviceIdsOf,
+  sortBatches,
+  subBatchReasonLabel,
+  workOrderStatusFromBatches,
+} from '../functions/batch_functions';
+import type { LineMove } from '../functions/batch_functions';
+import { assertNotInUse } from './firebase/usage';
+import { USED_BY } from './relationships';
 import { datesForStatus } from '../functions/work_order_functions';
 
 const base = createCrudService<Batch>('batches', {
@@ -42,15 +54,112 @@ async function changeLines(
   }
 }
 
+// moveItems() with its messages turned into app errors
+function tryMove(from: BatchItemLine[], to: BatchItemLine[], moves: LineMove[]) {
+  try {
+    return moveItems(from, to, moves, newLineId);
+  } catch (error) {
+    throw new AppError((error as Error).message, 'invalid');
+  }
+}
+
 const lineNotFound = () => new AppError('That item line no longer exists. Someone may have removed it.', 'not-found');
 
 export const batchService = {
   ...base,
 
-  // A work order's batches, B1 first
+  // A work order's batches, B1 first, each followed by its sub-batches (B1.1, B1.2…)
   async getForWorkOrder(workOrderId: string): Promise<Batch[]> {
-    const batches = await listWhere<Batch>('batches', 'workOrderId', workOrderId, "load the work order's batches");
-    return batches.sort((a, b) => a.number - b.number);
+    return sortBatches(await listWhere<Batch>('batches', 'workOrderId', workOrderId, "load the work order's batches"));
+  },
+
+  // Moves items off a batch into a new sub-batch. From a sub-batch, the new one still belongs to the main batch
+  // (one level only) and records where it was split from. One transaction, so the counts always add up.
+  async splitOff(sourceId: string, moves: LineMove[], { reason, name }: { reason: SubBatchReason; name: string }): Promise<Batch> {
+    try {
+      const createdBy = await currentUserStamp();
+      const created = await runTransaction(db, async (transaction) => {
+        const sourceRef = doc(db, 'batches', sourceId);
+        const sourceSnap = await transaction.get(sourceRef);
+        if (!sourceSnap.exists()) throw new AppError('This batch no longer exists. It may have been deleted.', 'not-found');
+        const source = sourceSnap.data() as Batch;
+        const mainRef = doc(db, 'batches', source.parentBatchId ?? sourceId);
+        const main = source.parentBatchId ? ((await transaction.get(mainRef)).data() as Batch | undefined) : source;
+        if (!main) throw new AppError('The main batch no longer exists.', 'not-found');
+
+        const result = tryMove(source.itemLines ?? [], [], moves);
+        const subNumber = (main.lastSubNumber ?? 0) + 1;
+        const ref = doc(collection(db, 'batches'));
+        const now = new Date().toISOString();
+        const sub: Batch = {
+          id: ref.id,
+          workOrderId: source.workOrderId,
+          clientId: source.clientId,
+          clientJobId: source.clientJobId,
+          number: main.number,
+          subNumber,
+          parentBatchId: mainRef.id,
+          splitFromId: source.parentBatchId ? sourceId : null,
+          reason,
+          name: name.trim() || subBatchReasonLabel(reason),
+          status: source.status === 'rejoined' ? 'counted' : source.status,
+          colour: source.colour ?? null,
+          bagNumbers: source.bagNumbers ?? [],
+          loads: null,
+          weightKg: null,
+          tag: '',
+          itemLines: result.to,
+          services: [],
+          ...idsFor(result.to, []),
+          notes: [],
+          timestamp: { createdAt: now, updatedAt: now },
+          createdBy,
+        };
+        transaction.set(ref, sub);
+        const sourceServices = source.services ?? [];
+        transaction.update(sourceRef, { itemLines: result.from, ...idsFor(result.from, sourceServices), 'timestamp.updatedAt': now });
+        transaction.update(mainRef, { lastSubNumber: subNumber, 'timestamp.updatedAt': now });
+        return sub;
+      });
+      await batchService.syncWorkOrder(created.workOrderId);
+      return created;
+    } catch (error) {
+      throw friendlyError('split off the items', error);
+    }
+  },
+
+  // Moves items from a sub-batch back to its main batch. When nothing is left, the sub-batch becomes Rejoined
+  // (kept as history).
+  async returnItems(subId: string, moves: LineMove[]): Promise<void> {
+    let workOrderId = '';
+    try {
+      await runTransaction(db, async (transaction) => {
+        const subRef = doc(db, 'batches', subId);
+        const subSnap = await transaction.get(subRef);
+        if (!subSnap.exists()) throw new AppError('This sub-batch no longer exists. It may have been deleted.', 'not-found');
+        const sub = subSnap.data() as Batch;
+        if (!sub.parentBatchId) throw new AppError('Only a sub-batch can return items to its main batch.', 'invalid');
+        const mainRef = doc(db, 'batches', sub.parentBatchId);
+        const mainSnap = await transaction.get(mainRef);
+        if (!mainSnap.exists()) throw new AppError('The main batch no longer exists.', 'not-found');
+        const main = mainSnap.data() as Batch;
+        workOrderId = sub.workOrderId;
+
+        const result = tryMove(sub.itemLines ?? [], main.itemLines ?? [], moves);
+        const now = new Date().toISOString();
+        const empty = result.from.length === 0;
+        transaction.update(subRef, {
+          itemLines: result.from,
+          ...idsFor(result.from, sub.services ?? []),
+          ...(empty ? { status: 'rejoined' } : {}),
+          'timestamp.updatedAt': now,
+        });
+        transaction.update(mainRef, { itemLines: result.to, ...idsFor(result.to, main.services ?? []), 'timestamp.updatedAt': now });
+      });
+    } catch (error) {
+      throw friendlyError('return the items', error);
+    }
+    await batchService.syncWorkOrder(workOrderId);
   },
 
   // Adds the batch with the work order's next batch number, in one transaction. A Received (or Ready) order moves
@@ -111,8 +220,13 @@ export const batchService = {
     return batch;
   },
 
+  // A main batch with sub-batches, or a sub-batch still holding items, can't be deleted
   async remove(id: string): Promise<void> {
     const batch = await base.getOne(id);
+    if (batch.parentBatchId && (batch.itemLines ?? []).length > 0) {
+      throw new AppError(`${batchLabel(batch)} still has items. Return them to the main batch first.`, 'in-use');
+    }
+    await assertNotInUse(batchLabel(batch), USED_BY.batches, id, 'Delete those first.');
     await base.remove(id);
     await batchService.syncWorkOrder(batch.workOrderId);
   },

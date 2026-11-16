@@ -3,7 +3,11 @@ import type { ItemSize } from './item_interface';
 import type { Note } from './note_interface';
 
 // sorting → counted → washing → drying → ironing → packing → ready. Moved by hand until process steps (Phase 5).
-export type BatchStatus = 'sorting' | 'counted' | 'washing' | 'drying' | 'ironing' | 'packing' | 'ready';
+// 'rejoined' is only for a sub-batch whose items have all gone back to its main batch (kept as history).
+export type BatchStatus = 'sorting' | 'counted' | 'washing' | 'drying' | 'ironing' | 'packing' | 'ready' | 'rejoined';
+
+// Why items were split off into a sub-batch
+export type SubBatchReason = 'stain-treatment' | 'hang-drying' | 'outsourcing' | 'other';
 
 export type BatchColour = 'whites' | 'lights' | 'colours' | 'darks' | 'mixed';
 
@@ -31,8 +35,17 @@ export interface Batch {
   workOrderId: string;
   clientId: string; // Copied from the work order, so lists can show and filter without loading it
   clientJobId: string;
-  number: number; // Within the work order: B1, B2… Set automatically
+  number: number; // Within the work order: B1, B2… Set automatically. A sub-batch has its main batch's number
   name: string;
+
+  // Sub-batches: items split off a main batch (B1.1, B1.2…). Always one level: a sub-batch split from another
+  // sub-batch still belongs to the main batch, and records which one it came from.
+  // An item is only ever in one place: moving items takes them off where they were.
+  parentBatchId?: string | null; // Set on a sub-batch: its main batch
+  subNumber?: number | null; // B1.2 → 2
+  splitFromId?: string | null; // The sub-batch it was split from, if any
+  reason?: SubBatchReason | null;
+  lastSubNumber?: number; // On a main batch: last sub-batch number used
   status: BatchStatus;
   colour?: BatchColour | null;
   bagNumbers: number[]; // The work order's bags it came from, e.g. [1, 2] = "Villa Sol 1/3" and "2/3"

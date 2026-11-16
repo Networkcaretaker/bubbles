@@ -1,4 +1,4 @@
-import type { Batch, BatchColour, BatchItemLine, BatchService, BatchStatus } from '../types/batch_interface';
+import type { Batch, BatchColour, BatchItemLine, BatchService, BatchStatus, SubBatchReason } from '../types/batch_interface';
 import type { CatalogItem, ItemCategory } from '../types/item_interface';
 import type { PricingUnit, Service } from '../types/service_interface';
 import type { WorkOrderStatus } from '../types/work_order_interface';
@@ -27,27 +27,35 @@ export const BATCH_STATUS_TONES: Record<BatchStatus, BadgeTone> = {
   ironing: 'warning',
   packing: 'accent',
   ready: 'success',
+  rejoined: 'muted',
 };
 
-export const batchStatusLabel = (status?: BatchStatus) => labelFrom(BATCH_STATUS_OPTIONS, status);
+const REJOINED_OPTION: Option<BatchStatus> = { value: 'rejoined', label: 'Rejoined' };
+
+export const batchStatusLabel = (status?: BatchStatus) => labelFrom([...BATCH_STATUS_OPTIONS, REJOINED_OPTION], status);
 
 export function nextBatchStatus(status: BatchStatus): BatchStatus | undefined {
   const index = BATCH_STATUS_OPTIONS.findIndex((option) => option.value === status);
-  return BATCH_STATUS_OPTIONS[index + 1]?.value;
+  return index === -1 ? undefined : BATCH_STATUS_OPTIONS[index + 1]?.value;
 }
 
-// Batch list filter: Active (not ready), or one status ('' = all)
-export const BATCH_FILTER_OPTIONS: Option<string>[] = [{ value: 'active', label: 'Active (not ready)' }, ...BATCH_STATUS_OPTIONS];
+// Still being worked on: not ready, and not a sub-batch whose items have all gone back
+export const isActiveBatch = (batch: Pick<Batch, 'status'>) => batch.status !== 'ready' && batch.status !== 'rejoined';
+
+// Batch list filter: Active, or one status ('' = all)
+export const BATCH_FILTER_OPTIONS: Option<string>[] = [{ value: 'active', label: 'Active (not ready)' }, ...BATCH_STATUS_OPTIONS, REJOINED_OPTION];
 
 export const matchesBatchFilter = (batch: Pick<Batch, 'status'>, filter: string) =>
-  !filter || (filter === 'active' ? batch.status !== 'ready' : batch.status === filter);
+  !filter || (filter === 'active' ? isActiveBatch(batch) : batch.status === filter);
 
 // ---------- The work order follows its batches ----------
 
 // The first batch moves a Received order to Processing; when every batch is Ready the order is Ready; a batch
 // moving back from Ready moves a Ready order back to Processing. Scheduled orders and orders already out for
 // delivery or handed back are left alone. Returns the new status, or undefined for no change.
-export function workOrderStatusFromBatches(current: WorkOrderStatus, batchStatuses: BatchStatus[]): WorkOrderStatus | undefined {
+// Rejoined sub-batches are history and don't count.
+export function workOrderStatusFromBatches(current: WorkOrderStatus, allStatuses: BatchStatus[]): WorkOrderStatus | undefined {
+  const batchStatuses = allStatuses.filter((status) => status !== 'rejoined');
   if (batchStatuses.length === 0) return undefined;
   const allReady = batchStatuses.every((status) => status === 'ready');
   if (current === 'received') return allReady ? 'ready' : 'processing';
@@ -86,8 +94,65 @@ export const BATCH_NAME_SUGGESTIONS = [
   'Crew',
 ];
 
-// "B2 Twin Bedroom"
-export const batchLabel = (batch: Pick<Batch, 'number' | 'name'>) => `B${batch.number} ${batch.name}`.trim();
+// "B2" / "B1.2"
+export const batchCode = (batch: Pick<Batch, 'number' | 'subNumber'>) => (batch.subNumber ? `B${batch.number}.${batch.subNumber}` : `B${batch.number}`);
+
+// "B2 Twin Bedroom" / "B1.2 Stain treatment"
+export const batchLabel = (batch: Pick<Batch, 'number' | 'subNumber' | 'name'>) => `${batchCode(batch)} ${batch.name}`.trim();
+
+// Main batches in number order, each followed by its sub-batches
+export const sortBatches = <T extends Pick<Batch, 'number' | 'subNumber'>>(batches: T[]) =>
+  [...batches].sort((a, b) => a.number - b.number || (a.subNumber ?? 0) - (b.subNumber ?? 0));
+
+// ---------- Sub-batches ----------
+
+export const isSubBatch = (batch: Pick<Batch, 'parentBatchId'>) => Boolean(batch.parentBatchId);
+
+export const SUB_BATCH_REASON_OPTIONS: Option<SubBatchReason>[] = [
+  { value: 'stain-treatment', label: 'Stain treatment' },
+  { value: 'hang-drying', label: 'Hang drying' },
+  { value: 'outsourcing', label: 'Outsourcing' },
+  { value: 'other', label: 'Other' },
+];
+
+export const subBatchReasonLabel = (reason?: SubBatchReason | null) => labelFrom(SUB_BATCH_REASON_OPTIONS, reason ?? undefined);
+
+// How many of one item line to move
+export interface LineMove {
+  lineId: string;
+  quantity: number;
+}
+
+// Lines are "the same" when item, size and group match, so items going back join their old line
+const sameLine = (a: Pick<BatchItemLine, 'itemId' | 'size' | 'group'>, b: Pick<BatchItemLine, 'itemId' | 'size' | 'group'>) =>
+  a.itemId === b.itemId && (a.size ?? null) === (b.size ?? null) && (a.group ?? '') === (b.group ?? '');
+
+// Moves items from one batch's lines to another's: takes the quantities off `from` (removing lines that reach 0)
+// and adds them to `to` (joining a matching line, else a new line with the same size, group and services).
+// Throws if a line is missing, a quantity is more than the line has, or nothing would move.
+export function moveItems(from: BatchItemLine[], to: BatchItemLine[], moves: LineMove[], newId: () => string) {
+  const wanted = moves.filter((move) => move.quantity > 0);
+  if (wanted.length === 0) throw new Error('Choose how many items to move.');
+  let source = [...from];
+  let target = [...to];
+  let moved = 0;
+  for (const move of wanted) {
+    const line = source.find((l) => l.id === move.lineId);
+    if (!line) throw new Error('One of those item lines has changed. Reload and try again.');
+    if (!Number.isInteger(move.quantity) || move.quantity > line.quantity) {
+      throw new Error(`There are only ${line.quantity} on that line.`);
+    }
+    source = source
+      .map((l) => (l.id === line.id ? { ...l, quantity: l.quantity - move.quantity } : l))
+      .filter((l) => l.quantity > 0);
+    const match = target.find((l) => sameLine(l, line));
+    target = match
+      ? target.map((l) => (l.id === match.id ? { ...l, quantity: l.quantity + move.quantity } : l))
+      : [...target, { ...line, id: newId(), quantity: move.quantity }];
+    moved += move.quantity;
+  }
+  return { from: source, to: target, moved };
+}
 
 // "Villa Sol 1/3, 2/3" for the bags a batch came from
 export const formatBags = (bagNumbers: number[], bagsCount?: number | null) =>

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ClipboardList, Layers, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { ArrowLeft, ClipboardList, Layers, Pencil, Plus, Split, Trash2, Undo2, X } from 'lucide-react';
+import { Button } from '../../components/ui/Button';
 import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { Panel, Section } from '../../components/ui/Card';
@@ -14,8 +15,11 @@ import {
   BATCH_STATUS_OPTIONS,
   BATCH_STATUS_TONES,
   batchCategories,
+  batchCode,
   batchColourLabel,
   batchLabel,
+  isSubBatch,
+  subBatchReasonLabel,
   batchStatusLabel,
   formatBatchService,
   formatBatchSize,
@@ -36,8 +40,8 @@ import { useSectionEditing } from '../../hooks/useSectionEditing';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 import { StandingInstructionsView } from '../client-jobs/StandingInstructions';
-import { BatchDetailsForm, BatchStatusForm, ItemLineForm, SizeForm } from './Form';
-import type { ItemLineValues } from './Form';
+import { BatchDetailsForm, BatchStatusForm, ItemLineForm, MoveItemsForm, SizeForm } from './Form';
+import type { ItemLineValues, MoveItemsValues } from './Form';
 
 type EditingSection = 'status' | 'details' | 'size';
 
@@ -58,6 +62,10 @@ export default function Page() {
   const removeLine = batchHooks.useRemoveItemLine();
   const { editing, setEditing, editButton } = useSectionEditing<EditingSection>();
   const [lineEditing, setLineEditing] = useState<string | 'new' | null>(null);
+  const [moving, setMoving] = useState<'split' | 'return' | null>(null);
+  const { data: orderBatches = [] } = batchHooks.useForWorkOrder(batch?.workOrderId);
+  const splitOff = batchHooks.useSplitOff();
+  const returnItems = batchHooks.useReturnItems();
 
   const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const serviceById = useMemo(() => new Map(services.map((service) => [service.id, service])), [services]);
@@ -136,6 +144,31 @@ export default function Page() {
     navigate(backTo);
   };
 
+  // Sub-batches: the main batch, its sub-batches, and where this one was split from
+  const isSub = isSubBatch(batch);
+  const mainBatch = isSub ? orderBatches.find((b) => b.id === batch.parentBatchId) : batch;
+  const subBatches = orderBatches.filter((b) => b.parentBatchId === (mainBatch?.id ?? batch.id));
+  const splitFrom = batch.splitFromId ? orderBatches.find((b) => b.id === batch.splitFromId) : undefined;
+  const awayCount = isSub ? 0 : subBatches.reduce((total, sub) => total + itemCount(sub.itemLines ?? []), 0);
+  const rejoined = batch.status === 'rejoined';
+
+  const handleMove = async ({ reason, name: subName, moves }: MoveItemsValues) => {
+    try {
+      if (moving === 'split') {
+        const created = await splitOff.mutateAsync({ sourceId: batch.id, moves, reason, name: subName });
+        toast.success(`${batchLabel(created)} made`);
+        setMoving(null);
+        navigate(`/batches/${created.id}`);
+        return;
+      }
+      await returnItems.mutateAsync({ subId: batch.id, moves });
+    } catch {
+      return; // The error message is shown automatically; keep the form open
+    }
+    toast.success(mainBatch ? `Items returned to ${batchLabel(mainBatch)}` : 'Items returned');
+    setMoving(null);
+  };
+
   const lines = batch.itemLines ?? [];
   const count = itemCount(lines);
   const categories = formatCategories(batchCategories(lines, itemById));
@@ -171,6 +204,102 @@ export default function Page() {
         </div>
       </Panel>
 
+      {/* A sub-batch: where it belongs and moving its items on */}
+      {isSub && (
+        <Section title="Sub-batch">
+          <p>
+            <span className="text-muted-300">Reason:</span> {batch.reason ? subBatchReasonLabel(batch.reason) : <NotSet />}
+          </p>
+          <p>
+            <span className="text-muted-300">Main batch:</span>{' '}
+            {mainBatch ? (
+              <Link to={`/batches/${mainBatch.id}`} className="font-bold hover:text-accent-300">
+                {batchLabel(mainBatch)}
+              </Link>
+            ) : (
+              <NotSet>Deleted</NotSet>
+            )}
+          </p>
+          {batch.splitFromId && (
+            <p>
+              <span className="text-muted-300">Split from:</span>{' '}
+              {splitFrom ? (
+                <Link to={`/batches/${splitFrom.id}`} className="font-bold hover:text-accent-300">
+                  {batchLabel(splitFrom)}
+                </Link>
+              ) : (
+                <NotSet>Deleted</NotSet>
+              )}
+            </p>
+          )}
+          {rejoined && <p className="text-muted-300">All its items are back in the main batch. Kept as history.</p>}
+          {!rejoined && moving === null && lines.length > 0 && (
+            <div className="grid gap-2 pt-1 sm:grid-cols-2">
+              <Button onClick={() => setMoving('return')}>
+                <Undo2 className="h-4 w-4" /> Return items{mainBatch ? ` to ${batchCode(mainBatch)}` : ''}
+              </Button>
+              <Button variant="secondary" onClick={() => setMoving('split')}>
+                <Split className="h-4 w-4" /> Split off items
+              </Button>
+            </div>
+          )}
+          {moving && (
+            <div className="rounded-lg border border-accent-500/30 bg-brand-900/30 p-3">
+              <MoveItemsForm
+                mode={moving}
+                lines={lines}
+                items={itemById}
+                returnTo={mainBatch ? batchCode(mainBatch) : undefined}
+                onSubmit={handleMove}
+                onCancel={() => setMoving(null)}
+                submitting={splitOff.isPending || returnItems.isPending}
+              />
+            </div>
+          )}
+        </Section>
+      )}
+
+      {/* A main batch: its sub-batches, and splitting items off */}
+      {!isSub && (
+        <Section
+          title={`Sub-batches${subBatches.length ? ` (${subBatches.length})` : ''}`}
+          actions={
+            lines.length > 0 && (
+              <IconButton
+                icon={moving === 'split' ? X : Split}
+                label={moving === 'split' ? 'Cancel' : 'Split items off into a sub-batch'}
+                active={moving === 'split'}
+                onClick={() => setMoving(moving === 'split' ? null : 'split')}
+              />
+            )
+          }
+        >
+          {moving === 'split' && (
+            <div className="rounded-lg border border-accent-500/30 bg-brand-900/30 p-3">
+              <MoveItemsForm mode="split" lines={lines} items={itemById} onSubmit={handleMove} onCancel={() => setMoving(null)} submitting={splitOff.isPending} />
+            </div>
+          )}
+          {subBatches.length === 0 && moving !== 'split' && (
+            <p className="text-muted-300">None. Split items off for stain treatment, hang drying or outsourcing; they come back here after.</p>
+          )}
+          {subBatches.map((sub) => (
+            <Link
+              key={sub.id}
+              to={`/batches/${sub.id}`}
+              className={`flex items-center justify-between gap-2 border-l-2 border-accent-400 pl-3 hover:text-accent-300 ${sub.status === 'rejoined' ? 'opacity-60' : ''}`}
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-bold">{batchLabel(sub)}</span>
+                <span className="block truncate text-xs text-muted-300">
+                  {[sub.reason ? subBatchReasonLabel(sub.reason) : '', plural(itemCount(sub.itemLines ?? []), 'item')].filter(Boolean).join(' · ')}
+                </span>
+              </span>
+              <Badge tone={BATCH_STATUS_TONES[sub.status]}>{batchStatusLabel(sub.status)}</Badge>
+            </Link>
+          ))}
+        </Section>
+      )}
+
       {/* What everyone works to for this job */}
       {clientJob && (
         <Section title={`Standing instructions: ${clientJob.name}`}>
@@ -179,7 +308,7 @@ export default function Page() {
       )}
 
       {/* Status */}
-      <Section title="Status" actions={editButton('status', 'Change status')}>
+      <Section title="Status" actions={rejoined ? undefined : editButton('status', 'Change status')}>
         {editing === 'status' ? (
           <BatchStatusForm initial={batch.status} onSubmit={saveStatus} onCancel={() => setEditing(null)} submitting={updateBatch.isPending} />
         ) : (
@@ -293,7 +422,10 @@ export default function Page() {
           </div>
         )}
 
-        {lines.length === 0 && lineEditing !== 'new' && <p className="text-muted-300">No items counted yet. Use + to add a line.</p>}
+        {lines.length === 0 && lineEditing !== 'new' && (
+          <p className="text-muted-300">{rejoined ? 'None: all returned to the main batch.' : 'No items counted yet. Use + to add a line.'}</p>
+        )}
+        {awayCount > 0 && <p className="text-warning-300">+ {plural(awayCount, 'item')} away in sub-batches</p>}
 
         {groupItemLines(lines).map(({ group, lines: groupLines }) => (
           <div key={group || '(none)'} className="space-y-1">

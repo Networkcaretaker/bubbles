@@ -1,16 +1,28 @@
 import { useId, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
-import type { BatchColour, BatchItemLine, BatchService, BatchStatus } from '../../types/batch_interface';
+import type { BatchColour, BatchItemLine, BatchService, BatchStatus, SubBatchReason } from '../../types/batch_interface';
 import type { CatalogItem, ItemSize } from '../../types/item_interface';
 import type { PricingUnit, Service } from '../../types/service_interface';
 import { Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
 import type { SectionFormProps } from '../../components/ui/Form';
 import { Button } from '../../components/ui/Button';
 import { IconButton } from '../../components/ui/IconButton';
-import { numberToText, toPositiveNumber, toPositiveWholeNumber } from '../../functions/shared_functions';
+import { numberToText, plural, toPositiveNumber, toPositiveWholeNumber, toWholeNumber } from '../../functions/shared_functions';
 import { itemSizeLabel, pricingUnitLabel } from '../../functions/catalog_functions';
-import { BATCH_COLOUR_OPTIONS, BATCH_NAME_SUGGESTIONS, BATCH_STATUS_OPTIONS, BATCH_SERVICE_UNITS, batchUnitFor, splitDefaultServices } from '../../functions/batch_functions';
+import {
+  BATCH_COLOUR_OPTIONS,
+  BATCH_NAME_SUGGESTIONS,
+  BATCH_SERVICE_UNITS,
+  BATCH_STATUS_OPTIONS,
+  SUB_BATCH_REASON_OPTIONS,
+  batchUnitFor,
+  groupItemLines,
+  itemLineName,
+  splitDefaultServices,
+  subBatchReasonLabel,
+} from '../../functions/batch_functions';
+import type { LineMove } from '../../functions/batch_functions';
 
 // A checkbox shown as a tappable chip
 function CheckChip({ checked, onChange, children }: { checked: boolean; onChange: () => void; children: ReactNode }) {
@@ -116,6 +128,125 @@ export function BatchStatusForm({ initial, onSubmit, onCancel, submitting }: Sec
         <Select options={BATCH_STATUS_OPTIONS} value={status} onChange={(e) => setStatus(e.target.value as BatchStatus)} />
       </Field>
       <FormActions onCancel={onCancel} submitting={submitting} />
+    </form>
+  );
+}
+
+// ---------- Moving items: split off into a new sub-batch, or return to the main batch ----------
+
+export interface MoveItemsValues {
+  reason: SubBatchReason;
+  name: string;
+  moves: LineMove[];
+}
+
+interface MoveItemsFormProps {
+  mode: 'split' | 'return';
+  lines: BatchItemLine[];
+  items: Map<string, Pick<CatalogItem, 'name'>>;
+  onSubmit: (values: MoveItemsValues) => Promise<void>;
+  onCancel: () => void;
+  submitting?: boolean;
+  returnTo?: string; // "B1 Master Bedroom", for the return button
+}
+
+export function MoveItemsForm({ mode, lines, items, onSubmit, onCancel, submitting, returnTo }: MoveItemsFormProps) {
+  const [reason, setReason] = useState<SubBatchReason>('stain-treatment');
+  const [name, setName] = useState(subBatchReasonLabel('stain-treatment'));
+  const [nameEdited, setNameEdited] = useState(false);
+  // How many of each line to move: none to split off, everything to return
+  const [counts, setCounts] = useState<Record<string, string>>(() =>
+    Object.fromEntries(lines.map((line) => [line.id, mode === 'return' ? String(line.quantity) : ''])),
+  );
+  const [error, setError] = useState<string>();
+
+  const moves: LineMove[] = lines.map((line) => ({ lineId: line.id, quantity: toWholeNumber(counts[line.id] ?? '') ?? 0 }));
+  const total = moves.reduce((sum, move) => sum + move.quantity, 0);
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    const tooMany = lines.find((line) => (moves.find((m) => m.lineId === line.id)?.quantity ?? 0) > line.quantity);
+    if (tooMany) return setError(`There are only ${tooMany.quantity} of ${itemLineName(tooMany, items)}.`);
+    if (total === 0) return setError(mode === 'split' ? 'Enter how many of each item to split off.' : 'Enter how many to return.');
+    setError(undefined);
+    await onSubmit({ reason, name: name.trim() || subBatchReasonLabel(reason), moves: moves.filter((move) => move.quantity > 0) });
+  };
+
+  const setAll = (all: boolean) => setCounts(Object.fromEntries(lines.map((line) => [line.id, all ? String(line.quantity) : ''])));
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="space-y-3">
+      {mode === 'split' && (
+        <FieldRow>
+          <Field label="Reason">
+            <Select
+              options={SUB_BATCH_REASON_OPTIONS}
+              value={reason}
+              onChange={(e) => {
+                const next = e.target.value as SubBatchReason;
+                setReason(next);
+                if (!nameEdited) setName(subBatchReasonLabel(next)); // The name follows the reason until it's typed
+              }}
+            />
+          </Field>
+          <Field label="Name">
+            <Input
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                setNameEdited(true);
+              }}
+            />
+          </Field>
+        </FieldRow>
+      )}
+
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs font-medium text-accent-400">{mode === 'split' ? 'How many to split off' : 'How many to return'}</p>
+          <div className="flex gap-3 text-xs">
+            <button type="button" className="text-accent-300 hover:text-white" onClick={() => setAll(true)}>
+              All
+            </button>
+            <button type="button" className="text-accent-300 hover:text-white" onClick={() => setAll(false)}>
+              None
+            </button>
+          </div>
+        </div>
+        {groupItemLines(lines).map(({ group, lines: groupLines }) => (
+          <div key={group || '(none)'} className="space-y-1">
+            {group && <p className="text-xs font-bold uppercase tracking-wide text-accent-300">{group}</p>}
+            {groupLines.map((line) => (
+              <label key={line.id} className="flex items-center gap-2">
+                <span className="min-w-0 flex-1 truncate">{itemLineName(line, items)}</span>
+                <Input
+                  type="number"
+                  min={0}
+                  max={line.quantity}
+                  inputMode="numeric"
+                  className="!w-20 text-right"
+                  value={counts[line.id] ?? ''}
+                  placeholder="0"
+                  onChange={(e) => setCounts({ ...counts, [line.id]: e.target.value })}
+                  aria-label={`How many ${itemLineName(line, items)}`}
+                />
+                <span className="w-12 shrink-0 text-muted-300">of {line.quantity}</span>
+              </label>
+            ))}
+          </div>
+        ))}
+        {error && <p className="text-xs text-danger-300">{error}</p>}
+      </div>
+
+      <FormActions
+        onCancel={onCancel}
+        submitting={submitting}
+        submitLabel={
+          mode === 'split'
+            ? `Split off ${plural(total, 'item')}`
+            : `Return ${plural(total, 'item')}${returnTo ? ` to ${returnTo}` : ''}`
+        }
+      />
     </form>
   );
 }

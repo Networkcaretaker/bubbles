@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import { createCrudHooks } from './createCrudHooks';
 import { batchService } from '../services/batch_service';
-import type { BatchItemLine, BatchService } from '../types/batch_interface';
+import type { BatchItemLine, BatchService, SubBatchReason } from '../types/batch_interface';
+import type { LineMove } from '../functions/batch_functions';
 
 const crud = createCrudHooks('batches', batchService);
 
@@ -48,6 +49,24 @@ export const batchHooks = {
         queryClient.removeQueries({ queryKey: crud.keys.one(id) });
         return refresh(queryClient);
       },
+    });
+  },
+
+  // Sub-batches: split items off (into a new sub-batch), or return them to the main batch
+  useSplitOff() {
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationFn: ({ sourceId, moves, reason, name }: { sourceId: string; moves: LineMove[]; reason: SubBatchReason; name: string }) =>
+        batchService.splitOff(sourceId, moves, { reason, name }),
+      onSuccess: () => refresh(queryClient),
+    });
+  },
+
+  useReturnItems() {
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationFn: ({ subId, moves }: { subId: string; moves: LineMove[] }) => batchService.returnItems(subId, moves),
+      onSuccess: () => refresh(queryClient),
     });
   },
 

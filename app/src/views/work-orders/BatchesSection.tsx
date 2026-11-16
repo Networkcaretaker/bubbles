@@ -9,7 +9,7 @@ import { Button } from '../../components/ui/Button';
 import { IconButton } from '../../components/ui/IconButton';
 import { ErrorState, Spinner } from '../../components/ui/States';
 import { plural } from '../../functions/shared_functions';
-import { BATCH_STATUS_TONES, batchCategories, batchLabel, batchStatusLabel, formatBatchSize, formatBags, formatCategories, itemCount } from '../../functions/batch_functions';
+import { BATCH_STATUS_TONES, batchCategories, batchLabel, batchStatusLabel, formatBatchSize, formatBags, formatCategories, itemCount, subBatchReasonLabel } from '../../functions/batch_functions';
 import { batchHooks } from '../../hooks/batchHooks';
 import { itemHooks } from '../../hooks/catalogHooks';
 import { toast } from '../../stores/toastStore';
@@ -33,7 +33,8 @@ export default function BatchesSection({ order, clientJob, name }: BatchesSectio
   const [makingPerBag, setMakingPerBag] = useState(false);
 
   const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
-  const batches = linked.data ?? [];
+  const batches = linked.data ?? []; // B1 first, each followed by its sub-batches
+  const mainCount = batches.filter((batch) => !batch.parentBatchId).length;
   const bagsCount = order.bagsCount ?? 0;
   const handedOver = order.status === 'collected' || order.status === 'delivered';
 
@@ -66,7 +67,7 @@ export default function BatchesSection({ order, clientJob, name }: BatchesSectio
 
   return (
     <Section
-      title={`Batches${batches.length ? ` (${batches.length})` : ''}`}
+      title={`Batches${mainCount ? ` (${mainCount})` : ''}`}
       actions={<IconButton icon={adding ? X : Plus} label={adding ? 'Cancel' : 'Add batch'} active={adding} onClick={() => setAdding(!adding)} disabled={handedOver} />}
     >
       {adding && (
@@ -102,13 +103,20 @@ export default function BatchesSection({ order, clientJob, name }: BatchesSectio
       {batches.map((batch) => {
         const lines = batch.itemLines ?? [];
         const details = [
+          batch.reason ? subBatchReasonLabel(batch.reason) : '',
           plural(itemCount(lines), 'item'),
           formatBatchSize(batch),
           formatCategories(batchCategories(lines, itemById)),
           batch.bagNumbers?.length ? `bags ${formatBags(batch.bagNumbers, order.bagsCount)}` : '',
         ].filter(Boolean);
+        // Sub-batches sit indented under their main batch; rejoined ones are faded (history)
+        const sub = Boolean(batch.parentBatchId);
         return (
-          <Link key={batch.id} to={`/batches/${batch.id}`} className="flex items-center justify-between gap-2 border-l-2 border-accent-400 pl-3 hover:text-accent-300">
+          <Link
+            key={batch.id}
+            to={`/batches/${batch.id}`}
+            className={`flex items-center justify-between gap-2 border-l-2 pl-3 hover:text-accent-300 ${sub ? 'ml-4 border-accent-600' : 'border-accent-400'} ${batch.status === 'rejoined' ? 'opacity-60' : ''}`}
+          >
             <span className="min-w-0 flex-1">
               <span className="block truncate font-bold">{batchLabel(batch)}</span>
               <span className="block truncate text-xs text-muted-300">{details.join(' · ')}</span>

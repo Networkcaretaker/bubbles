@@ -224,8 +224,23 @@ Wash & Dry + ironing per item; Bathroom = 3 loads Wash, Dry & Fold.
 - [x] Delete protection: work orders with batches, items in batches, services in batches
 - [x] Automated checks with the test accounts: 33/33 pass
 
-**4b – Sub-batches** *(next)*
-- Sub-batches (one level; an item is only ever in one place)
+**4b – Sub-batches**
+Decisions (James, 2026-11-16): a sub-batch can be split again (e.g. 4 items in stain treatment, 2 need a second
+round). The new one is a sibling: it still belongs to the main batch (one level) and records "split from B1.1".
+Rejoined sub-batches are kept as history. A sub-batch has a reason (Stain treatment, Hang drying, Outsourcing, Other)
+that fills in its name. Items are moved by choosing how many of each line.
+- [x] `Batch`: `parentBatchId`, `subNumber` (B1.1, B1.2), `splitFromId`, `reason`; main batches keep `lastSubNumber`;
+      new status Rejoined
+- [x] Split off (from a main batch or a sub-batch) and return items (all or some), each one transaction: quantities
+      come off one side and go on the other, so the counts always add up. Returned items join their old line (same
+      item, size, group). A sub-batch with nothing left becomes Rejoined
+- [x] The work order ignores rejoined sub-batches; a main batch can be Ready while a sub-batch is still away, and the
+      work order waits for both
+- [x] Batch page: Sub-batches section on a main batch (split items off), "items away in sub-batches"; on a sub-batch:
+      reason, main batch, split from, Return items / Split off items. Work order page: sub-batches indented under
+      their batch, rejoined ones faded
+- [x] Delete protection: a main batch with sub-batches; a sub-batch still holding items
+- [x] Automated checks with the test accounts (James's example end to end): 26/26 pass; 4a's 33/33 still pass
 
 **4c – Issues**
 - Issues: note + photos, where found, status; offer to move items to a sub-batch. Storage rules for the photos
