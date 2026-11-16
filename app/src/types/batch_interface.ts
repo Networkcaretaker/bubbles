@@ -1,126 +1,49 @@
-export type BatchStatus = 
-  | 'received'
-  | 'inspected'
-  | 'sorting'
-  | 'pre_treatment'
-  | 'washing'
-  | 'drying'
-  | 'ironing'
-  | 'pressing'
-  | 'folding'
-  | 'packaging'
-  | 'outsourced'
-  | 'quality_check'
-  | 'ready'
-  | 'delivered'
-  | 'cancelled';
+import type { CreatedBy, PricingUnit, Timestamp } from './shared_interface';
+import type { ItemSize } from './item_interface';
+import type { Note } from './note_interface';
 
-export type BatchType = 
-  | 'clothing'
-  | 'bedding'
-  | 'towels'
-  | 'table_linen'
-  | 'curtains'
-  | 'delicates'
-  | 'uniforms'
-  | 'boat_covers'
-  | 'carpets'
-  | 'upholstery'
-  | 'mixed'
-  | 'other';
+// sorting → counted → washing → drying → ironing → packing → ready. Moved by hand until process steps (Phase 5).
+export type BatchStatus = 'sorting' | 'counted' | 'washing' | 'drying' | 'ironing' | 'packing' | 'ready';
 
-export interface BatchTimeline {
-  status: BatchStatus;
-  timestamp: string;
-  userId: string;
-  notes?: string;
-  machineId?: string;
+export type BatchColour = 'whites' | 'lights' | 'colours' | 'darks' | 'mixed';
+
+// One kind of item in the batch, e.g. Superking Duvet Cover × 2, optionally grouped by room
+export interface BatchItemLine {
+  id: string;
+  itemId: string;
+  size?: ItemSize | null;
+  quantity: number;
+  group?: string; // e.g. "Master Bedroom"; lines with the same group are shown together
+  serviceIds: string[]; // Per-item services for this line (ironing, stain treatment…), charged on the quantity
 }
 
+// A service charged on the whole batch. The quantity follows the batch: per load → loads, per kg → weight,
+// per batch → 1. Per-item services go on the item lines instead.
+export interface BatchService {
+  serviceId: string;
+  unit: PricingUnit;
+}
+
+// How a work order's laundry is processed: "B2 Twin Bedroom". Stored in 'batches'. Bags are how laundry arrives,
+// batches how it's processed (they may or may not match one to one).
 export interface Batch {
   id: string;
-  batchNumber: string; // e.g., "BATCH-001"
-  
-  // Relationships
-  jobId: string;
-  parentBatchId?: string; // For sub-batches
-  subBatchIds?: string[]; // Child batches
-  
-  // Basic Information
-  name?: string; // e.g., "Master Suite", "Load 1", "Delicates"
-  batchType: BatchType;
-  status: BatchStatus;
-  
-  // Contents
-  description?: string;
-  itemIds: string[]; // Individual tracked items
-  itemCount?: number; // Total items (tracked + untracked)
-  weight?: number; // in kg
-  
-  // Services & Processing
-  serviceIds: string[]; // Services to be performed
-  completedServiceIds: string[]; // Services already done
-  
-  // Special Handling
-  requiresPreTreatment: boolean;
-  preTreatmentNotes?: string;
-  hasStains: boolean;
-  stainDetails?: string;
-  
-  fabricType?: string;
-  color?: 'white' | 'colored' | 'dark' | 'mixed';
-  temperature?: 'cold' | 'warm' | 'hot';
-  specialCare?: string;
-  
-  // Outsourcing
-  isOutsourced: boolean;
-  vendorId?: string;
-  outsourcedDate?: string;
-  expectedReturnDate?: string;
-  outsourcingCost?: number;
-  
-  // Quality & Issues
-  inspectionNotes?: string;
-  hasIssues: boolean;
-  issueDescription?: string;
-  damagedItems?: string[];
-  missingItems?: string[];
-  
-  // Photos
-  receivedPhotos?: string[];
-  preTreatmentPhotos?: string[];
-  completedPhotos?: string[];
-  issuePhotos?: string[];
-  
-  // Financial
-  estimatedCost: number;
-  actualCost?: number;
-  
-  // Timeline & Tracking
-  timeline: BatchTimeline[];
-  receivedAt?: string;
-  startedAt?: string;
-  completedAt?: string;
-  
-  // Metadata
-  assignedTo?: string; // User ID of person processing
-  location?: string; // Physical location in facility
-  bagNumber?: string;
-  rackNumber?: string;
-  
-  notes?: string;
-  createdAt: string;
-  updatedAt: string;
-  createdBy: string;
-}
-
-export interface BatchTemplate {
-  id: string;
+  workOrderId: string;
+  clientId: string; // Copied from the work order, so lists can show and filter without loading it
+  clientJobId: string;
+  number: number; // Within the work order: B1, B2… Set automatically
   name: string;
-  description?: string;
-  batchType: BatchType;
-  defaultServiceIds: string[];
-  estimatedWeight: number;
-  estimatedItemCount: number;
-  specialInstructions?: string;
+  status: BatchStatus;
+  colour?: BatchColour | null;
+  bagNumbers: number[]; // The work order's bags it came from, e.g. [1, 2] = "Villa Sol 1/3" and "2/3"
+  loads?: number | null; // Size, for per-load services and choosing machines
+  weightKg?: number | null; // For per-kg services
+  tag?: string; // Net or tag number when it shares a machine with other batches
+  itemLines: BatchItemLine[];
+  services: BatchService[];
+  itemIds: string[]; // The items in `itemLines`, kept up to date automatically so they can be searched
+  serviceIds: string[]; // Every service in `services` and on the item lines, kept up to date automatically
+  notes: Note[];
+  timestamp?: Timestamp;
+  createdBy?: CreatedBy;
 }

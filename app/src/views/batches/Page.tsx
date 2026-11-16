@@ -1,0 +1,331 @@
+import { useMemo, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, ClipboardList, Layers, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Page as BasePage } from '../../components/ui/Page';
+import { IconButton } from '../../components/ui/IconButton';
+import { Panel, Section } from '../../components/ui/Card';
+import { Badge } from '../../components/ui/Badge';
+import { ErrorState, LoadingState, NotSet } from '../../components/ui/States';
+import { RecordSection } from '../../components/ui/RecordSection';
+import { NotesSection } from '../../components/notes/NotesSection';
+import type { Batch, BatchStatus } from '../../types/batch_interface';
+import { formatIcon, plural } from '../../functions/shared_functions';
+import {
+  BATCH_STATUS_OPTIONS,
+  BATCH_STATUS_TONES,
+  batchCategories,
+  batchColourLabel,
+  batchLabel,
+  batchStatusLabel,
+  formatBatchService,
+  formatBatchSize,
+  formatBags,
+  formatCategories,
+  groupItemLines,
+  groupNames,
+  itemCount,
+  itemLineName,
+  nextBatchStatus,
+} from '../../functions/batch_functions';
+import { workOrderName, workOrderNumber } from '../../functions/work_order_functions';
+import { batchHooks } from '../../hooks/batchHooks';
+import { workOrderHooks } from '../../hooks/workOrderHooks';
+import { clientHooks, clientJobHooks } from '../../hooks/clientHooks';
+import { itemHooks, serviceHooks } from '../../hooks/catalogHooks';
+import { useSectionEditing } from '../../hooks/useSectionEditing';
+import { toast } from '../../stores/toastStore';
+import { confirmDialog } from '../../stores/confirmStore';
+import { StandingInstructionsView } from '../client-jobs/StandingInstructions';
+import { BatchDetailsForm, BatchStatusForm, ItemLineForm, SizeForm } from './Form';
+import type { ItemLineValues } from './Form';
+
+type EditingSection = 'status' | 'details' | 'size';
+
+export default function Page() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const batchQuery = batchHooks.useOne(id);
+  const batch = batchQuery.data;
+  const { data: order } = workOrderHooks.useOne(batch?.workOrderId);
+  const { data: clientJob } = clientJobHooks.useOne(batch?.clientJobId);
+  const { data: client } = clientHooks.useOne(batch?.clientId);
+  const { data: items = [] } = itemHooks.useList();
+  const { data: services = [] } = serviceHooks.useList();
+  const updateBatch = batchHooks.useUpdate();
+  const removeBatch = batchHooks.useRemove();
+  const addLine = batchHooks.useAddItemLine();
+  const updateLine = batchHooks.useUpdateItemLine();
+  const removeLine = batchHooks.useRemoveItemLine();
+  const { editing, setEditing, editButton } = useSectionEditing<EditingSection>();
+  const [lineEditing, setLineEditing] = useState<string | 'new' | null>(null);
+
+  const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
+  const serviceById = useMemo(() => new Map(services.map((service) => [service.id, service])), [services]);
+
+  // Back to the work order when we know it
+  const backTo = batch ? `/work-orders/${batch.workOrderId}` : '/batches';
+  const backButton = <IconButton icon={ArrowLeft} label="Back to the work order" onClick={() => navigate(backTo)} />;
+
+  if (batchQuery.isLoading) {
+    return (
+      <BasePage title="Batch" icon={Layers} actions={backButton}>
+        <LoadingState />
+      </BasePage>
+    );
+  }
+  if (batchQuery.error || !batch) {
+    return (
+      <BasePage title="Batch" icon={Layers} actions={backButton}>
+        <ErrorState message={batchQuery.error?.message ?? 'Batch not found.'} onRetry={() => batchQuery.refetch()} />
+      </BasePage>
+    );
+  }
+
+  const name = workOrderName(clientJob, client?.name);
+
+  const save = async (changes: Partial<Omit<Batch, 'id' | 'timestamp' | 'createdBy'>>, message: string) => {
+    try {
+      await updateBatch.mutateAsync({ id: batch.id, changes });
+    } catch {
+      return; // The error message is shown automatically; keep the form open
+    }
+    toast.success(message);
+    setEditing(null);
+  };
+
+  const saveStatus = (status: BatchStatus) => save({ status }, `${batchLabel(batch)}: ${batchStatusLabel(status)}`);
+  const currentIndex = BATCH_STATUS_OPTIONS.findIndex((option) => option.value === batch.status);
+  const next = nextBatchStatus(batch.status);
+
+  const saveLine = async ({ batchServices, ...line }: ItemLineValues) => {
+    try {
+      if (lineEditing === 'new') await addLine.mutateAsync({ batchId: batch.id, line, batchServices });
+      else if (lineEditing) await updateLine.mutateAsync({ batchId: batch.id, lineId: lineEditing, changes: line });
+    } catch {
+      return;
+    }
+    toast.success(lineEditing === 'new' ? 'Item line added' : 'Item line saved');
+    setLineEditing(null);
+  };
+
+  const handleRemoveLine = async (lineId: string, lineName: string) => {
+    const confirmed = await confirmDialog({ title: `Remove ${lineName}?`, message: 'The line is taken off this batch.', confirmLabel: 'Remove', danger: true });
+    if (!confirmed) return;
+    try {
+      await removeLine.mutateAsync({ batchId: batch.id, lineId });
+    } catch {
+      return;
+    }
+    toast.success(`${lineName} removed`);
+  };
+
+  const handleDelete = async () => {
+    const confirmed = await confirmDialog({
+      title: `Delete ${batchLabel(batch)}?`,
+      message: 'Its item lines and notes are deleted too. This can’t be undone.',
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (!confirmed) return;
+    try {
+      await removeBatch.mutateAsync(batch.id);
+    } catch {
+      return;
+    }
+    toast.success(`${batchLabel(batch)} deleted`);
+    navigate(backTo);
+  };
+
+  const lines = batch.itemLines ?? [];
+  const count = itemCount(lines);
+  const categories = formatCategories(batchCategories(lines, itemById));
+  const size = formatBatchSize(batch);
+  const editingLine = lineEditing && lineEditing !== 'new' ? lines.find((line) => line.id === lineEditing) : undefined;
+
+  return (
+    <BasePage
+      title={batchLabel(batch)}
+      icon={Layers}
+      actions={
+        <>
+          <IconButton icon={Trash2} label="Delete batch" onClick={handleDelete} disabled={removeBatch.isPending} />
+          {backButton}
+        </>
+      }
+    >
+      {/* Summary */}
+      <Panel>
+        <div className="flex items-start gap-2">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-lg font-bold text-white">{batchLabel(batch)}</p>
+            <Link to={`/work-orders/${batch.workOrderId}`} className="flex items-center gap-1 truncate text-xs font-medium text-accent-300 hover:text-white">
+              <ClipboardList className="h-3 w-3 shrink-0" />
+              {clientJob ? `${formatIcon(clientJob.jobType)} ` : ''}
+              {name} · {order ? workOrderNumber(order) : 'Work order'}
+            </Link>
+            <p className="pt-1 text-xs text-accent-100">
+              {[plural(count, 'item'), size, categories].filter(Boolean).join(' · ')}
+            </p>
+          </div>
+          <Badge tone={BATCH_STATUS_TONES[batch.status]}>{batchStatusLabel(batch.status)}</Badge>
+        </div>
+      </Panel>
+
+      {/* What everyone works to for this job */}
+      {clientJob && (
+        <Section title={`Standing instructions: ${clientJob.name}`}>
+          <StandingInstructionsView job={clientJob} />
+        </Section>
+      )}
+
+      {/* Status */}
+      <Section title="Status" actions={editButton('status', 'Change status')}>
+        {editing === 'status' ? (
+          <BatchStatusForm initial={batch.status} onSubmit={saveStatus} onCancel={() => setEditing(null)} submitting={updateBatch.isPending} />
+        ) : (
+          <>
+            <div className="flex gap-1">
+              {BATCH_STATUS_OPTIONS.map((option, index) => (
+                <div key={option.value} title={option.label} className={`h-2 flex-1 rounded-full ${index <= currentIndex ? 'bg-accent-400' : 'bg-brand-800/70'}`} />
+              ))}
+            </div>
+            <p>
+              <span className="text-muted-300">Now:</span> <span className="font-bold">{batchStatusLabel(batch.status)}</span>
+            </p>
+            {next && (
+              <button
+                type="button"
+                onClick={() => saveStatus(next)}
+                disabled={updateBatch.isPending}
+                className="mt-1 w-full rounded-md border border-accent-500 bg-gradient-to-t from-accent-700 to-accent-500 px-4 py-2 text-sm font-medium text-accent-50 hover:from-accent-600 hover:to-accent-400 disabled:opacity-50"
+              >
+                Mark as {batchStatusLabel(next)}
+              </button>
+            )}
+          </>
+        )}
+      </Section>
+
+      {/* Details */}
+      <Section title="Details" actions={editButton('details', 'Edit details')}>
+        {editing === 'details' ? (
+          <BatchDetailsForm
+            initial={{ name: batch.name, bagNumbers: batch.bagNumbers ?? [], colour: batch.colour ?? null, tag: batch.tag ?? '' }}
+            bagsCount={order?.bagsCount}
+            bagName={name}
+            onSubmit={(values) => save(values, 'Details saved')}
+            onCancel={() => setEditing(null)}
+            submitting={updateBatch.isPending}
+          />
+        ) : (
+          <>
+            <p>
+              <span className="text-muted-300">Name:</span> {batch.name}
+            </p>
+            <p>
+              <span className="text-muted-300">Colour:</span> {batch.colour ? batchColourLabel(batch.colour) : <NotSet />}
+            </p>
+            <p>
+              <span className="text-muted-300">Bags:</span>{' '}
+              {batch.bagNumbers?.length ? `${name} ${formatBags(batch.bagNumbers, order?.bagsCount)}` : <NotSet />}
+            </p>
+            <p>
+              <span className="text-muted-300">Net / tag:</span> {batch.tag || <NotSet />}
+            </p>
+          </>
+        )}
+      </Section>
+
+      {/* Size and batch services */}
+      <Section title="Size and batch services" actions={editButton('size', 'Edit size and batch services')}>
+        {editing === 'size' ? (
+          <SizeForm
+            initial={{ loads: batch.loads ?? null, weightKg: batch.weightKg ?? null, services: batch.services ?? [] }}
+            services={services}
+            onSubmit={(values) => save(values, 'Size and services saved')}
+            onCancel={() => setEditing(null)}
+            submitting={updateBatch.isPending}
+          />
+        ) : (
+          <>
+            <p>
+              <span className="text-muted-300">Size:</span> {size || <NotSet>Loads and weight not entered</NotSet>}
+            </p>
+            {(batch.services ?? []).length === 0 ? (
+              <p className="text-muted-300">No batch services yet. They're added from the items' default processes.</p>
+            ) : (
+              batch.services.map((entry) => (
+                <div key={entry.serviceId} className="flex items-center justify-between gap-2 border-l-2 border-accent-400 pl-3">
+                  <span className="min-w-0 truncate font-bold">{serviceById.get(entry.serviceId)?.name ?? 'Deleted service'}</span>
+                  <span className="shrink-0 text-accent-300">{formatBatchService(batch, entry)}</span>
+                </div>
+              ))
+            )}
+          </>
+        )}
+      </Section>
+
+      {/* Item lines, grouped by room */}
+      <Section
+        title={`Items${count ? ` (${count})` : ''}`}
+        actions={
+          <IconButton
+            icon={lineEditing === 'new' ? X : Plus}
+            label={lineEditing === 'new' ? 'Cancel' : 'Add item line'}
+            active={lineEditing === 'new'}
+            onClick={() => setLineEditing(lineEditing === 'new' ? null : 'new')}
+          />
+        }
+      >
+        {(lineEditing === 'new' || editingLine) && (
+          <div className="rounded-lg border border-accent-500/30 bg-brand-900/30 p-3">
+            <ItemLineForm
+              key={lineEditing}
+              initial={editingLine ? { itemId: editingLine.itemId, size: editingLine.size ?? null, quantity: editingLine.quantity, group: editingLine.group ?? '', serviceIds: editingLine.serviceIds ?? [] } : null}
+              items={items}
+              services={services}
+              groups={groupNames(lines)}
+              onSubmit={saveLine}
+              onCancel={() => setLineEditing(null)}
+              submitLabel={lineEditing === 'new' ? 'Add line' : 'Save line'}
+              submitting={addLine.isPending || updateLine.isPending}
+            />
+          </div>
+        )}
+
+        {lines.length === 0 && lineEditing !== 'new' && <p className="text-muted-300">No items counted yet. Use + to add a line.</p>}
+
+        {groupItemLines(lines).map(({ group, lines: groupLines }) => (
+          <div key={group || '(none)'} className="space-y-1">
+            {group && (
+              <p className="pt-1 text-xs font-bold uppercase tracking-wide text-accent-300">
+                {group} <span className="font-normal normal-case text-muted-300">({plural(itemCount(groupLines), 'item')})</span>
+              </p>
+            )}
+            {groupLines.map((line) => {
+              const lineName = itemLineName(line, itemById);
+              return (
+                <div key={line.id} className="flex items-center gap-2 border-l-2 border-accent-400 pl-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate">
+                      <span className="font-bold">{lineName}</span> <span className="text-accent-300">× {line.quantity}</span>
+                    </p>
+                    {line.serviceIds?.length > 0 && (
+                      <p className="truncate text-xs text-muted-300">{line.serviceIds.map((sid) => serviceById.get(sid)?.name ?? 'Deleted service').join(' → ')}</p>
+                    )}
+                  </div>
+                  <IconButton icon={Pencil} label={`Edit ${lineName}`} onClick={() => setLineEditing(line.id)} />
+                  <IconButton icon={Trash2} label={`Remove ${lineName}`} onClick={() => handleRemoveLine(line.id, lineName)} disabled={removeLine.isPending} />
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </Section>
+
+      <NotesSection collection="batches" record={batch} placeholder="e.g. Two pillow cases have small tears" />
+
+      <RecordSection timestamp={batch.timestamp} createdBy={batch.createdBy} />
+    </BasePage>
+  );
+}

@@ -33,10 +33,12 @@ import WorkOrderPage from './views/work-orders/Page';
 import Settings from './views/Settings';
 import SimpleMain from './views/simple/Main';
 import SimplePage from './views/simple/Page';
-import { batchesSection, invoicesSection, quotesSection, templatesSection } from './views/simple/sections';
+import Batches from './views/batches/Main';
+import BatchPage from './views/batches/Page';
+import { invoicesSection, quotesSection, templatesSection } from './views/simple/sections';
 
 // Basic named collections share one list page and one detail page
-const simpleSections = [batchesSection, quotesSection, invoicesSection, templatesSection];
+const simpleSections = [quotesSection, invoicesSection, templatesSection];
 
 
 function App() {
@@ -84,6 +86,8 @@ function App() {
               <Route path="vendors/:id" element={<VendorPage />} />
               <Route path="work-orders" element={<WorkOrders />} />
               <Route path="work-orders/:id" element={<WorkOrderPage />} />
+              <Route path="batches" element={<Batches />} />
+              <Route path="batches/:id" element={<BatchPage />} />
               <Route path="jobs/*" element={<Navigate to="/work-orders" replace />} />
               <Route path="settings" element={<Settings />} />
               {simpleSections.flatMap((section) => [

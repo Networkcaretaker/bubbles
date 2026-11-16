@@ -193,17 +193,45 @@ Decisions (James, 2026-11-16):
 - Later: "From a quote" (Phase 8) and "Copy a previous work order" (Phase 4) starting points; timing warnings for
   hang-dry or outsourced items (Phase 5/7)
 
-## Phase 4 – Batches, counting and inspection *(outline)*
-- Replace the `Batch` type completely; batches belong to a work order and list their bags
-- Item lines with optional group label (room); services filled in from item defaults
-- Batch services (James, 2026-11-15): the batch's own list of services with unit and quantity, e.g. Wash & Dry ×
-  2 loads. Suggested from the items' default processes; per-load / per-kg services go on the batch (staff enter or
-  confirm the loads or kg), per-item services (ironing, stain treatment) are charged from the counted item lines.
-  Example: Master Bedroom = 1 load Wash & Dry + ironing per item; Twin = 2 loads Wash & Dry + ironing per item;
-  Bathroom = 3 loads Wash, Dry & Fold
+## Phase 4 – Batches, counting and inspection
+Decisions (James, 2026-11-16):
+- Built in four parts, each tested and committed: 4a batches, item lines and batch services; 4b sub-batches;
+  4c issues with photos; 4d expected vs counted and Copy a previous work order.
+- Batches are their own collection (`batches`, with `workOrderId`); item lines are a list inside the batch.
+- Services split automatically by unit: a service with a per-load / per-kg (or per-batch) price goes on the batch,
+  and its quantity follows the batch's loads or kg; per-item-only services go on each item line. Staff can change any.
+- The work order follows its batches: the first batch moves Received → Processing; every batch Ready → Ready; a
+  batch going back moves a Ready order back to Processing. Collected / delivered stays manual.
+- No batch type: the batch shows the item categories it holds. Colour: Whites, Lights, Colours, Darks, Mixed.
+- Batches are numbered within the work order (B1, B2…) and named by staff, with suggestions.
+
+Batch services (James, 2026-11-15): e.g. Master Bedroom = 1 load Wash & Dry + ironing per item; Twin = 2 loads
+Wash & Dry + ironing per item; Bathroom = 3 loads Wash, Dry & Fold.
+
+**4a – Batches, item lines and batch services**
+- [x] New `Batch` type (the old sketch replaced): work order, client and job (copied), number, name, status, colour,
+      bags it came from, loads, weight, net/tag, item lines, batch services, notes. Status: sorting → counted →
+      washing → drying → ironing → packing → ready (moved by hand until Phase 5)
+- [x] Batch number from the work order (`lastBatchNumber`) in the same transaction; numbers aren't reused
+- [x] Item lines: item, size, quantity, group (room), per-item services. Each add / change / remove is a transaction,
+      so two people counting at once don't overwrite each other. Adding a line fills in its per-item services and
+      adds the item's batch services (if the batch hasn't got them) from the item's default process
+- [x] Work order page: Batches section (add a batch, then go to it); "one batch per bag" button when the Client Job
+      keeps bags separate
+- [x] Batch page: standing instructions at the top, status with "Mark as …", details (name, colour, bags, tag),
+      size and batch services, items grouped by room, notes
+- [x] Batches list (replaces the basic Batches section): active ones by default, search, status filter
+- [x] Delete protection: work orders with batches, items in batches, services in batches
+- [x] Automated checks with the test accounts: 33/33 pass
+
+**4b – Sub-batches** *(next)*
 - Sub-batches (one level; an item is only ever in one place)
-- Issues: note + photos, where found, status; offer to move items to a sub-batch
-- Expected vs counted; Copy a previous work order (wizard)
+
+**4c – Issues**
+- Issues: note + photos, where found, status; offer to move items to a sub-batch. Storage rules for the photos
+
+**4d – Expected vs counted**
+- Expected vs counted; Copy a previous work order
 
 ## Phase 5 – Washing, drying and ironing *(outline)*
 - Process steps (`process-steps`, James 2026-11-15): one collection for every step a batch goes through (wash, dry,

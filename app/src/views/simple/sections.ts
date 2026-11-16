@@ -1,4 +1,4 @@
-import { FileStack, FileText, Layers, Receipt } from 'lucide-react';
+import { FileStack, FileText, Receipt } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { orderBy } from 'firebase/firestore';
 import { createCrudService } from '../../services/firebase/crud';
@@ -19,7 +19,6 @@ function simpleSection(collection: string, title: string, singular: string, icon
   return { title, singular, path: `/${collection}`, icon, hooks: createCrudHooks(collection, service) };
 }
 
-export const batchesSection = simpleSection('batches', 'Batches', 'batch', Layers);
 export const quotesSection = simpleSection('quotes', 'Quotes', 'quote', FileText);
 export const invoicesSection = simpleSection('invoices', 'Invoices', 'invoice', Receipt);
 export const templatesSection = simpleSection('templates', 'Templates', 'template', FileStack);

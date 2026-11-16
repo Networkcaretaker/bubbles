@@ -1,0 +1,319 @@
+import { useId, useState } from 'react';
+import type { FormEvent, ReactNode } from 'react';
+import { Plus, Trash2 } from 'lucide-react';
+import type { BatchColour, BatchItemLine, BatchService, BatchStatus } from '../../types/batch_interface';
+import type { CatalogItem, ItemSize } from '../../types/item_interface';
+import type { PricingUnit, Service } from '../../types/service_interface';
+import { Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
+import type { SectionFormProps } from '../../components/ui/Form';
+import { Button } from '../../components/ui/Button';
+import { IconButton } from '../../components/ui/IconButton';
+import { numberToText, toPositiveNumber, toPositiveWholeNumber } from '../../functions/shared_functions';
+import { itemSizeLabel, pricingUnitLabel } from '../../functions/catalog_functions';
+import { BATCH_COLOUR_OPTIONS, BATCH_NAME_SUGGESTIONS, BATCH_STATUS_OPTIONS, BATCH_SERVICE_UNITS, batchUnitFor, splitDefaultServices } from '../../functions/batch_functions';
+
+// A checkbox shown as a tappable chip
+function CheckChip({ checked, onChange, children }: { checked: boolean; onChange: () => void; children: ReactNode }) {
+  return (
+    <label
+      className={`flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm ${
+        checked ? 'border-accent-300 bg-accent-700/60 text-white' : 'border-accent-500/50 bg-brand-800/50 text-accent-100'
+      }`}
+    >
+      <input type="checkbox" checked={checked} onChange={onChange} className="h-4 w-4 accent-accent-500" />
+      <span className="min-w-0 flex-1 truncate">{children}</span>
+    </label>
+  );
+}
+
+const toggleIn = <T,>(list: T[], value: T) => (list.includes(value) ? list.filter((entry) => entry !== value) : [...list, value]);
+
+// ---------- Details: name, bags, colour, tag (new batch and edit) ----------
+
+export interface BatchDetailsValues {
+  name: string;
+  bagNumbers: number[];
+  colour: BatchColour | null;
+  tag: string;
+}
+
+export function BatchDetailsForm({
+  initial,
+  onSubmit,
+  onCancel,
+  submitting,
+  submitLabel,
+  bagsCount,
+  bagName,
+}: SectionFormProps<BatchDetailsValues> & { bagsCount?: number | null; bagName: string }) {
+  const [name, setName] = useState(initial.name);
+  const [bagNumbers, setBagNumbers] = useState(initial.bagNumbers);
+  const [colour, setColour] = useState(initial.colour ?? '');
+  const [tag, setTag] = useState(initial.tag);
+  const [nameError, setNameError] = useState<string>();
+  const listId = useId();
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!name.trim()) {
+      setNameError('Give the batch a name, e.g. Master Bedroom');
+      return;
+    }
+    await onSubmit({ name: name.trim(), bagNumbers: [...bagNumbers].sort((a, b) => a - b), colour: (colour || null) as BatchColour | null, tag: tag.trim() });
+  };
+
+  const bags = Array.from({ length: bagsCount ?? 0 }, (_, index) => index + 1);
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="space-y-3">
+      <FieldRow>
+        <Field label="Name" required error={nameError} hint="Pick a suggestion or type your own">
+          <Input value={name} onChange={(e) => setName(e.target.value)} list={listId} aria-invalid={Boolean(nameError)} autoFocus={!initial.name} />
+          <datalist id={listId}>
+            {BATCH_NAME_SUGGESTIONS.map((suggestion) => (
+              <option key={suggestion} value={suggestion} />
+            ))}
+          </datalist>
+        </Field>
+        <Field label="Colour">
+          <Select placeholder="Not set" options={BATCH_COLOUR_OPTIONS} value={colour} onChange={(e) => setColour(e.target.value)} />
+        </Field>
+      </FieldRow>
+      {bags.length > 0 && (
+        <fieldset>
+          <legend className="mb-1 block text-xs font-medium text-accent-400">Came from bags</legend>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {bags.map((bag) => (
+              <CheckChip key={bag} checked={bagNumbers.includes(bag)} onChange={() => setBagNumbers(toggleIn(bagNumbers, bag))}>
+                {bagName} {bag}/{bagsCount}
+              </CheckChip>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      <Field label="Net / tag number" hint="When it shares a machine with other batches">
+        <Input value={tag} onChange={(e) => setTag(e.target.value)} />
+      </Field>
+      <FormActions onCancel={onCancel} submitting={submitting} submitLabel={submitLabel} />
+    </form>
+  );
+}
+
+// ---------- Status ----------
+
+export function BatchStatusForm({ initial, onSubmit, onCancel, submitting }: SectionFormProps<BatchStatus>) {
+  const [status, setStatus] = useState(initial);
+  return (
+    <form
+      onSubmit={async (event) => {
+        event.preventDefault();
+        await onSubmit(status);
+      }}
+      noValidate
+      className="space-y-3"
+    >
+      <Field label="Status" hint="When every batch is Ready, the work order becomes Ready">
+        <Select options={BATCH_STATUS_OPTIONS} value={status} onChange={(e) => setStatus(e.target.value as BatchStatus)} />
+      </Field>
+      <FormActions onCancel={onCancel} submitting={submitting} />
+    </form>
+  );
+}
+
+// ---------- Size and batch services ----------
+
+export interface SizeValues {
+  loads: number | null;
+  weightKg: number | null;
+  services: BatchService[];
+}
+
+export function SizeForm({ initial, onSubmit, onCancel, submitting, services }: SectionFormProps<SizeValues> & { services: Service[] }) {
+  const [loads, setLoads] = useState(numberToText(initial.loads));
+  const [weight, setWeight] = useState(numberToText(initial.weightKg));
+  const [rows, setRows] = useState(initial.services);
+  const [errors, setErrors] = useState<{ loads?: string; weight?: string; services?: string }>({});
+
+  // Active services, plus any inactive ones already on the batch
+  const choosable = services.filter((service) => service.status !== 'inactive' || rows.some((row) => row.serviceId === service.id));
+  const unitOptions = BATCH_SERVICE_UNITS.map((unit) => ({ value: unit, label: pricingUnitLabel(unit) }));
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    const next: typeof errors = {};
+    const loadsValue = toPositiveWholeNumber(loads);
+    const weightValue = toPositiveNumber(weight);
+    if (loads.trim() && loadsValue === null) next.loads = 'Enter a whole number of loads';
+    if (weight.trim() && weightValue === null) next.weight = 'Enter the weight in kg';
+    const chosen = rows.filter((row) => row.serviceId);
+    if (new Set(chosen.map((row) => row.serviceId)).size !== chosen.length) next.services = 'Each service only once';
+    setErrors(next);
+    if (Object.keys(next).length) return;
+    await onSubmit({ loads: loadsValue, weightKg: weightValue, services: chosen });
+  };
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="space-y-3">
+      <FieldRow>
+        <Field label="Loads" error={errors.loads} hint="For per-load services and choosing machines">
+          <Input type="number" min={1} inputMode="numeric" value={loads} onChange={(e) => setLoads(e.target.value)} aria-invalid={Boolean(errors.loads)} />
+        </Field>
+        <Field label="Weight (kg)" error={errors.weight} hint="For per-kg services">
+          <Input type="number" min={0} step="0.1" inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} aria-invalid={Boolean(errors.weight)} />
+        </Field>
+      </FieldRow>
+
+      <div className="space-y-2">
+        <p className="text-xs font-medium text-accent-400">Batch services (charged per load, per kg or per batch)</p>
+        {rows.length === 0 && <p className="text-xs text-muted-300">None yet. They're added from the items' default processes.</p>}
+        {rows.map((row, index) => (
+          <div key={index} className="flex items-center gap-2">
+            <Select
+              className="min-w-0 flex-[2]"
+              placeholder="Choose a service…"
+              options={choosable.map((service) => ({ value: service.id, label: service.name }))}
+              value={row.serviceId}
+              onChange={(e) => {
+                const service = services.find((s) => s.id === e.target.value);
+                const unit: PricingUnit = batchUnitFor(service) ?? row.unit;
+                setRows(rows.map((r, i) => (i === index ? { serviceId: e.target.value, unit } : r)));
+              }}
+              aria-label="Service"
+            />
+            <Select
+              className="min-w-0 flex-1"
+              options={unitOptions}
+              value={row.unit}
+              onChange={(e) => setRows(rows.map((r, i) => (i === index ? { ...r, unit: e.target.value as PricingUnit } : r)))}
+              aria-label="Charged"
+            />
+            <IconButton icon={Trash2} label="Remove service" onClick={() => setRows(rows.filter((_, i) => i !== index))} />
+          </div>
+        ))}
+        {errors.services && <p className="text-xs text-danger-300">{errors.services}</p>}
+        <Button variant="secondary" onClick={() => setRows([...rows, { serviceId: '', unit: 'per_load' }])}>
+          <Plus className="h-4 w-4" /> Add batch service
+        </Button>
+      </div>
+
+      <FormActions onCancel={onCancel} submitting={submitting} />
+    </form>
+  );
+}
+
+// ---------- Item line: item, size, quantity, group, per-item services ----------
+
+export type ItemLineValues = Omit<BatchItemLine, 'id'> & { batchServices: BatchService[] };
+
+interface ItemLineFormProps {
+  initial: Omit<BatchItemLine, 'id'> | null; // null = a new line
+  onSubmit: (values: ItemLineValues) => Promise<void>;
+  onCancel: () => void;
+  submitting?: boolean;
+  submitLabel?: string;
+  items: CatalogItem[];
+  services: Service[];
+  groups: string[]; // Group labels already used in the batch
+}
+
+export function ItemLineForm({ initial, onSubmit, onCancel, submitting, submitLabel, items, services, groups }: ItemLineFormProps) {
+  const isNew = initial === null;
+  const [itemId, setItemId] = useState(initial?.itemId ?? '');
+  const [size, setSize] = useState<string>(initial?.size ?? '');
+  const [quantity, setQuantity] = useState(numberToText(initial?.quantity));
+  const [group, setGroup] = useState(initial?.group ?? '');
+  const [serviceIds, setServiceIds] = useState<string[]>(initial?.serviceIds ?? []);
+  const [errors, setErrors] = useState<{ item?: string; quantity?: string }>({});
+  const groupListId = useId();
+
+  const serviceById = new Map(services.map((service) => [service.id, service]));
+  const item = items.find((i) => i.id === itemId);
+  const sizes = item?.sizes ?? [];
+
+  // Active items, plus the line's own item if it has since been set to inactive
+  const choosableItems = items.filter((i) => i.status !== 'inactive' || i.id === initial?.itemId);
+  // Per-item services: active ones not charged on the batch, plus any already ticked
+  const lineServices = services.filter(
+    (service) => serviceIds.includes(service.id) || (service.status !== 'inactive' && batchUnitFor(service) === null),
+  );
+
+  const chooseItem = (id: string) => {
+    setItemId(id);
+    const chosen = items.find((i) => i.id === id);
+    setSize(chosen?.sizes.length === 1 ? chosen.sizes[0] : '');
+    // A new line starts with the item's per-item default services
+    if (isNew) setServiceIds(splitDefaultServices(chosen, serviceById).lineServiceIds);
+  };
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    const next: typeof errors = {};
+    const count = toPositiveWholeNumber(quantity);
+    if (!item) next.item = 'Choose an item';
+    if (count === null) next.quantity = 'How many?';
+    setErrors(next);
+    if (Object.keys(next).length || !item || count === null) return;
+    await onSubmit({
+      itemId,
+      size: (size || null) as ItemSize | null,
+      quantity: count,
+      group: group.trim(),
+      serviceIds,
+      // Only a new line adds the item's batch services (Wash & Dry…) to the batch
+      batchServices: isNew ? splitDefaultServices(item, serviceById).batchServices : [],
+    });
+  };
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="space-y-3">
+      <FieldRow>
+        <Field label="Item" required error={errors.item}>
+          <Select
+            placeholder="Choose an item…"
+            options={choosableItems.map((i) => ({ value: i.id, label: i.name }))}
+            value={itemId}
+            onChange={(e) => chooseItem(e.target.value)}
+            aria-invalid={Boolean(errors.item)}
+          />
+        </Field>
+        <Field label="Size">
+          <Select
+            placeholder={sizes.length ? 'Not set' : 'No sizes'}
+            options={sizes.map((s) => ({ value: s, label: itemSizeLabel(s) }))}
+            value={size}
+            onChange={(e) => setSize(e.target.value)}
+            disabled={sizes.length === 0}
+          />
+        </Field>
+      </FieldRow>
+      <FieldRow>
+        <Field label="Quantity" required error={errors.quantity}>
+          <Input type="number" min={1} inputMode="numeric" value={quantity} onChange={(e) => setQuantity(e.target.value)} aria-invalid={Boolean(errors.quantity)} />
+        </Field>
+        <Field label="Group" hint="Optional, e.g. the room: Master Bedroom">
+          <Input value={group} onChange={(e) => setGroup(e.target.value)} list={groupListId} />
+          <datalist id={groupListId}>
+            {[...new Set([...groups, ...BATCH_NAME_SUGGESTIONS])].map((name) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
+        </Field>
+      </FieldRow>
+      <fieldset>
+        <legend className="mb-1 block text-xs font-medium text-accent-400">Per-item services</legend>
+        {lineServices.length === 0 ? (
+          <p className="text-xs text-muted-300">No per-item services in the catalogue.</p>
+        ) : (
+          <div className="grid gap-2 sm:grid-cols-2">
+            {lineServices.map((service) => (
+              <CheckChip key={service.id} checked={serviceIds.includes(service.id)} onChange={() => setServiceIds(toggleIn(serviceIds, service.id))}>
+                {service.name}
+              </CheckChip>
+            ))}
+          </div>
+        )}
+      </fieldset>
+      <FormActions onCancel={onCancel} submitting={submitting} submitLabel={submitLabel} />
+    </form>
+  );
+}

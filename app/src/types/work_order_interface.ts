@@ -29,6 +29,7 @@ export interface WorkOrder {
   dateReady?: string | null; // Set when it becomes Ready
   dateHandedOver?: string | null; // Set when it's Collected or Delivered
   bagsCount?: number | null; // Bags that arrived; labels are "Villa Sol 1/3", 2/3, 3/3
+  lastBatchNumber?: number; // Last batch number used (B1, B2…), increased when a batch is added
   itemsCount?: number | null; // Kept until batches count items (Phase 4)
   serviceIds: string[]; // Kept until batches and charge lines replace it (Phases 4 and 8)
   timestamp?: Timestamp;

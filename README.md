@@ -4,8 +4,8 @@ A Laundry Information Management System for a commercial laundry: clients and th
 villas, hotels…), the catalogue of services and items with prices, and the work orders that move laundry through
 the building. It's a mobile-first Progressive Web App backed by Firebase.
 
-> **Status:** the initial rework is done (see [app/docs/Tasks.md](app/docs/Tasks.md)). Batches, Quotes, Invoices and
-> Templates are basic named records for now, and the Dashboard shows sample data until each section is connected.
+> **Status:** the laundry workflow is being built phase by phase (see [app/docs/Tasks.md](app/docs/Tasks.md)). Quotes,
+> Invoices and Templates are basic named records for now, and the Dashboard shows sample data until its phase.
 
 ## Tech stack
 
@@ -112,7 +112,7 @@ Shared helpers in `functions/shared_functions.ts`: `labelFrom(OPTIONS, value)` f
 Messages and confirmations: `toast.success()` / `toast.error()` from `stores/toastStore`, and
 `await confirmDialog({ title, message, danger: true })` from `stores/confirmStore`.
 
-**Basic sections** – Batches, Quotes, Invoices and Templates share one list and one page in `views/simple/`.
+**Basic sections** – Quotes, Invoices and Templates share one list and one page in `views/simple/`.
 Adding another basic named collection is one line in `views/simple/sections.ts` plus its route, nav item and
 security rule. Give it its own folder when it needs more than a name.
 
@@ -155,14 +155,16 @@ Dashboard charts use `accent-600` on a `brand-950` surface (checked for contrast
 | `wash-programs` | Washing recipes: cycle, temperature, spin, minutes, products + amount, default for item categories | `products[].productId` (also `productIds`, kept automatically) |
 | `vendors` | Companies we send work to: type, status, NIF, company phone/email/address, usual arrangements, notes | – (their people are contacts with `vendorId`) |
 | `work-orders` | Laundry booked in: number (WO-0001), reference, status, logistics (none / collection / delivery / both), due day, received / ready / handed-back dates, bags, items | `clientId`, `clientJobId`, `serviceIds` |
+| `batches` | How a work order's laundry is processed: number (B1), name, status, colour, bags, loads, kg, net/tag, item lines (item, size, quantity, group, per-item services), batch services (service + unit), notes | `workOrderId` (+ `clientId`, `clientJobId` copied), `itemIds` and `serviceIds` (kept automatically) |
 | `counters` | Last number used, e.g. `counters/work-orders → { last: 42 }` | – |
-| `batches`, `quotes`, `invoices`, `templates` | Name only, for now | – |
+| `quotes`, `invoices`, `templates` | Name only, for now | – |
 
 Every record also has `timestamp` and `createdBy`.
 
 **Deleting is protected.** `src/services/relationships.ts` lists what uses each kind of record; a record can't be
 deleted while anything listed there points at it (the message says what, e.g. "3 work orders use it"). Today: clients
-and client jobs are protected by work orders; services by item prices, item default processes and work orders;
+and client jobs are protected by work orders; work orders by their batches; items by batches; services by item
+prices, item default processes, work orders and batches;
 products by wash programs; wash programs by Client Job overrides; vendors by services. Each item category can be the default of only one wash program. Deleting a client also deletes
 its client jobs and unlinks its contacts; deleting a vendor unlinks its contacts. Usually the answer is to set the record to Inactive instead.
 

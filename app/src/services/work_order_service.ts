@@ -3,6 +3,9 @@ import { db } from './firebase/config';
 import { createCrudService, currentUserStamp, friendlyError, listWhere } from './firebase/crud';
 import type { NewRecord } from './firebase/crud';
 import type { WorkOrder } from '../types/work_order_interface';
+import { assertNotInUse } from './firebase/usage';
+import { USED_BY } from './relationships';
+import { workOrderNumber } from '../functions/work_order_functions';
 
 const base = createCrudService<WorkOrder>('work-orders', {
   label: 'work order',
@@ -33,6 +36,13 @@ export const workOrderService = {
     } catch (error) {
       throw friendlyError('create work order', error);
     }
+  },
+
+  // Refused while it has batches
+  async remove(id: string): Promise<void> {
+    const order = await base.getOne(id);
+    await assertNotInUse(workOrderNumber(order), USED_BY['work-orders'], id, 'Delete its batches first.');
+    await base.remove(id);
   },
 
   getForClient: (clientId: string) => listForField('clientId', clientId, "load the client's work orders"),

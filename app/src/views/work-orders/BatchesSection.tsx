@@ -1,0 +1,122 @@
+import { useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Plus, X } from 'lucide-react';
+import type { WorkOrder } from '../../types/work_order_interface';
+import type { ClientJob } from '../../types/client_job_interface';
+import { Section } from '../../components/ui/Card';
+import { Badge } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
+import { IconButton } from '../../components/ui/IconButton';
+import { ErrorState, Spinner } from '../../components/ui/States';
+import { plural } from '../../functions/shared_functions';
+import { BATCH_STATUS_TONES, batchCategories, batchLabel, batchStatusLabel, formatBatchSize, formatBags, formatCategories, itemCount } from '../../functions/batch_functions';
+import { batchHooks } from '../../hooks/batchHooks';
+import { itemHooks } from '../../hooks/catalogHooks';
+import { toast } from '../../stores/toastStore';
+import { BatchDetailsForm } from '../batches/Form';
+import type { BatchDetailsValues } from '../batches/Form';
+
+interface BatchesSectionProps {
+  order: WorkOrder;
+  clientJob?: ClientJob;
+  name: string; // What the order is called, e.g. "Villa Sol", for bag labels
+}
+
+// The work order's batches (how its laundry is processed). Adding the first one moves a Received order to
+// Processing; when every batch is Ready the order becomes Ready.
+export default function BatchesSection({ order, clientJob, name }: BatchesSectionProps) {
+  const navigate = useNavigate();
+  const linked = batchHooks.useForWorkOrder(order.id);
+  const createBatch = batchHooks.useCreate();
+  const { data: items = [] } = itemHooks.useList();
+  const [adding, setAdding] = useState(false);
+  const [makingPerBag, setMakingPerBag] = useState(false);
+
+  const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
+  const batches = linked.data ?? [];
+  const bagsCount = order.bagsCount ?? 0;
+  const handedOver = order.status === 'collected' || order.status === 'delivered';
+
+  const add = async (values: BatchDetailsValues) => {
+    let created;
+    try {
+      created = await createBatch.mutateAsync({ workOrderId: order.id, ...values, loads: null, weightKg: null });
+    } catch {
+      return; // The error message is shown automatically; keep the form open
+    }
+    toast.success(`${batchLabel(created)} added`);
+    setAdding(false);
+    navigate(`/batches/${created.id}`);
+  };
+
+  // The Client Job keeps bags separate: one batch per bag, named after it
+  const makeOnePerBag = async () => {
+    setMakingPerBag(true);
+    try {
+      for (let bag = 1; bag <= bagsCount; bag++) {
+        await createBatch.mutateAsync({ workOrderId: order.id, name: `Bag ${bag}/${bagsCount}`, bagNumbers: [bag], colour: null, tag: '', loads: null, weightKg: null });
+      }
+      toast.success(`${bagsCount} ${bagsCount === 1 ? 'batch' : 'batches'} added, one per bag`);
+    } catch {
+      // The error message is shown automatically
+    } finally {
+      setMakingPerBag(false);
+    }
+  };
+
+  return (
+    <Section
+      title={`Batches${batches.length ? ` (${batches.length})` : ''}`}
+      actions={<IconButton icon={adding ? X : Plus} label={adding ? 'Cancel' : 'Add batch'} active={adding} onClick={() => setAdding(!adding)} disabled={handedOver} />}
+    >
+      {adding && (
+        <div className="rounded-lg border border-accent-500/30 bg-brand-900/30 p-3">
+          <BatchDetailsForm
+            initial={{ name: '', bagNumbers: [], colour: null, tag: '' }}
+            bagsCount={order.bagsCount}
+            bagName={name}
+            onSubmit={add}
+            onCancel={() => setAdding(false)}
+            submitLabel="Add batch"
+            submitting={createBatch.isPending}
+          />
+        </div>
+      )}
+
+      {linked.isLoading && <Spinner className="h-5 w-5" />}
+      {linked.error && <ErrorState message={linked.error.message} onRetry={() => linked.refetch()} />}
+
+      {!linked.isLoading && !linked.error && batches.length === 0 && !adding && (
+        <>
+          <p className="text-muted-300">
+            {order.status === 'scheduled' ? 'Batches are made once the laundry arrives.' : 'No batches yet. Sort the laundry and use + to add each batch.'}
+          </p>
+          {clientJob?.keepBagsSeparate && bagsCount > 0 && order.status !== 'scheduled' && (
+            <Button variant="secondary" onClick={makeOnePerBag} loading={makingPerBag}>
+              {clientJob.name} keeps bags separate: make one batch per bag ({bagsCount})
+            </Button>
+          )}
+        </>
+      )}
+
+      {batches.map((batch) => {
+        const lines = batch.itemLines ?? [];
+        const details = [
+          plural(itemCount(lines), 'item'),
+          formatBatchSize(batch),
+          formatCategories(batchCategories(lines, itemById)),
+          batch.bagNumbers?.length ? `bags ${formatBags(batch.bagNumbers, order.bagsCount)}` : '',
+        ].filter(Boolean);
+        return (
+          <Link key={batch.id} to={`/batches/${batch.id}`} className="flex items-center justify-between gap-2 border-l-2 border-accent-400 pl-3 hover:text-accent-300">
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-bold">{batchLabel(batch)}</span>
+              <span className="block truncate text-xs text-muted-300">{details.join(' · ')}</span>
+            </span>
+            <Badge tone={BATCH_STATUS_TONES[batch.status]}>{batchStatusLabel(batch.status)}</Badge>
+          </Link>
+        );
+      })}
+    </Section>
+  );
+}

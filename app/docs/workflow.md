@@ -197,12 +197,17 @@ a quote.
 ## 5. Batches
 
 - A batch belongs to a work order and may list the bags it came from.
-- Records: name, type (bedding, towels, clothing…), colour, **loads** and/or **weight** (only the one used for
-  pricing is needed), **net/tag number** when it shares a machine, status.
+- Records: **number** within the work order (B1, B2…) and a **name** ("B2 Twin Bedroom"), colour (whites, lights,
+  colours, darks, mixed), **loads** and/or **weight** (only the one used for pricing is needed), **net/tag number**
+  when it shares a machine, status. There's no batch type: the batch shows the item categories it holds.
 - **Item lines:** catalogue item + size + quantity, with an optional **group label** (e.g. "Master Bedroom"). A batch
   such as "Whites" may have no groups.
 - **Services:** filled in from the default services of the batch's items. Staff only change the exceptions (e.g. add
-  Waterproofing).
+  Waterproofing). A service priced per load or per kg goes on the **batch** (its quantity is the batch's loads or
+  kg); a service priced only per item (ironing, stain treatment) goes on each **item line** and is charged on its
+  quantity.
+- **The work order follows its batches:** the first batch moves it to *processing*, and when every batch is *ready*
+  the work order is *ready*.
 
 ### Sub-batches
 
