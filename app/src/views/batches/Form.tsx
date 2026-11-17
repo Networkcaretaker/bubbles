@@ -1,10 +1,11 @@
 import { useId, useState } from 'react';
-import type { FormEvent, ReactNode } from 'react';
+import type { FormEvent } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { BatchColour, BatchItemLine, BatchService, BatchStatus, SubBatchReason } from '../../types/batch_interface';
 import type { CatalogItem, ItemSize } from '../../types/item_interface';
 import type { PricingUnit, Service } from '../../types/service_interface';
-import { Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
+import { CheckChip, Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
+import { toggleIn } from '../../functions/shared_functions';
 import type { SectionFormProps } from '../../components/ui/Form';
 import { Button } from '../../components/ui/Button';
 import { IconButton } from '../../components/ui/IconButton';
@@ -24,21 +25,6 @@ import {
 } from '../../functions/batch_functions';
 import type { LineMove } from '../../functions/batch_functions';
 
-// A checkbox shown as a tappable chip
-function CheckChip({ checked, onChange, children }: { checked: boolean; onChange: () => void; children: ReactNode }) {
-  return (
-    <label
-      className={`flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm ${
-        checked ? 'border-accent-300 bg-accent-700/60 text-white' : 'border-accent-500/50 bg-brand-800/50 text-accent-100'
-      }`}
-    >
-      <input type="checkbox" checked={checked} onChange={onChange} className="h-4 w-4 accent-accent-500" />
-      <span className="min-w-0 flex-1 truncate">{children}</span>
-    </label>
-  );
-}
-
-const toggleIn = <T,>(list: T[], value: T) => (list.includes(value) ? list.filter((entry) => entry !== value) : [...list, value]);
 
 // ---------- Details: name, bags, colour, tag (new batch and edit) ----------
 

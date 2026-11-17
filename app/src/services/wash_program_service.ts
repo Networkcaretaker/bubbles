@@ -23,14 +23,14 @@ async function assertDefaultsFree(defaultFor: ItemCategory[] | undefined, except
   }
 }
 
-// Client Jobs point at wash programs (overrides); process steps will too (Phase 5: add them to USED_BY then).
+// Client Jobs (overrides) and process steps point at wash programs.
 export const washProgramService = {
   ...base,
 
   // Refused while a Client Job uses the program as an override
   async remove(id: string): Promise<void> {
     const program = await base.getOne(id);
-    await assertNotInUse(program.name, USED_BY['wash-programs'], id, 'Change those overrides first, or set it to Inactive.');
+    await assertNotInUse(program.name, USED_BY['wash-programs'], id, 'Set it to Inactive instead.');
     await base.remove(id);
   },
 

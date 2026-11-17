@@ -267,15 +267,42 @@ spin.
 - [x] Automated checks: 9/9 pass
 - Phase 5: a wash step suggests the machine programs that match the wash program's temperature and spin
 
-## Phase 5 – Washing, drying and ironing *(outline)*
-- Process steps (`process-steps`, James 2026-11-15): one collection for every step a batch goes through (wash, dry,
-  hang dry, iron, treatment): type, equipment (one or more), machine program + wash program, products used (+ amount),
-  batches (net/tag numbers), who, start/end, notes. Each batch shows its full history from these
-- Machine status at a glance (from steps that haven't finished)
-- Dry steps in smaller loads; hang-dry sub-batches as hang dry steps; timing warning at intake
-- Ironing as an iron step (who, equipment, times); stain treatment as a treatment step; second inspection
-- Protect equipment, wash programs and products used by process steps from deletion
-- Batch status loop, *waiting for treatment*, *partly packed*
+## Phase 5 – Washing, drying and ironing
+Decisions (James, 2026-11-17):
+- Built in four parts, each tested and committed: 5a process steps; 5b machines at a glance and suggestions; 5c drying
+  and hang drying; 5d treatment loop and statuses. 5a keeps to the data and simple forms; James has ideas for a
+  process wizard to build on top later.
+- A step is started (machine running) and then finished; it can also be logged afterwards with both times.
+- Starting a step moves its batches: wash → Washing, dry / hang dry → Drying, iron → Ironing, treatment → the new
+  Treatment status. Staff can still set the status by hand.
+- Who did it: the signed-in person by default, any member of staff can be chosen.
+
+**5a – Process steps**
+- [x] `process-steps` collection (rules deployed): type (wash, dry, hang dry, iron, treatment), equipment (one or
+      more), machine program (by name), wash program, products used + amount, batches with net / tag, who, started,
+      expected end (from the program's minutes), finished, note. `batchIds` and `productIds` kept automatically
+- [x] Batch status Treatment (a side step: Counted or Treatment → Washing)
+- [x] Batch page: History section, running steps first ("since 09:10 · ends about 10:05", Finish), then newest first
+      with machine, programs, products, other batches in the step (linked) and time taken; buttons to start a Wash,
+      Dry, Hang dry, Iron or Treatment; steps can be edited or deleted
+- [x] Step form: machine of the right type (washer / dryer; irons several), the machine's programs with their
+      settings, wash program (fills in its products), products, batches (this one + any other active batch, each
+      with a net / tag), who, started, "already finished" for logging afterwards, note
+- [x] Starting a step moves its batches, and each work order follows (a re-wash moves a Ready order back)
+- [x] Delete protection: equipment, wash programs, products and batches used by process steps
+- [x] Data export includes process steps
+- [x] Automated checks with the test accounts: 25/25 pass; Phase 4 and equipment / washing checks still pass
+
+**5b – Machines at a glance and suggestions** *(next)*
+- Machine status at a glance (in use from running steps, "finishes in 10 min")
+- Suggestions: a free machine of a suitable size; the default wash program (or the Client Job's override); machine
+  programs matching the wash program's °C and spin
+
+**5c – Drying and hang drying**
+- Dry steps in smaller loads (several per batch); hang-dry sub-batches as hang dry steps; timing warning at intake
+
+**5d – Treatment loop and statuses**
+- Second inspection at ironing; *waiting for treatment*, *partly packed*
 
 ## Phase 6 – Packaging and labels *(outline; waiting on printer model and label size)*
 - Package lines (batch, description, quantity), descriptions picked from ones used before

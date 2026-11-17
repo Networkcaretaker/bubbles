@@ -21,6 +21,7 @@ const LABELS: Record<string, string> = {
   products: 'Products',
   'wash-programs': 'Wash Programs',
   vendors: 'Vendors',
+  'process-steps': 'Process Steps',
 };
 
 // Download a JSON backup of the chosen collections

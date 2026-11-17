@@ -1,0 +1,82 @@
+import { collection, doc, getDocs, orderBy, query, where, writeBatch } from 'firebase/firestore';
+import { db } from './firebase/config';
+import { AppError, createCrudService, friendlyError } from './firebase/crud';
+import type { NewRecord, RecordChanges } from './firebase/crud';
+import { batchService } from './batch_service';
+import type { ProcessStep } from '../types/process_step_interface';
+import { BATCH_STATUS_FOR_STEP, sortSteps, stepNeedsEquipment, stepTypeLabel } from '../functions/process_step_functions';
+
+const base = createCrudService<ProcessStep>('process-steps', {
+  label: 'process step',
+  sort: [orderBy('startedAt', 'desc')], // Newest first
+});
+
+// What a new step is made from; the id lists are filled in here
+export type NewStep = Omit<NewRecord<ProcessStep>, 'batchIds' | 'productIds'>;
+
+const idsFor = (step: Pick<ProcessStep, 'batches' | 'products'>) => ({
+  batchIds: [...new Set(step.batches.map((entry) => entry.batchId))],
+  productIds: [...new Set(step.products.map((entry) => entry.productId).filter(Boolean))],
+});
+
+// Throws a clear message when a step can't be saved as it is
+function validate(step: Pick<ProcessStep, 'type' | 'equipmentIds' | 'batches' | 'startedAt' | 'endedAt'>) {
+  if (step.batches.length === 0) throw new AppError('Choose at least one batch.', 'invalid');
+  if (stepNeedsEquipment(step.type) && step.equipmentIds.length === 0) {
+    throw new AppError(`Choose the ${step.type === 'iron' ? 'iron' : 'machine'} used for the ${stepTypeLabel(step.type).toLowerCase()}.`, 'invalid');
+  }
+  if (!step.startedAt) throw new AppError('Enter when it started.', 'invalid');
+  if (step.endedAt && step.endedAt < step.startedAt) throw new AppError('It can’t finish before it started.', 'invalid');
+}
+
+export const processStepService = {
+  ...base,
+
+  // Records the step and moves its batches on (wash → Washing, dry → Drying…), then lets each work order follow
+  async start(data: NewStep): Promise<ProcessStep> {
+    validate(data);
+    const step = await base.create({ ...data, note: data.note.trim(), ...idsFor(data) });
+    await processStepService.moveBatches(step);
+    return step;
+  },
+
+  // Sets the step's batches to the status for its type, and updates their work orders (e.g. a re-wash moves a Ready
+  // order back to Processing)
+  async moveBatches(step: Pick<ProcessStep, 'type' | 'batches'>): Promise<void> {
+    const status = BATCH_STATUS_FOR_STEP[step.type];
+    try {
+      const write = writeBatch(db);
+      const now = new Date().toISOString();
+      step.batches.forEach((entry) => write.update(doc(db, 'batches', entry.batchId), { status, 'timestamp.updatedAt': now }));
+      await write.commit();
+    } catch (error) {
+      throw friendlyError("move the batches' status", error);
+    }
+    for (const workOrderId of new Set(step.batches.map((entry) => entry.workOrderId))) {
+      await batchService.syncWorkOrder(workOrderId);
+    }
+  },
+
+  async update(id: string, changes: RecordChanges<ProcessStep>): Promise<ProcessStep> {
+    const current = await base.getOne(id);
+    const next = { ...current, ...changes };
+    validate(next);
+    const ids = changes.batches || changes.products ? idsFor(next) : {};
+    return base.update(id, { ...changes, ...ids });
+  },
+
+  // Marks a running step as done (now, unless another time is given)
+  async finish(id: string, endedAt = new Date().toISOString()): Promise<ProcessStep> {
+    return processStepService.update(id, { endedAt });
+  },
+
+  // A batch's full history: running steps first, then newest first
+  async getForBatch(batchId: string): Promise<ProcessStep[]> {
+    try {
+      const snapshot = await getDocs(query(collection(db, 'process-steps'), where('batchIds', 'array-contains', batchId)));
+      return sortSteps(snapshot.docs.map((snap) => ({ ...snap.data(), id: snap.id }) as ProcessStep));
+    } catch (error) {
+      throw friendlyError("load the batch's history", error);
+    }
+  },
+};

@@ -156,6 +156,7 @@ Dashboard charts use `accent-600` on a `brand-950` surface (checked for contrast
 | `vendors` | Companies we send work to: type, status, NIF, company phone/email/address, usual arrangements, notes | – (their people are contacts with `vendorId`) |
 | `work-orders` | Laundry booked in: number (WO-0001), reference, status, logistics (none / collection / delivery / both), due day, received / ready / handed-back dates, bags, items, expected items (item, size, quantity) | `clientId`, `clientJobId`, `serviceIds`, `copiedFromId` |
 | `batches` | How a work order's laundry is processed: number (B1), name, status, colour, bags, loads, kg, net/tag, item lines (item, size, quantity, group, per-item services), batch services (service + unit), notes. Sub-batches (B1.1) are batches too, with a reason | `workOrderId` (+ `clientId`, `clientJobId` copied), `itemIds` and `serviceIds` (kept automatically), `parentBatchId` and `splitFromId` (sub-batches) |
+| `process-steps` | Each wash, dry, hang dry, iron or treatment: equipment, machine program, wash program, products + amount, batches + net/tag, who, started, expected end, finished, note | `equipmentIds`, `washProgramId`, `batchIds` and `productIds` (kept automatically) |
 | `counters` | Last number used, e.g. `counters/work-orders → { last: 42 }` | – |
 | `quotes`, `invoices`, `templates` | Name only, for now | – |
 
@@ -163,9 +164,10 @@ Every record also has `timestamp` and `createdBy`.
 
 **Deleting is protected.** `src/services/relationships.ts` lists what uses each kind of record; a record can't be
 deleted while anything listed there points at it (the message says what, e.g. "3 work orders use it"). Today: clients
-and client jobs are protected by work orders; work orders by their batches; batches by their sub-batches (and a sub-batch while it holds items); items by batches; services by item
+and client jobs are protected by work orders; work orders by their batches; batches by their sub-batches (and a sub-batch while it holds items) and process steps;
+equipment by process steps; items by batches; services by item
 prices, item default processes, work orders and batches;
-products by wash programs; wash programs by Client Job overrides; vendors by services. Each item category can be the default of only one wash program. Deleting a client also deletes
+products by wash programs and process steps; wash programs by Client Job overrides and process steps; vendors by services. Each item category can be the default of only one wash program. Deleting a client also deletes
 its client jobs and unlinks its contacts; deleting a vendor unlinks its contacts. Usually the answer is to set the record to Inactive instead.
 
 **Work order numbers** come from `counters/work-orders`, increased in the same transaction that creates the order,

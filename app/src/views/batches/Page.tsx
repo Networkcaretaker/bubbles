@@ -42,6 +42,7 @@ import { confirmDialog } from '../../stores/confirmStore';
 import { StandingInstructionsView } from '../client-jobs/StandingInstructions';
 import { BatchDetailsForm, BatchStatusForm, ItemLineForm, MoveItemsForm, SizeForm } from './Form';
 import type { ItemLineValues, MoveItemsValues } from './Form';
+import HistorySection from '../process-steps/HistorySection';
 
 type EditingSection = 'status' | 'details' | 'size';
 
@@ -334,6 +335,9 @@ export default function Page() {
           </>
         )}
       </Section>
+
+      {/* Wash, dry, iron… steps, and starting the next one */}
+      <HistorySection batch={batch} />
 
       {/* Details */}
       <Section title="Details" actions={editButton('details', 'Edit details')}>

@@ -106,6 +106,20 @@ export function Choice<T extends string>({ label, options, value, onChange, hint
   );
 }
 
+// A checkbox shown as a tappable chip, for picking several from a short list
+export function CheckChip({ checked, onChange, children }: { checked: boolean; onChange: () => void; children: ReactNode }) {
+  return (
+    <label
+      className={`flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm ${
+        checked ? 'border-accent-300 bg-accent-700/60 text-white' : 'border-accent-500/50 bg-brand-800/50 text-accent-100'
+      }`}
+    >
+      <input type="checkbox" checked={checked} onChange={onChange} className="h-4 w-4 accent-accent-500" />
+      <span className="min-w-0 flex-1 truncate">{children}</span>
+    </label>
+  );
+}
+
 // Side-by-side fields on wider screens, stacked on phones
 export function FieldRow({ children }: { children: ReactNode }) {
   return <div className="grid gap-3 sm:grid-cols-2">{children}</div>;

@@ -17,6 +17,7 @@ export const EXPORTABLE_COLLECTIONS = [
   'products',
   'wash-programs',
   'vendors',
+  'process-steps',
 ] as const;
 export type ExportableCollection = (typeof EXPORTABLE_COLLECTIONS)[number];
 

@@ -2,9 +2,10 @@ import type { CreatedBy, PricingUnit, Timestamp } from './shared_interface';
 import type { ItemSize } from './item_interface';
 import type { Note } from './note_interface';
 
-// sorting → counted → washing → drying → ironing → packing → ready. Moved by hand until process steps (Phase 5).
+// sorting → counted → (treatment) → washing → drying → ironing → packing → ready. Starting a process step moves its
+// batches on (wash → washing, dry / hang dry → drying, iron → ironing, treatment → treatment); staff can also set it.
 // 'rejoined' is only for a sub-batch whose items have all gone back to its main batch (kept as history).
-export type BatchStatus = 'sorting' | 'counted' | 'washing' | 'drying' | 'ironing' | 'packing' | 'ready' | 'rejoined';
+export type BatchStatus = 'sorting' | 'counted' | 'treatment' | 'washing' | 'drying' | 'ironing' | 'packing' | 'ready' | 'rejoined';
 
 // Why items were split off into a sub-batch
 export type SubBatchReason = 'stain-treatment' | 'hang-drying' | 'outsourcing' | 'other';

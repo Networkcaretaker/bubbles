@@ -325,6 +325,12 @@ Every step a batch goes through is a **process step**, stored in one collection 
 | Who, start, end | Ana, 09:10 → 10:05 (end worked out from the program's minutes) | Marta, 11:30 → 12:10 |
 | Notes | | |
 
+*(Built in Phase 5a.)* A step is **started** when the machine starts (its end is estimated from the program's
+minutes) and **finished** when it's done, or logged afterwards with both times. Starting a step moves its batches on:
+wash → *washing*, dry and hang dry → *drying*, iron → *ironing*, treatment → *treatment*. Who did it defaults to the
+person signed in. Equipment, wash programs, products and batches with steps can't be deleted, as the steps are their
+history.
+
 ### A wash step
 
 When a batch is ready, the app suggests a free washer of a suitable size and the default program. The operator picks

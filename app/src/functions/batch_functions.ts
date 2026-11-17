@@ -12,6 +12,7 @@ import { itemCategoryLabel, itemSizeLabel, pricingUnitLabel } from './catalog_fu
 export const BATCH_STATUS_OPTIONS: Option<BatchStatus>[] = [
   { value: 'sorting', label: 'Sorting' },
   { value: 'counted', label: 'Counted' },
+  { value: 'treatment', label: 'Treatment' },
   { value: 'washing', label: 'Washing' },
   { value: 'drying', label: 'Drying' },
   { value: 'ironing', label: 'Ironing' },
@@ -22,6 +23,7 @@ export const BATCH_STATUS_OPTIONS: Option<BatchStatus>[] = [
 export const BATCH_STATUS_TONES: Record<BatchStatus, BadgeTone> = {
   sorting: 'muted',
   counted: 'brand',
+  treatment: 'warning',
   washing: 'purple',
   drying: 'purple',
   ironing: 'warning',
@@ -34,7 +36,9 @@ const REJOINED_OPTION: Option<BatchStatus> = { value: 'rejoined', label: 'Rejoin
 
 export const batchStatusLabel = (status?: BatchStatus) => labelFrom([...BATCH_STATUS_OPTIONS, REJOINED_OPTION], status);
 
+// The usual next status. Treatment is a side step: Counted goes straight to Washing, and Treatment goes on to Washing.
 export function nextBatchStatus(status: BatchStatus): BatchStatus | undefined {
+  if (status === 'counted' || status === 'treatment') return 'washing';
   const index = BATCH_STATUS_OPTIONS.findIndex((option) => option.value === status);
   return index === -1 ? undefined : BATCH_STATUS_OPTIONS[index + 1]?.value;
 }

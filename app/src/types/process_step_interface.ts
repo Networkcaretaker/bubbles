@@ -1,0 +1,44 @@
+import type { CreatedBy, Timestamp } from './shared_interface';
+
+export type ProcessStepType = 'wash' | 'dry' | 'hang-dry' | 'iron' | 'treatment';
+
+// A batch in the step, with its net or tag number when it shares the machine with other batches
+export interface StepBatch {
+  batchId: string;
+  workOrderId: string;
+  tag: string;
+}
+
+// A product actually used, e.g. Bio detergent "50 ml"
+export interface StepProduct {
+  productId: string;
+  amount: string;
+}
+
+// Who did the step: a member of staff (users record id + name at the time)
+export interface StepOperator {
+  uid: string;
+  name: string;
+}
+
+// One step a batch goes through: a wash, dry, hang dry, iron or stain treatment. Stored in 'process-steps'.
+// One step can hold several batches (sharing a machine in netted bags), and a batch can have many steps, so each
+// batch has one complete history. A step is started (machine running), then finished.
+export interface ProcessStep {
+  id: string;
+  type: ProcessStepType;
+  equipmentIds: string[]; // One or more (e.g. a roller iron and a hand iron); none for hang drying
+  machineProgram: string; // The machine's own program, by name ("Cotton 60"), or ''
+  washProgramId?: string | null; // Our recipe, for wash steps
+  products: StepProduct[];
+  batches: StepBatch[];
+  batchIds: string[]; // The batches in `batches`, kept up to date automatically so they can be searched
+  productIds: string[]; // Likewise for `products`
+  operator: StepOperator;
+  startedAt: string; // ISO date-time
+  expectedEndAt?: string | null; // From the program's minutes, when known
+  endedAt?: string | null; // Set when it's finished; empty while running
+  note: string;
+  timestamp?: Timestamp;
+  createdBy?: CreatedBy;
+}

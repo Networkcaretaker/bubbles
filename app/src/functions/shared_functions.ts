@@ -77,5 +77,8 @@ export function toWholeNumber(value: string): number | null {
 // A saved number → text for an input box ('' when not set)
 export const numberToText = (value: number | null | undefined) => (value === null || value === undefined ? '' : String(value));
 
+// Adds the value to the list, or takes it out if it's already there (for tick lists)
+export const toggleIn = <T,>(list: T[], value: T) => (list.includes(value) ? list.filter((entry) => entry !== value) : [...list, value]);
+
 // "1 load", "3 loads"
 export const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;

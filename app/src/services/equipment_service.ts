@@ -1,11 +1,22 @@
 import { orderBy } from 'firebase/firestore';
 import { createCrudService } from './firebase/crud';
+import { assertNotInUse } from './firebase/usage';
+import { USED_BY } from './relationships';
 import type { Equipment } from '../types/equipment_interface';
 
-// Nothing points at equipment yet. When process steps do (workflow Phase 5),
-// add 'equipment' to USED_BY in relationships.ts and check it in remove(), like services do.
-export const equipmentService = createCrudService<Equipment>('equipment', {
+const base = createCrudService<Equipment>('equipment', {
   label: 'equipment',
   labelPlural: 'equipment',
   sort: [orderBy('name')],
 });
+
+export const equipmentService = {
+  ...base,
+
+  // Refused once process steps have used it (they're its history)
+  async remove(id: string): Promise<void> {
+    const equipment = await base.getOne(id);
+    await assertNotInUse(equipment.name, USED_BY.equipment, id, 'Set it to Out of service instead.');
+    await base.remove(id);
+  },
+};
