@@ -303,6 +303,8 @@ amounts (plus defaults, overrides and notes). Shown as "Wash Recipes"; stored in
       (`recipes-cleanup/backup-before-cleanup.json`)
 - [x] Wash step: "Wash recipe" fills in its products; the expected end comes from the machine program only
 - [x] Washing, process step and standing instruction checks updated and passing (24/24, 25/25, 11/11)
+- [x] Products can be copied, like equipment and wash recipes (James, 2026-11-17): Copy on the product page opens its
+      details (name + " (copy)") to change, notes aren't copied
 
 **5b – Machines at a glance and suggestions** *(next)*
 - Machine status at a glance (in use from running steps, "finishes in 10 min")

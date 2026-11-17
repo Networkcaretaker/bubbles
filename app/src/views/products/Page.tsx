@@ -1,6 +1,6 @@
-
+import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Droplets, FlaskConical, Trash2 } from 'lucide-react';
+import { ArrowLeft, Copy, Droplets, FlaskConical, Trash2, X } from 'lucide-react';
 import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { Panel, Section } from '../../components/ui/Card';
@@ -14,6 +14,7 @@ import { productHooks, washProgramHooks } from '../../hooks/washingHooks';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 import { ProductDetailsForm } from './Form';
+import type { ProductDetailsValues } from './Form';
 import { useSectionEditing } from '../../hooks/useSectionEditing';
 
 type EditingSection = 'details';
@@ -26,7 +27,9 @@ export default function Page() {
   const { data: programs = [] } = washProgramHooks.useList();
   const updateProduct = productHooks.useUpdate();
   const removeProduct = productHooks.useRemove();
+  const createProduct = productHooks.useCreate();
   const { editing, setEditing, editButton } = useSectionEditing<EditingSection>();
+  const [copying, setCopying] = useState(false);
 
   const backButton = <IconButton icon={ArrowLeft} label="Back to products" onClick={() => navigate('/products')} />;
 
@@ -75,6 +78,48 @@ export default function Page() {
     navigate('/products');
   };
 
+  const detailsInitial: ProductDetailsValues = {
+    name: product.name,
+    type: product.type,
+    status: product.status,
+    brand: product.brand ?? '',
+    supplier: product.supplier ?? '',
+  };
+
+  // Copy: a new product with these details (editable). Notes stay with the original.
+  const handleCopy = async (details: ProductDetailsValues) => {
+    let created;
+    try {
+      created = await createProduct.mutateAsync({ ...details, notes: [] });
+    } catch {
+      return; // The error message is shown automatically; keep the form open
+    }
+    toast.success(`${details.name} created from ${product.name}`);
+    setCopying(false);
+    setEditing(null);
+    navigate(`/products/${created.id}`);
+  };
+
+  if (copying) {
+    return (
+      <BasePage title={`Copy of ${product.name}`} icon={FlaskConical} actions={<IconButton icon={X} label="Cancel copy" active onClick={() => setCopying(false)} />}>
+        <Panel>
+          <div className="space-y-3">
+            <p className="text-lg font-bold text-white">New product</p>
+            <p className="text-xs text-accent-200">Copies the details below from {product.name}. Notes aren't copied.</p>
+            <ProductDetailsForm
+              initial={{ ...detailsInitial, name: `${product.name} (copy)` }}
+              onSubmit={handleCopy}
+              onCancel={() => setCopying(false)}
+              submitLabel="Create copy"
+              submitting={createProduct.isPending}
+            />
+          </div>
+        </Panel>
+      </BasePage>
+    );
+  }
+
   const active = product.status === 'active';
 
   return (
@@ -83,6 +128,7 @@ export default function Page() {
       icon={FlaskConical}
       actions={
         <>
+          <IconButton icon={Copy} label="Copy product" onClick={() => setCopying(true)} />
           <IconButton icon={Trash2} label="Delete product" onClick={handleDelete} disabled={removeProduct.isPending} />
           {backButton}
         </>
@@ -106,7 +152,7 @@ export default function Page() {
       <Section title="Details" actions={editButton('details', 'Edit details')}>
         {editing === 'details' ? (
           <ProductDetailsForm
-            initial={{ name: product.name, type: product.type, status: product.status, brand: product.brand ?? '', supplier: product.supplier ?? '' }}
+            initial={detailsInitial}
             onSubmit={(values) => save(values, 'Details saved')}
             onCancel={() => setEditing(null)}
             submitting={updateProduct.isPending}
