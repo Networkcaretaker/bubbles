@@ -3,7 +3,7 @@ import type { Equipment } from '../../types/equipment_interface';
 import { Card as BaseCard, CardAction, CardActions, CardSection, DetailRow } from '../../components/ui/Card';
 import { Avatar, Badge } from '../../components/ui/Badge';
 import { latestNoteText } from '../../functions/note_functions';
-import { equipmentTypeLabel, formatCapacity, makeAndModel, typeHasCapacity } from '../../functions/equipment_functions';
+import { equipmentTypeLabel, formatCapacity, formatProgramSettings, makeAndModel, typeHasCapacity } from '../../functions/equipment_functions';
 
 interface CardProps {
   equipment: Equipment;
@@ -34,7 +34,7 @@ export default function Card({ equipment, expanded, onToggle }: CardProps) {
         {equipment.programs.map((program) => (
           <DetailRow key={program.name} icon={Clock}>
             {program.name}
-            {program.minutes ? ` · ${program.minutes} min` : ''}
+            {formatProgramSettings(program, equipment.type) ? ` · ${formatProgramSettings(program, equipment.type)}` : ''}
           </DetailRow>
         ))}
       </CardSection>

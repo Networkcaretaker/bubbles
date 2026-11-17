@@ -1,11 +1,18 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
-import type { EquipmentProgram, EquipmentStatus, EquipmentType } from '../../types/equipment_interface';
+import type { EquipmentProgram, EquipmentStatus, EquipmentType, HeatLevel } from '../../types/equipment_interface';
 import { Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
 import { Button } from '../../components/ui/Button';
 import { IconButton } from '../../components/ui/IconButton';
-import { EQUIPMENT_STATUS_OPTIONS, EQUIPMENT_TYPE_OPTIONS, typeHasCapacity } from '../../functions/equipment_functions';
+import {
+  EQUIPMENT_STATUS_OPTIONS,
+  EQUIPMENT_TYPE_OPTIONS,
+  HEAT_LEVEL_OPTIONS,
+  typeHasCapacity,
+  typeHasHeatLevel,
+  typeHasSpin,
+} from '../../functions/equipment_functions';
 import { numberToText, toPositiveNumber, toPositiveWholeNumber } from '../../functions/shared_functions';
 import type { SectionFormProps } from '../../components/ui/Form';
 
@@ -96,16 +103,36 @@ export function EquipmentDetailsForm({ initial, onSubmit, onCancel, submitLabel 
   );
 }
 
-// ---------- Programs: a list of name + approx minutes ----------
+// ---------- Programs: name, approx minutes, temperature or heat level, spin (washers) ----------
+
+// How the heat is set: '' = not set, 'celsius' = a temperature in °C, or a heat level
+type HeatChoice = '' | 'celsius' | HeatLevel;
 
 interface ProgramRow {
   name: string;
-  minutes: string; // Text while typing, turned into a number on save
+  minutes: string; // Text while typing, turned into numbers on save
+  heat: HeatChoice;
+  temperature: string;
+  spin: string;
 }
 
-export function EquipmentProgramsForm({ initial, onSubmit, onCancel, submitting }: SectionFormProps<EquipmentProgram[]>) {
-  const [rows, setRows] = useState<ProgramRow[]>(initial.map((p) => ({ name: p.name, minutes: numberToText(p.minutes) })));
+const HEAT_CHOICE_OPTIONS: { value: HeatChoice; label: string }[] = [{ value: 'celsius', label: '°C' }, ...HEAT_LEVEL_OPTIONS];
+
+const toRow = (program: EquipmentProgram): ProgramRow => ({
+  name: program.name,
+  minutes: numberToText(program.minutes),
+  heat: program.heatLevel ?? (program.temperature ? 'celsius' : ''),
+  temperature: numberToText(program.temperature),
+  spin: numberToText(program.spin),
+});
+
+const EMPTY_ROW: ProgramRow = { name: '', minutes: '', heat: '', temperature: '', spin: '' };
+
+export function EquipmentProgramsForm({ initial, onSubmit, onCancel, submitting, type }: SectionFormProps<EquipmentProgram[]> & { type: EquipmentType }) {
+  const [rows, setRows] = useState<ProgramRow[]>(initial.map(toRow));
   const [error, setError] = useState<string>();
+  const hasSpin = typeHasSpin(type);
+  const hasHeatLevel = typeHasHeatLevel(type);
 
   const update = (index: number, changes: Partial<ProgramRow>) =>
     setRows((current) => current.map((row, i) => (i === index ? { ...row, ...changes } : row)));
@@ -124,7 +151,20 @@ export function EquipmentProgramsForm({ initial, onSubmit, onCancel, submitting 
         setError(`Minutes for ${name} must be a number above 0, or empty`);
         return;
       }
-      programs.push({ name, minutes });
+      // Washers are always in °C; the others use °C or a heat level
+      const inCelsius = !hasHeatLevel || row.heat === 'celsius';
+      const temperature = inCelsius ? toPositiveWholeNumber(row.temperature) : null;
+      if (inCelsius && row.temperature.trim() && (temperature === null || temperature > 250)) {
+        setError(`Temperature for ${name} must be a number of °C, or empty`);
+        return;
+      }
+      const spin = hasSpin ? toPositiveWholeNumber(row.spin) : null;
+      if (hasSpin && row.spin.trim() && spin === null) {
+        setError(`Spin for ${name} must be a number of rpm, or empty`);
+        return;
+      }
+      const heatLevel = hasHeatLevel && row.heat !== '' && row.heat !== 'celsius' ? row.heat : null;
+      programs.push({ name, minutes, temperature, heatLevel, spin });
     }
     const names = programs.map((p) => p.name.toLowerCase());
     if (new Set(names).size !== names.length) {
@@ -138,19 +178,46 @@ export function EquipmentProgramsForm({ initial, onSubmit, onCancel, submitting 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-3">
       {rows.length === 0 && <p className="text-sm text-muted-300">No programs yet.</p>}
-      {rows.map((row, index) => (
-        <div key={index} className="flex items-end gap-2">
-          <Field label="Program" className="flex-1">
-            <Input placeholder="e.g. Cotton 60" value={row.name} onChange={(e) => update(index, { name: e.target.value })} />
-          </Field>
-          <Field label="Minutes" className="w-24">
-            <Input inputMode="numeric" placeholder="—" value={row.minutes} onChange={(e) => update(index, { minutes: e.target.value })} />
-          </Field>
-          <IconButton icon={Trash2} label="Remove program" onClick={() => setRows((current) => current.filter((_, i) => i !== index))} />
-        </div>
-      ))}
+      {rows.map((row, index) => {
+        const showCelsius = !hasHeatLevel || row.heat === 'celsius';
+        return (
+          <div key={index} className="space-y-2 rounded-lg border border-accent-500/30 bg-brand-900/30 p-2">
+            <div className="flex items-end gap-2">
+              <Field label="Program" className="flex-1">
+                <Input placeholder="e.g. Cotton 60" value={row.name} onChange={(e) => update(index, { name: e.target.value })} />
+              </Field>
+              <IconButton icon={Trash2} label="Remove program" onClick={() => setRows((current) => current.filter((_, i) => i !== index))} />
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <Field label="Minutes">
+                <Input inputMode="numeric" placeholder="—" value={row.minutes} onChange={(e) => update(index, { minutes: e.target.value })} />
+              </Field>
+              {hasHeatLevel && (
+                <Field label="Heat">
+                  <Select
+                    placeholder="Not set"
+                    options={HEAT_CHOICE_OPTIONS}
+                    value={row.heat}
+                    onChange={(e) => update(index, { heat: e.target.value as HeatChoice })}
+                  />
+                </Field>
+              )}
+              {showCelsius && (
+                <Field label="°C">
+                  <Input inputMode="numeric" placeholder="—" value={row.temperature} onChange={(e) => update(index, { temperature: e.target.value })} />
+                </Field>
+              )}
+              {hasSpin && (
+                <Field label="Spin (rpm)">
+                  <Input inputMode="numeric" placeholder="—" value={row.spin} onChange={(e) => update(index, { spin: e.target.value })} />
+                </Field>
+              )}
+            </div>
+          </div>
+        );
+      })}
       {error && <p className="text-xs text-danger-300">{error}</p>}
-      <Button variant="secondary" icon={Plus} onClick={() => setRows((current) => [...current, { name: '', minutes: '' }])}>
+      <Button variant="secondary" icon={Plus} onClick={() => setRows((current) => [...current, EMPTY_ROW])}>
         Add program
       </Button>
       <FormActions onCancel={onCancel} submitting={submitting} />

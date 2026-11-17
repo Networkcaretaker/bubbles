@@ -8,7 +8,7 @@ import { Avatar, Badge } from '../../components/ui/Badge';
 import { ErrorState, LoadingState, NotSet } from '../../components/ui/States';
 import { RecordSection } from '../../components/ui/RecordSection';
 import type { Equipment } from '../../types/equipment_interface';
-import { equipmentStatusLabel, equipmentTypeLabel, formatCapacity, makeAndModel, typeHasCapacity } from '../../functions/equipment_functions';
+import { equipmentStatusLabel, equipmentTypeLabel, formatCapacity, formatProgramSettings, makeAndModel, typeHasCapacity } from '../../functions/equipment_functions';
 import { equipmentHooks } from '../../hooks/equipmentHooks';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
@@ -188,6 +188,7 @@ export default function Page() {
         {editing === 'programs' ? (
           <EquipmentProgramsForm
             initial={equipment.programs ?? []}
+            type={equipment.type}
             onSubmit={(programs) => save({ programs }, 'Programs saved')}
             onCancel={() => setEditing(null)}
             submitting={updateEquipment.isPending}
@@ -198,7 +199,9 @@ export default function Page() {
           equipment.programs.map((program) => (
             <DetailRow key={program.name} icon={Clock}>
               {program.name}
-              {program.minutes ? <span className="text-muted-300"> · about {program.minutes} min</span> : ''}
+              {formatProgramSettings(program, equipment.type) && (
+                <span className="text-muted-300"> · {formatProgramSettings(program, equipment.type)}</span>
+              )}
             </DetailRow>
           ))
         )}

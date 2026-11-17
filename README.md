@@ -150,7 +150,7 @@ Dashboard charts use `accent-600` on a `brand-950` surface (checked for contrast
 | `client-jobs` | A client's yacht, property, club…: name, type, status, location, standing instructions (turnaround, inspection, bags, packing, instructions), wash program overrides, notes | `clientId` (required, can't change), `washProgramOverrides[].washProgramId` (also `washProgramIds`) |
 | `services` | What the laundry offers: name, category, status, default prices per unit, in-house / outsourced | `defaultVendorId` (outsourced only) |
 | `items` | Things that get laundered: name, category, status, sizes, prices, default process, drying | `prices[].serviceId` (also `serviceIds`, kept automatically), `defaultServiceIds` (ordered) |
-| `equipment` | Machines: name, type, status, make, model, capacity (loads, kg), programs (name + minutes), notes | – |
+| `equipment` | Machines: name, type, status, make, model, capacity (loads, kg), programs (name, minutes, °C or heat level, spin for washers), notes | – |
 | `products` | Detergents etc.: name, type, status, brand, supplier, notes | – |
 | `wash-programs` | Washing recipes: cycle, temperature, spin, minutes, products + amount, default for item categories | `products[].productId` (also `productIds`, kept automatically) |
 | `vendors` | Companies we send work to: type, status, NIF, company phone/email/address, usual arrangements, notes | – (their people are contacts with `vendorId`) |

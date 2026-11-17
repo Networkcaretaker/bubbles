@@ -259,6 +259,14 @@ batches.
       order it came from; the expected list can be cleared. A quote will fill it in Phase 8
 - [x] Automated checks with the test accounts: 15/15 pass
 
+**Equipment program settings** (James, 2026-11-17, before Phase 5)
+Decision: washer programs get °C and spin; dryers, irons and other get °C or a heat level (Low, Medium, High), and no
+spin.
+- [x] `EquipmentProgram`: `temperature`, `heatLevel`, `spin` (optional; older programs have none)
+- [x] Programs form shows the fields for the machine's type; lists show "60 °C · 1400 rpm · about 55 min" / "Low heat"
+- [x] Automated checks: 9/9 pass
+- Phase 5: a wash step suggests the machine programs that match the wash program's temperature and spin
+
 ## Phase 5 – Washing, drying and ironing *(outline)*
 - Process steps (`process-steps`, James 2026-11-15): one collection for every step a batch goes through (wash, dry,
   hang dry, iron, treatment): type, equipment (one or more), machine program + wash program, products used (+ amount),

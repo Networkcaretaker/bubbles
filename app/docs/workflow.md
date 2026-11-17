@@ -270,7 +270,10 @@ are added and edited. Each machine has:
 - make and model
 - a capacity in loads and/or kg (not for irons). No separate "recommended load": the operator decides how full to
   load a dryer.
-- its available settings / programs (name + approx minutes)
+- its available settings / programs (name + approx minutes). Washer programs also have a temperature (°C) and spin
+  (rpm); dryer, iron and other programs a temperature in °C **or** a heat level (low, medium, high), and no spin
+  (James, 2026-11-17). A wash step can then suggest the machine programs that match the wash program's temperature
+  and spin.
 - a status: **available · in use · out of service** (*in use* is worked out from process steps that haven't
   finished, not set by hand)
 - notes
