@@ -136,7 +136,7 @@ Each Client Job (villa, yacht, club…) holds what staff currently remember:
 | Usual turnaround | 4 days: fills in the work order's due date |
 | Inspection level | **Basic** (very bad stains only) · **Standard** · **Detailed** (all stains, yacht-style) |
 | Keep bags separate | Yes / No |
-| Wash program overrides | Per item category: Towels → *Towels 40° fragrance-free*; other categories keep their default |
+| Wash recipe overrides | Per item category: Towels → *Towels, fragrance-free*; other categories keep their default |
 | Packing style | "Bed sets, towels by size" (a hint for staff, not enforced) |
 | Instructions | One agreed text: "Fold towels in threes. Gate code 4471." |
 | Delivery zone | Zone 1: fills in collection and delivery charges *(Phase 9)* |
@@ -272,8 +272,7 @@ are added and edited. Each machine has:
   load a dryer.
 - its available settings / programs (name + approx minutes). Washer programs also have a temperature (°C) and spin
   (rpm); dryer, iron and other programs a temperature in °C **or** a heat level (low, medium, high), and no spin
-  (James, 2026-11-17). A wash step can then suggest the machine programs that match the wash program's temperature
-  and spin.
+  (James, 2026-11-17). These are the only place machine settings are kept: wash recipes hold products only.
 - a status: **available · in use · out of service** (*in use* is worked out from process steps that haven't
   finished, not set by hand)
 - notes
@@ -302,13 +301,13 @@ items need the large roller iron).
 - **Products:** detergent, softener, bleach, stain remover, waterproofing… Just a list for now. **Stock and
   reordering come later**, built on the same list.
 - **Products** also record brand, supplier and notes.
-- **Wash programs:** a named recipe of settings (temperature, cycle, spin), products (each with an optional amount,
-  e.g. "50 ml per load") and an approximate duration, e.g. *White linen 60°*, *Towels 40°, no softener*,
-  *Coloureds 30°*.
-  - A wash program is **our recipe, not tied to a machine**. Each machine keeps its own programs (see
-    [Equipment](#6-equipment)); at each wash the operator picks the machine, its program and the recipe.
-  - Each **item category** has at most one default program, set on the program ("Default for: Towels"), e.g.
-    towels → *Towels 40°*.
+- **Wash recipes** (called wash programs until 2026-11-17; stored in `wash-programs`): a named list of **products
+  with amounts**, e.g. *White linen*: bio detergent 50 ml, oxygen bleach 20 ml; *Towels, no softener*.
+  - A recipe is **not tied to a machine** and holds **no machine settings**: temperature, spin and minutes live only
+    on each machine's own programs (see [Equipment](#6-equipment)), so they're kept in one place (James,
+    2026-11-17). At each wash the operator picks the machine, its program and the recipe; the recipe fills in the
+    products, which can be changed.
+  - Each **item category** has at most one default recipe, set on the recipe ("Default for: Towels").
   - A **Client Job** can override it.
 
 ### Process steps
@@ -319,7 +318,7 @@ Every step a batch goes through is a **process step**, stored in one collection 
 |---|---|---|
 | Type | wash · dry · hang dry · iron · treatment | |
 | Equipment (one or more) | Washer 3 | Roller iron (large) + Hand iron |
-| Machine program + wash program | Cotton 60 + *White linen 60°* | – |
+| Machine program + wash recipe | Cotton 60 + *White linen* | – |
 | Products actually used | Bio detergent 50 ml | – |
 | Batches (one or more, with net/tag numbers when shared) | Master Bedroom (net 2), Twin (net 3) | Master Bedroom |
 | Who, start, end | Ana, 09:10 → 10:05 (end worked out from the program's minutes) | Marta, 11:30 → 12:10 |
@@ -328,7 +327,7 @@ Every step a batch goes through is a **process step**, stored in one collection 
 *(Built in Phase 5a.)* A step is **started** when the machine starts (its end is estimated from the program's
 minutes) and **finished** when it's done, or logged afterwards with both times. Starting a step moves its batches on:
 wash → *washing*, dry and hang dry → *drying*, iron → *ironing*, treatment → *treatment*. Who did it defaults to the
-person signed in. Equipment, wash programs, products and batches with steps can't be deleted, as the steps are their
+person signed in. Equipment, wash recipes, products and batches with steps can't be deleted, as the steps are their
 history.
 
 ### A wash step

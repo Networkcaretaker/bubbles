@@ -16,19 +16,14 @@ export const PRODUCT_TYPE_OPTIONS: { value: ProductType; label: string }[] = [
 
 export const productTypeLabel = (value?: ProductType) => labelFrom(PRODUCT_TYPE_OPTIONS, value);
 
-// "60°C · 1000 rpm · about 55 min", or '' when nothing is set
-export function formatWashSettings(program: Pick<WashProgram, 'temperature' | 'spin' | 'minutes'>): string {
-  const parts: string[] = [];
-  if (program.temperature !== null && program.temperature !== undefined) parts.push(`${program.temperature}°C`);
-  if (program.spin) parts.push(`${program.spin} rpm`);
-  if (program.minutes) parts.push(`about ${program.minutes} min`);
-  return parts.join(' · ');
-}
+// A recipe's products in one line: "Bio detergent 50 ml · Softener 30 ml", or '' when it has none
+export const formatRecipeProducts = (program: Pick<WashProgram, 'products'>, productNames: Map<string, string>) =>
+  (program.products ?? []).map((entry) => `${productNames.get(entry.productId) ?? 'Unknown product'}${entry.amount ? ` ${entry.amount}` : ''}`).join(' · ');
 
-// The ids of the products a program uses (Firestore can search a plain list, not a list of objects)
+// The ids of the products a recipe uses (Firestore can search a plain list, not a list of objects)
 export const productIdsOf = (products: WashProgram['products'] = []) => [...new Set(products.map((entry) => entry.productId))];
 
-// Which program each item category is already the default of, leaving out one program (the one being edited)
+// Which recipe each item category is already the default of, leaving out one recipe (the one being edited)
 export function takenDefaults(programs: WashProgram[], exceptId?: string): Map<ItemCategory, WashProgram> {
   const taken = new Map<ItemCategory, WashProgram>();
   for (const program of programs) {
@@ -38,6 +33,6 @@ export function takenDefaults(programs: WashProgram[], exceptId?: string): Map<I
   return taken;
 }
 
-// Wash programs that use this product
+// Wash recipes that use this product
 export const programsUsingProduct = (programs: WashProgram[], productId: string) =>
   programs.filter((program) => program.products?.some((entry) => entry.productId === productId));

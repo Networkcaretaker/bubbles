@@ -52,7 +52,7 @@ export function StandingInstructionsView({ job }: { job: ClientJob }) {
 // Wash program overrides, one line per category
 export function WashOverridesView({ job, programs }: { job: ClientJob; programs: WashProgram[] }) {
   const overrides = job.washProgramOverrides ?? [];
-  if (!overrides.length) return <p className="text-muted-300">None: every category uses its default wash program.</p>;
+  if (!overrides.length) return <p className="text-muted-300">None: every category uses its default wash recipe.</p>;
   const byId = new Map(programs.map((program) => [program.id, program]));
   return (
     <>
@@ -153,7 +153,7 @@ export function WashOverridesForm({ initial, programs, onSubmit, onCancel, submi
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (rows.some((row) => !row.category || !row.washProgramId)) {
-      setError('Choose a category and a program on every row, or remove the row');
+      setError('Choose a category and a recipe on every row, or remove the row');
       return;
     }
     const categories = rows.map((row) => row.category);
@@ -167,14 +167,14 @@ export function WashOverridesForm({ initial, programs, onSubmit, onCancel, submi
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-3">
-      {rows.length === 0 && <p className="text-sm text-muted-300">No overrides: every category uses its default program.</p>}
-      {programOptions.length === 0 && <p className="text-sm text-muted-300">Add wash programs under Setup → Wash Programs first.</p>}
+      {rows.length === 0 && <p className="text-sm text-muted-300">No overrides: every category uses its default recipe.</p>}
+      {programOptions.length === 0 && <p className="text-sm text-muted-300">Add wash recipes under Setup → Wash Recipes first.</p>}
       {rows.map((row, index) => (
         <div key={index} className="flex items-end gap-2">
           <Field label="Category" className="flex-1">
             <Select placeholder="Choose…" options={ITEM_CATEGORY_OPTIONS} value={row.category} onChange={(e) => update(index, { category: e.target.value as ItemCategory })} />
           </Field>
-          <Field label="Wash program" className="flex-1">
+          <Field label="Wash recipe" className="flex-1">
             <Select placeholder="Choose…" options={programOptions} value={row.washProgramId} onChange={(e) => update(index, { washProgramId: e.target.value })} />
           </Field>
           <IconButton icon={Trash2} label="Remove override" onClick={() => setRows((current) => current.filter((_, i) => i !== index))} />

@@ -89,8 +89,8 @@ export function StepForm({ type, initial, batch, onSubmit, onCancel, submitting 
     if (finished && !endedAt) return setError('Enter when it finished.');
     if (endedAt && endedAt < startedAt) return setError('It can’t finish before it started.');
     const products = stepProducts.filter((p) => p.productId).map((p) => ({ productId: p.productId, amount: p.amount.trim() }));
-    // The end is estimated from the machine program's minutes, else the wash program's
-    const minutes = machinePrograms.find((program) => program.name === machineProgram)?.minutes ?? washProgram?.minutes ?? null;
+    // The end is estimated from the machine program's minutes
+    const minutes = machinePrograms.find((program) => program.name === machineProgram)?.minutes ?? null;
     setError(undefined);
     await onSubmit({
       type,
@@ -154,9 +154,9 @@ export function StepForm({ type, initial, batch, onSubmit, onCancel, submitting 
           </FieldRow>
         ))}
 
-      {/* Our recipe */}
+      {/* Our recipe: fills in the products */}
       {type === 'wash' && (
-        <Field label="Wash program" hint={washProgram?.cycle || undefined}>
+        <Field label="Wash recipe" hint={washProgram ? 'Its products are filled in below; change them if different' : undefined}>
           <Select
             placeholder="Not set"
             options={washPrograms.filter((p) => p.status !== 'inactive' || p.id === washProgramId).map((p) => ({ value: p.id, label: p.name }))}

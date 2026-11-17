@@ -40,7 +40,7 @@ export default function Main() {
     setShowFilter(!showFilter);
   };
 
-  // New programs start with their settings; products and defaults are added on their page
+  // New recipes start with a name; products and defaults are added on their page
   const handleAdd = async (details: WashProgramDetailsValues) => {
     let created;
     try {
@@ -54,11 +54,11 @@ export default function Main() {
 
   return (
     <Page
-      title="Wash Programs"
+      title="Wash Recipes"
       icon={Droplets}
       actions={
         <>
-          <IconButton icon={Plus} label="Add wash program" active={adding} onClick={() => setAdding(!adding)} />
+          <IconButton icon={Plus} label="Add wash recipe" active={adding} onClick={() => setAdding(!adding)} />
           {!adding && <IconButton icon={Search} label="Search and filter" active={showFilter} onClick={toggleFilter} />}
         </>
       }
@@ -66,12 +66,12 @@ export default function Main() {
       {adding && (
         <Panel>
           <div className="space-y-3">
-            <p className="text-lg font-bold text-white">New wash program</p>
+            <p className="text-lg font-bold text-white">New wash recipe</p>
             <WashProgramDetailsForm
-              initial={{ name: '', status: 'active', cycle: '', temperature: null, spin: null, minutes: null }}
+              initial={{ name: '', status: 'active' }}
               onSubmit={handleAdd}
               onCancel={() => setAdding(false)}
-              submitLabel="Add wash program"
+              submitLabel="Add wash recipe"
               submitting={createProgram.isPending}
             />
           </div>
@@ -85,7 +85,7 @@ export default function Main() {
             <Field label="Search">
               <Input
                 type="search"
-                placeholder="Name, cycle or product…"
+                placeholder="Name or product…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 autoFocus
@@ -108,12 +108,12 @@ export default function Main() {
           query={programs}
           getKey={(program) => program.id}
           filter={(program) =>
-            matchesSearch(search, program.name, program.cycle, ...program.products.map((entry) => productNames.get(entry.productId))) &&
+            matchesSearch(search, program.name, ...program.products.map((entry) => productNames.get(entry.productId))) &&
             (!category || program.defaultFor?.some((value) => value === category)) &&
             (!status || program.status === status)
           }
-          empty={<EmptyState icon={Droplets} title="No wash programs yet" message="Add a wash program with the + button at the top." />}
-          noMatchMessage="No wash programs match your search or filters."
+          empty={<EmptyState icon={Droplets} title="No wash recipes yet" message="Add a wash recipe with the + button at the top." />}
+          noMatchMessage="No wash recipes match your search or filters."
           renderItem={(program) => (
             <Card
               program={program}

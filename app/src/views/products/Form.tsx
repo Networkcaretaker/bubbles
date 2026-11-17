@@ -45,7 +45,7 @@ export function ProductDetailsForm({ initial, onSubmit, onCancel, submitLabel = 
         <Field label="Type">
           <Select options={PRODUCT_TYPE_OPTIONS} value={values.type} onChange={(e) => setValues({ ...values, type: e.target.value as ProductType })} />
         </Field>
-        <Field label="Status" hint="Inactive products are kept but can't be added to wash programs">
+        <Field label="Status" hint="Inactive products are kept but can't be added to wash recipes">
           <Select options={STATUS_OPTIONS} value={values.status} onChange={(e) => setValues({ ...values, status: e.target.value as ProductStatus })} />
         </Field>
       </FieldRow>

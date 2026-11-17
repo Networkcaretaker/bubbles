@@ -8,66 +8,37 @@ import { Field, FieldRow, FormActions, Input, Select } from '../../components/ui
 import { Button } from '../../components/ui/Button';
 import { IconButton } from '../../components/ui/IconButton';
 import { ITEM_CATEGORY_OPTIONS, STATUS_OPTIONS } from '../../functions/catalog_functions';
-import { numberToText, toPositiveWholeNumber, toWholeNumber } from '../../functions/shared_functions';
 import type { SectionFormProps } from '../../components/ui/Form';
 
-// ---------- Details: name, status, temperature, cycle, spin, minutes (also used to add and copy) ----------
+// ---------- Details: name and status (also used to add and copy) ----------
+// The machine settings (°C, spin, minutes) belong to each machine's own programs, not the recipe.
 
-export type WashProgramDetailsValues = Pick<WashProgram, 'name' | 'status' | 'temperature' | 'cycle' | 'spin' | 'minutes'>;
+export type WashProgramDetailsValues = Pick<WashProgram, 'name' | 'status'>;
 
 export function WashProgramDetailsForm({ initial, onSubmit, onCancel, submitLabel = 'Save', submitting }: SectionFormProps<WashProgramDetailsValues>) {
   const [name, setName] = useState(initial.name);
   const [status, setStatus] = useState<WashProgramStatus>(initial.status);
-  const [cycle, setCycle] = useState(initial.cycle);
-  const [temperature, setTemperature] = useState(numberToText(initial.temperature));
-  const [spin, setSpin] = useState(numberToText(initial.spin));
-  const [minutes, setMinutes] = useState(numberToText(initial.minutes));
-  const [errors, setErrors] = useState<{ name?: string; temperature?: string; spin?: string; minutes?: string }>({});
+  const [nameError, setNameError] = useState<string>();
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    const values: WashProgramDetailsValues = {
-      name: name.trim(),
-      status,
-      cycle: cycle.trim(),
-      temperature: toWholeNumber(temperature), // 0 °C is unusual but allowed
-      spin: toPositiveWholeNumber(spin),
-      minutes: toPositiveWholeNumber(minutes),
-    };
-    const next: typeof errors = {};
-    if (!values.name) next.name = 'Enter a name, e.g. White linen 60°';
-    if (temperature.trim() && (values.temperature === null || values.temperature > 95)) next.temperature = 'Enter °C from 0 to 95, or leave it empty';
-    if (spin.trim() && values.spin === null) next.spin = 'Enter rpm above 0, or leave it empty';
-    if (minutes.trim() && values.minutes === null) next.minutes = 'Enter minutes above 0, or leave it empty';
-    setErrors(next);
-    if (Object.keys(next).length) return;
-    await onSubmit(values);
+    if (!name.trim()) {
+      setNameError('Enter a name, e.g. White linen');
+      return;
+    }
+    await onSubmit({ name: name.trim(), status });
   };
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-3">
       <FieldRow>
-        <Field label="Name" required error={errors.name}>
-          <Input value={name} onChange={(e) => setName(e.target.value)} aria-invalid={Boolean(errors.name)} />
+        <Field label="Name" required error={nameError}>
+          <Input value={name} onChange={(e) => setName(e.target.value)} aria-invalid={Boolean(nameError)} />
         </Field>
-        <Field label="Status" hint="Inactive programs are kept but not suggested">
+        <Field label="Status" hint="Inactive recipes are kept but not suggested">
           <Select options={STATUS_OPTIONS} value={status} onChange={(e) => setStatus(e.target.value as WashProgramStatus)} />
         </Field>
       </FieldRow>
-      <Field label="Cycle" hint="What to set on the machine, in words">
-        <Input placeholder="e.g. Cotton, heavy soil" value={cycle} onChange={(e) => setCycle(e.target.value)} />
-      </Field>
-      <div className="grid grid-cols-3 gap-3">
-        <Field label="Temp (°C)" error={errors.temperature}>
-          <Input inputMode="numeric" value={temperature} onChange={(e) => setTemperature(e.target.value)} aria-invalid={Boolean(errors.temperature)} />
-        </Field>
-        <Field label="Spin (rpm)" error={errors.spin}>
-          <Input inputMode="numeric" value={spin} onChange={(e) => setSpin(e.target.value)} aria-invalid={Boolean(errors.spin)} />
-        </Field>
-        <Field label="Minutes" error={errors.minutes}>
-          <Input inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} aria-invalid={Boolean(errors.minutes)} />
-        </Field>
-      </div>
       <FormActions onCancel={onCancel} submitting={submitting} submitLabel={submitLabel} />
     </form>
   );
@@ -83,7 +54,7 @@ export function WashProgramProductsForm({ initial, products, onSubmit, onCancel,
   const [rows, setRows] = useState<WashProgramProduct[]>(initial);
   const [error, setError] = useState<string>();
 
-  // Active products, plus any inactive one already in this program so it still shows
+  // Active products, plus any inactive one already in this recipe so it still shows
   const options = products
     .filter((product) => product.status === 'active' || initial.some((row) => row.productId === product.id))
     .map((product) => ({ value: product.id, label: product.status === 'active' ? product.name : `${product.name} (inactive)` }));
@@ -133,7 +104,7 @@ export function WashProgramProductsForm({ initial, products, onSubmit, onCancel,
 // ---------- Default for: item categories ----------
 
 interface DefaultsFormProps extends SectionFormProps<ItemCategory[]> {
-  taken: Map<ItemCategory, WashProgram>; // Categories that already have another default program
+  taken: Map<ItemCategory, WashProgram>; // Categories that already have another default recipe
 }
 
 export function WashProgramDefaultsForm({ initial, taken, onSubmit, onCancel, submitting }: DefaultsFormProps) {

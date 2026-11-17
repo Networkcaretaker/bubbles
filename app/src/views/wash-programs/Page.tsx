@@ -6,11 +6,12 @@ import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { Panel, Section } from '../../components/ui/Card';
 import { Avatar, Badge } from '../../components/ui/Badge';
-import { ErrorState, LoadingState, NotSet } from '../../components/ui/States';
+import { ErrorState, LoadingState } from '../../components/ui/States';
 import { RecordSection } from '../../components/ui/RecordSection';
 import { NotesSection } from '../../components/notes/NotesSection';
 import type { WashProgram } from '../../types/wash_program_interface';
-import { formatWashSettings, takenDefaults } from '../../functions/washing_functions';
+import { takenDefaults } from '../../functions/washing_functions';
+import { plural } from '../../functions/shared_functions';
 import { itemCategoryLabel } from '../../functions/catalog_functions';
 import { productHooks, washProgramHooks } from '../../hooks/washingHooks';
 import { toast } from '../../stores/toastStore';
@@ -35,19 +36,19 @@ export default function Page() {
   const { editing, setEditing, editButton } = useSectionEditing<EditingSection>();
   const [copying, setCopying] = useState(false);
 
-  const backButton = <IconButton icon={ArrowLeft} label="Back to wash programs" onClick={() => navigate('/wash-programs')} />;
+  const backButton = <IconButton icon={ArrowLeft} label="Back to wash recipes" onClick={() => navigate('/wash-programs')} />;
 
   if (programQuery.isLoading) {
     return (
-      <BasePage title="Wash Program" icon={Droplets} actions={backButton}>
+      <BasePage title="Wash Recipe" icon={Droplets} actions={backButton}>
         <LoadingState />
       </BasePage>
     );
   }
   if (programQuery.error || !program) {
     return (
-      <BasePage title="Wash Program" icon={Droplets} actions={backButton}>
-        <ErrorState message={programQuery.error?.message ?? 'Wash program not found.'} onRetry={() => programQuery.refetch()} />
+      <BasePage title="Wash Recipe" icon={Droplets} actions={backButton}>
+        <ErrorState message={programQuery.error?.message ?? 'Wash recipe not found.'} onRetry={() => programQuery.refetch()} />
       </BasePage>
     );
   }
@@ -89,17 +90,10 @@ export default function Page() {
     navigate('/wash-programs');
   };
 
-  const detailsInitial: WashProgramDetailsValues = {
-    name: program.name,
-    status: program.status,
-    cycle: program.cycle ?? '',
-    temperature: program.temperature ?? null,
-    spin: program.spin ?? null,
-    minutes: program.minutes ?? null,
-  };
+  const detailsInitial: WashProgramDetailsValues = { name: program.name, status: program.status };
 
-  // Copy: a new program with these settings (editable) plus the same products (notes stay with the original).
-  // Defaults aren't copied, as each category can only have one default program.
+  // Copy: a new recipe with the same products (notes stay with the original).
+  // Defaults aren't copied, as each category can only have one default recipe.
   const handleCopy = async (details: WashProgramDetailsValues) => {
     let created;
     try {
@@ -122,10 +116,10 @@ export default function Page() {
       >
         <Panel>
           <div className="space-y-3">
-            <p className="text-lg font-bold text-white">New wash program</p>
+            <p className="text-lg font-bold text-white">New wash recipe</p>
             <p className="text-xs text-accent-200">
-              Copies the settings below, plus the products from {program.name}. Notes and "Default for" aren't copied, as each
-              category can only have one default program.
+              Copies the products from {program.name}. Notes and "Default for" aren't copied, as each category can only have
+              one default recipe.
             </p>
             <WashProgramDetailsForm
               initial={{ ...detailsInitial, name: `${program.name} (copy)` }}
@@ -149,8 +143,8 @@ export default function Page() {
       icon={Droplets}
       actions={
         <>
-          <IconButton icon={Copy} label="Copy wash program" onClick={() => setCopying(true)} />
-          <IconButton icon={Trash2} label="Delete wash program" onClick={handleDelete} disabled={removeProgram.isPending} />
+          <IconButton icon={Copy} label="Copy wash recipe" onClick={() => setCopying(true)} />
+          <IconButton icon={Trash2} label="Delete wash recipe" onClick={handleDelete} disabled={removeProgram.isPending} />
           {backButton}
         </>
       }
@@ -161,7 +155,7 @@ export default function Page() {
           <Avatar name={program.name} />
           <div className="min-w-0 flex-1">
             <p className="truncate text-lg font-bold text-white">{program.name}</p>
-            <p className="truncate text-xs font-medium text-accent-300">{formatWashSettings(program) || program.cycle}</p>
+            <p className="truncate text-xs font-medium text-accent-300">Wash recipe · {plural(program.products?.length ?? 0, 'product')}</p>
           </div>
           <Badge tone={active ? 'success' : 'muted'}>{active ? 'Active' : 'Inactive'}</Badge>
         </div>
@@ -181,18 +175,7 @@ export default function Page() {
             <p>
               <span className="text-muted-300">Status:</span> {active ? 'Active' : 'Inactive'}
             </p>
-            <p>
-              <span className="text-muted-300">Cycle:</span> {program.cycle || <NotSet />}
-            </p>
-            <p>
-              <span className="text-muted-300">Temperature:</span> {program.temperature !== null && program.temperature !== undefined ? `${program.temperature}°C` : <NotSet />}
-            </p>
-            <p>
-              <span className="text-muted-300">Spin:</span> {program.spin ? `${program.spin} rpm` : <NotSet />}
-            </p>
-            <p>
-              <span className="text-muted-300">Duration:</span> {program.minutes ? `about ${program.minutes} min` : <NotSet />}
-            </p>
+            <p className="text-muted-300">The machine settings (°C, spin, minutes) are on each machine's programs, under Equipment.</p>
           </>
         )}
       </Section>
@@ -248,14 +231,13 @@ export default function Page() {
             ))}
           </div>
         )}
-        <p className="pt-1 text-muted-300">Batches of these items will suggest this program. A Client Job can override it.</p>
+        <p className="pt-1 text-muted-300">Batches of these items will suggest this recipe. A Client Job can override it.</p>
       </Section>
 
-      {/* Notes */}
-      {/* Client Jobs that use this program instead of a category's default */}
+      {/* Client Jobs that use this recipe instead of a category's default */}
       <Section title={`Client Job overrides${overriddenBy.length ? ` (${overriddenBy.length})` : ''}`}>
         {overriddenBy.length === 0 ? (
-          <p className="text-muted-300">No Client Job uses this program as an override.</p>
+          <p className="text-muted-300">No Client Job uses this recipe as an override.</p>
         ) : (
           overriddenBy.map(({ job, categories }) => (
             <Link key={job.id} to={`/client-jobs/${job.id}`} className="flex items-center gap-2 hover:text-accent-300">

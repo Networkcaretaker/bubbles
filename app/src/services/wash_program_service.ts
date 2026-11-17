@@ -8,9 +8,9 @@ import type { ItemCategory } from '../types/item_interface';
 import { productIdsOf, takenDefaults } from '../functions/washing_functions';
 import { itemCategoryLabel } from '../functions/catalog_functions';
 
-const base = createCrudService<WashProgram>('wash-programs', { label: 'wash program', sort: [orderBy('name')] });
+const base = createCrudService<WashProgram>('wash-programs', { label: 'wash recipe', sort: [orderBy('name')] });
 
-// Each item category can only be the default of one program. The form already stops this; this is the safety net.
+// Each item category can only be the default of one recipe. The form already stops this; this is the safety net.
 async function assertDefaultsFree(defaultFor: ItemCategory[] | undefined, exceptId?: string) {
   if (!defaultFor?.length) return;
   const taken = takenDefaults(await base.getAll(), exceptId);
@@ -23,11 +23,11 @@ async function assertDefaultsFree(defaultFor: ItemCategory[] | undefined, except
   }
 }
 
-// Client Jobs (overrides) and process steps point at wash programs.
+// Client Jobs (overrides) and process steps point at wash recipes.
 export const washProgramService = {
   ...base,
 
-  // Refused while a Client Job uses the program as an override
+  // Refused while a Client Job uses the recipe as an override, or process steps used it
   async remove(id: string): Promise<void> {
     const program = await base.getOne(id);
     await assertNotInUse(program.name, USED_BY['wash-programs'], id, 'Set it to Inactive instead.');

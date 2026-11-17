@@ -265,7 +265,8 @@ spin.
 - [x] `EquipmentProgram`: `temperature`, `heatLevel`, `spin` (optional; older programs have none)
 - [x] Programs form shows the fields for the machine's type; lists show "60 °C · 1400 rpm · about 55 min" / "Low heat"
 - [x] Automated checks: 9/9 pass
-- Phase 5: a wash step suggests the machine programs that match the wash program's temperature and spin
+- Phase 5b: a wash step suggests the machine program used last time with the recipe (wash recipes no longer hold °C
+  and spin, James 2026-11-17)
 
 ## Phase 5 – Washing, drying and ironing
 Decisions (James, 2026-11-17):
@@ -293,10 +294,20 @@ Decisions (James, 2026-11-17):
 - [x] Data export includes process steps
 - [x] Automated checks with the test accounts: 25/25 pass; Phase 4 and equipment / washing checks still pass
 
+**Wash programs become wash recipes** (James, 2026-11-17)
+Decision: machine settings are kept in one place, the machine's own programs. A wash recipe is just products and
+amounts (plus defaults, overrides and notes). Shown as "Wash Recipes"; stored in `wash-programs` as before.
+- [x] `WashProgram`: cycle, temperature, spin and minutes removed; forms, pages, lists, the menu and messages say
+      "wash recipe"
+- [x] The existing record (Rapid 01) had cycle Rapid, 40 °C, 1000 rpm, 23 min removed; backup in the scratchpad
+      (`recipes-cleanup/backup-before-cleanup.json`)
+- [x] Wash step: "Wash recipe" fills in its products; the expected end comes from the machine program only
+- [x] Washing, process step and standing instruction checks updated and passing (24/24, 25/25, 11/11)
+
 **5b – Machines at a glance and suggestions** *(next)*
 - Machine status at a glance (in use from running steps, "finishes in 10 min")
-- Suggestions: a free machine of a suitable size; the default wash program (or the Client Job's override); machine
-  programs matching the wash program's °C and spin
+- Suggestions: a free machine of a suitable size; the default wash recipe (or the Client Job's override); the machine
+  program used last time with that recipe on that machine (replaces matching °C and spin)
 
 **5c – Drying and hang drying**
 - Dry steps in smaller loads (several per batch); hang-dry sub-batches as hang dry steps; timing warning at intake

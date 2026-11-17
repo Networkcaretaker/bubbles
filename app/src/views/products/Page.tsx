@@ -69,7 +69,7 @@ export default function Page() {
     try {
       await removeProduct.mutateAsync(product.id);
     } catch {
-      return; // e.g. still used by a wash program; the message is shown automatically
+      return; // e.g. still used by a wash recipe; the message is shown automatically
     }
     toast.success(`${product.name} deleted`);
     navigate('/products');
@@ -132,10 +132,10 @@ export default function Page() {
       {/* Notes */}
       <NotesSection collection="products" record={product} placeholder="e.g. Not for wool" />
 
-      {/* Wash programs that use it */}
-      <Section title={`Wash programs${usedBy.length ? ` (${usedBy.length})` : ''}`}>
+      {/* Wash recipes that use it */}
+      <Section title={`Wash recipes${usedBy.length ? ` (${usedBy.length})` : ''}`}>
         {usedBy.length === 0 ? (
-          <p className="text-muted-300">Not used in any wash program yet.</p>
+          <p className="text-muted-300">Not used in any wash recipe yet.</p>
         ) : (
           usedBy.map((program) => (
             <Link key={program.id} to={`/wash-programs/${program.id}`} className="flex items-center gap-2 font-bold hover:text-accent-300">

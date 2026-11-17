@@ -19,7 +19,7 @@ const LABELS: Record<string, string> = {
   templates: 'Templates',
   equipment: 'Equipment',
   products: 'Products',
-  'wash-programs': 'Wash Programs',
+  'wash-programs': 'Wash Recipes',
   vendors: 'Vendors',
   'process-steps': 'Process Steps',
 };

@@ -9,7 +9,7 @@ const base = createCrudService<Product>('products', { label: 'product', sort: [o
 export const productService = {
   ...base,
 
-  // Refused while wash programs use the product
+  // Refused while wash recipes or process steps use the product
   async remove(id: string): Promise<void> {
     const product = await base.getOne(id);
     await assertNotInUse(product.name, USED_BY.products, id, 'Remove it from those first, or set it to Inactive.');

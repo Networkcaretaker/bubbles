@@ -160,13 +160,13 @@ export default function Page() {
         )}
       </Section>
 
-      {/* This job's own wash programs for some item categories */}
-      <Section title="Wash program overrides" actions={editButton('overrides', 'Edit wash program overrides')}>
+      {/* This job's own wash recipes for some item categories */}
+      <Section title="Wash recipe overrides" actions={editButton('overrides', 'Edit wash recipe overrides')}>
         {editing === 'overrides' ? (
           <WashOverridesForm
             initial={job.washProgramOverrides ?? []}
             programs={programs}
-            onSubmit={(washProgramOverrides) => save({ washProgramOverrides }, 'Wash program overrides saved')}
+            onSubmit={(washProgramOverrides) => save({ washProgramOverrides }, 'Wash recipe overrides saved')}
             onCancel={() => setEditing(null)}
             submitting={updateJob.isPending}
           />

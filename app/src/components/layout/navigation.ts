@@ -67,7 +67,7 @@ export const navigation: NavGroup[] = [
       { name: 'Items', href: '/items', icon: Shirt },
       { name: 'Equipment', href: '/equipment', icon: Wrench },
       { name: 'Products', href: '/products', icon: FlaskConical },
-      { name: 'Wash Programs', href: '/wash-programs', icon: Droplets },
+      { name: 'Wash Recipes', href: '/wash-programs', icon: Droplets },
       { name: 'Vendors', href: '/vendors', icon: Handshake },
       { name: 'Templates', href: '/templates', icon: FileStack },
       { name: 'Users', href: '/users', icon: UserCog },

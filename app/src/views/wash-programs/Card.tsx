@@ -2,7 +2,7 @@ import { FlaskConical, Info } from 'lucide-react';
 import type { WashProgram } from '../../types/wash_program_interface';
 import { Card as BaseCard, CardAction, CardActions, CardSection, DetailRow } from '../../components/ui/Card';
 import { Avatar, Badge } from '../../components/ui/Badge';
-import { formatWashSettings } from '../../functions/washing_functions';
+import { formatRecipeProducts } from '../../functions/washing_functions';
 import { itemCategoryLabel } from '../../functions/catalog_functions';
 
 interface CardProps {
@@ -16,13 +16,12 @@ export default function Card({ program, productNames, expanded, onToggle }: Card
   return (
     <BaseCard
       title={program.name}
-      subtitle={formatWashSettings(program) || program.cycle}
+      subtitle={formatRecipeProducts(program, productNames) || 'No products yet'}
       avatar={<Avatar name={program.name} />}
       badge={program.status === 'inactive' ? <Badge tone="muted">Inactive</Badge> : undefined}
       expanded={expanded}
       onToggle={onToggle}
     >
-      {program.cycle && <CardSection title="Cycle">{program.cycle}</CardSection>}
       <CardSection title="Products">
         {program.products.length === 0 && <p className="text-muted-300">No products yet.</p>}
         {program.products.map((entry) => (

@@ -36,7 +36,7 @@ export const USED_BY: Record<string, UsageCheck[]> = {
     { collection: 'services', field: 'defaultVendorId', label: 'service' },
   ],
   products: [
-    { collection: 'wash-programs', field: 'productIds', contains: true, label: 'wash program' },
+    { collection: 'wash-programs', field: 'productIds', contains: true, label: 'wash recipe' },
     { collection: 'process-steps', field: 'productIds', contains: true, label: 'process step' },
   ],
 };

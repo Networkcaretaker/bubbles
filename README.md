@@ -147,16 +147,16 @@ Dashboard charts use `accent-600` on a `brand-950` surface (checked for contrast
 | `users` | Staff: name, email, phone, role, permissions | Document id = login uid. Changed only by Cloud Functions |
 | `clients` | Name, type, status, phone, email, address, payment terms (+ day), invoice email, notes | – |
 | `contacts` | People at clients or vendors: name, email, phone, address, role, notes | `clientId` or `vendorId` (one or the other, optional) |
-| `client-jobs` | A client's yacht, property, club…: name, type, status, location, standing instructions (turnaround, inspection, bags, packing, instructions), wash program overrides, notes | `clientId` (required, can't change), `washProgramOverrides[].washProgramId` (also `washProgramIds`) |
+| `client-jobs` | A client's yacht, property, club…: name, type, status, location, standing instructions (turnaround, inspection, bags, packing, instructions), wash recipe overrides, notes | `clientId` (required, can't change), `washProgramOverrides[].washProgramId` (also `washProgramIds`) |
 | `services` | What the laundry offers: name, category, status, default prices per unit, in-house / outsourced | `defaultVendorId` (outsourced only) |
 | `items` | Things that get laundered: name, category, status, sizes, prices, default process, drying | `prices[].serviceId` (also `serviceIds`, kept automatically), `defaultServiceIds` (ordered) |
 | `equipment` | Machines: name, type, status, make, model, capacity (loads, kg), programs (name, minutes, °C or heat level, spin for washers), notes | – |
 | `products` | Detergents etc.: name, type, status, brand, supplier, notes | – |
-| `wash-programs` | Washing recipes: cycle, temperature, spin, minutes, products + amount, default for item categories | `products[].productId` (also `productIds`, kept automatically) |
+| `wash-programs` | Wash recipes (shown as "Wash Recipes"): products + amount, default for item categories, notes. No machine settings; those are on the equipment's programs | `products[].productId` (also `productIds`, kept automatically) |
 | `vendors` | Companies we send work to: type, status, NIF, company phone/email/address, usual arrangements, notes | – (their people are contacts with `vendorId`) |
 | `work-orders` | Laundry booked in: number (WO-0001), reference, status, logistics (none / collection / delivery / both), due day, received / ready / handed-back dates, bags, items, expected items (item, size, quantity) | `clientId`, `clientJobId`, `serviceIds`, `copiedFromId` |
 | `batches` | How a work order's laundry is processed: number (B1), name, status, colour, bags, loads, kg, net/tag, item lines (item, size, quantity, group, per-item services), batch services (service + unit), notes. Sub-batches (B1.1) are batches too, with a reason | `workOrderId` (+ `clientId`, `clientJobId` copied), `itemIds` and `serviceIds` (kept automatically), `parentBatchId` and `splitFromId` (sub-batches) |
-| `process-steps` | Each wash, dry, hang dry, iron or treatment: equipment, machine program, wash program, products + amount, batches + net/tag, who, started, expected end, finished, note | `equipmentIds`, `washProgramId`, `batchIds` and `productIds` (kept automatically) |
+| `process-steps` | Each wash, dry, hang dry, iron or treatment: equipment, machine program, wash recipe, products + amount, batches + net/tag, who, started, expected end, finished, note | `equipmentIds`, `washProgramId`, `batchIds` and `productIds` (kept automatically) |
 | `counters` | Last number used, e.g. `counters/work-orders → { last: 42 }` | – |
 | `quotes`, `invoices`, `templates` | Name only, for now | – |
 
@@ -167,7 +167,7 @@ deleted while anything listed there points at it (the message says what, e.g. "3
 and client jobs are protected by work orders; work orders by their batches; batches by their sub-batches (and a sub-batch while it holds items) and process steps;
 equipment by process steps; items by batches; services by item
 prices, item default processes, work orders and batches;
-products by wash programs and process steps; wash programs by Client Job overrides and process steps; vendors by services. Each item category can be the default of only one wash program. Deleting a client also deletes
+products by wash recipes and process steps; wash recipes by Client Job overrides and process steps; vendors by services. Each item category can be the default of only one wash recipe. Deleting a client also deletes
 its client jobs and unlinks its contacts; deleting a vendor unlinks its contacts. Usually the answer is to set the record to Inactive instead.
 
 **Work order numbers** come from `counters/work-orders`, increased in the same transaction that creates the order,
