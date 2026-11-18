@@ -91,7 +91,7 @@ function App() {
               <Route path="work-orders/:id" element={<WorkOrderPage />} />
               <Route path="machines" element={<Machines />} />
               <Route path="labels" element={<Labels />} />
-              <Route path="labels/:kind" element={<LabelPage />} />
+              <Route path="labels/:id" element={<LabelPage />} />
               <Route path="batches" element={<Batches />} />
               <Route path="batches/:id" element={<BatchPage />} />
               <Route path="jobs/*" element={<Navigate to="/work-orders" replace />} />

@@ -1,30 +1,50 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import { labelService } from '../services/label_service';
 import type { LabelDesignChanges } from '../services/label_service';
-import type { LabelKind } from '../types/label_interface';
+import type { LabelDesign, LabelKind } from '../types/label_interface';
 
 const KEY = ['label-designs'] as const;
+const refresh = (queryClient: QueryClient) => queryClient.invalidateQueries({ queryKey: KEY });
 
 export const labelHooks = {
-  // All three kinds of label (saved, or their defaults)
+  // Every design: built-ins (saved, or their defaults) and your own
   useList() {
     return useQuery({ queryKey: KEY, queryFn: labelService.getAll });
   },
 
-  useOne(kind: LabelKind | undefined) {
-    return useQuery({ queryKey: [...KEY, kind ?? ''], queryFn: () => labelService.getOne(kind as LabelKind), enabled: Boolean(kind) });
+  useOne(id: string | undefined) {
+    return useQuery({ queryKey: [...KEY, id ?? ''], queryFn: () => labelService.getOne(id as string), enabled: Boolean(id) });
+  },
+
+  useCreate() {
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationFn: (data: { name: string; kind: LabelKind } & Partial<Pick<LabelDesign, 'widthMm' | 'heightMm' | 'lines'>>) => labelService.create(data),
+      onSuccess: () => refresh(queryClient),
+    });
   },
 
   useSave() {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationFn: ({ kind, changes }: { kind: LabelKind; changes: LabelDesignChanges }) => labelService.save(kind, changes),
-      onSuccess: () => queryClient.invalidateQueries({ queryKey: KEY }),
+      mutationFn: ({ id, changes }: { id: string; changes: LabelDesignChanges }) => labelService.save(id, changes),
+      onSuccess: () => refresh(queryClient),
     });
   },
 
   useReset() {
     const queryClient = useQueryClient();
-    return useMutation({ mutationFn: (kind: LabelKind) => labelService.reset(kind), onSuccess: () => queryClient.invalidateQueries({ queryKey: KEY }) });
+    return useMutation({ mutationFn: (id: string) => labelService.reset(id), onSuccess: () => refresh(queryClient) });
+  },
+
+  useRemove() {
+    const queryClient = useQueryClient();
+    return useMutation({ mutationFn: (id: string) => labelService.remove(id), onSuccess: () => refresh(queryClient) });
+  },
+
+  useSetDefault() {
+    const queryClient = useQueryClient();
+    return useMutation({ mutationFn: (id: string) => labelService.setDefault(id), onSuccess: () => refresh(queryClient) });
   },
 };

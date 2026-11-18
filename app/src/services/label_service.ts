@@ -1,69 +1,164 @@
-import { collection, deleteDoc, doc, getDoc, getDocs, setDoc } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, writeBatch } from 'firebase/firestore';
 import { db } from './firebase/config';
 import { AppError, currentUserStamp, friendlyError } from './firebase/crud';
-import type { LabelDesign, LabelKind } from '../types/label_interface';
-import { DEFAULT_LABEL_DESIGNS, isValidLabelSize, withDefaults } from '../functions/label_functions';
+import type { LabelDesign, LabelKind, LabelLine } from '../types/label_interface';
+import { DEFAULT_LABEL_DESIGNS, STARTER_LINE, allDesigns, isBuiltInId, isValidLabelSize, labelKindLabel, lineColour, lineWeight } from '../functions/label_functions';
 
-// One design per kind of label, stored in 'label-designs' with the kind as the id. A kind with no saved design
-// uses its default, so nothing needs setting up before labels can be made.
-const ref = (kind: LabelKind) => doc(db, 'label-designs', kind);
+// Label designs in 'label-designs'. Built-ins have the kind as their id (a built-in not saved yet = its default);
+// your own designs have their own ids. See LabelDesign.
+const ref = (id: string) => doc(db, 'label-designs', id);
 
-export type LabelDesignChanges = Pick<LabelDesign, 'widthMm' | 'heightMm' | 'lines'>;
+export type LabelDesignChanges = Pick<LabelDesign, 'widthMm' | 'heightMm' | 'lines'> & { name?: string };
+
+const notFound = () => new AppError('This label design doesn’t exist. It may have been deleted.', 'not-found');
+
+// Lines in the current shape: weight, colour and italic (an older bold true/false becomes a weight); spaces keep
+// only their size
+function cleanLines(lines: LabelLine[]): LabelLine[] {
+  return lines.map((line) =>
+    line.field === 'space'
+      ? { field: 'space', size: line.size }
+      : {
+          field: line.field,
+          size: line.size,
+          weight: lineWeight(line),
+          colour: lineColour(line),
+          italic: Boolean(line.italic),
+          ...(line.field === 'text' ? { text: line.text?.trim() ?? '' } : {}),
+        },
+  );
+}
+
+function validate(changes: LabelDesignChanges, builtIn: boolean) {
+  if (!isValidLabelSize(changes.widthMm) || !isValidLabelSize(changes.heightMm)) {
+    throw new AppError('The label size must be between 20 and 200 mm each way.', 'invalid');
+  }
+  if (changes.lines.length === 0 || changes.lines.every((line) => line.field === 'space')) throw new AppError('A label needs at least one line of text.', 'invalid');
+  if (changes.lines.some((line) => line.field === 'text' && !line.text?.trim())) throw new AppError('Type the wording for each fixed text line.', 'invalid');
+  if (!builtIn && changes.name !== undefined && !changes.name.trim()) throw new AppError('Give the label a name.', 'invalid');
+}
 
 export const labelService = {
-  // All three kinds, saved or default
+  // Every design: built-ins first in kind order, each followed by your own of that kind
   async getAll(): Promise<LabelDesign[]> {
     try {
       const snapshot = await getDocs(collection(db, 'label-designs'));
-      return withDefaults(snapshot.docs.map((snap) => ({ ...snap.data(), id: snap.id }) as LabelDesign));
+      return allDesigns(snapshot.docs.map((snap) => ({ ...snap.data(), id: snap.id }) as LabelDesign));
     } catch (error) {
       throw friendlyError('load the label designs', error);
     }
   },
 
-  async getOne(kind: LabelKind): Promise<LabelDesign> {
-    if (!DEFAULT_LABEL_DESIGNS[kind]) throw new AppError('There’s no such kind of label.', 'not-found');
+  async getOne(id: string): Promise<LabelDesign> {
+    let snap;
     try {
-      const snap = await getDoc(ref(kind));
-      return snap.exists() ? ({ ...snap.data(), id: snap.id } as LabelDesign) : { ...DEFAULT_LABEL_DESIGNS[kind] };
+      snap = await getDoc(ref(id));
     } catch (error) {
       throw friendlyError('load the label design', error);
     }
+    if (isBuiltInId(id)) {
+      return snap.exists() ? { ...(snap.data() as LabelDesign), id, kind: id, name: labelKindLabel(id), builtIn: true, isDefault: false } : { ...DEFAULT_LABEL_DESIGNS[id] };
+    }
+    if (!snap.exists()) throw notFound();
+    return { ...(snap.data() as LabelDesign), id, builtIn: false };
   },
 
-  // Saves the size and lines (the first save creates the record)
-  async save(kind: LabelKind, changes: LabelDesignChanges): Promise<LabelDesign> {
-    if (!isValidLabelSize(changes.widthMm) || !isValidLabelSize(changes.heightMm)) {
-      throw new AppError('The label size must be between 20 and 200 mm each way.', 'invalid');
-    }
-    if (changes.lines.length === 0) throw new AppError('A label needs at least one line.', 'invalid');
-    if (changes.lines.some((line) => line.field === 'text' && !line.text?.trim())) throw new AppError('Type the wording for each fixed text line.', 'invalid');
+  // A new design of your own: from scratch (the kind's main field, 80 × 40 mm) or a clone (pass size and lines)
+  async create(data: { name: string; kind: LabelKind } & Partial<Pick<LabelDesign, 'widthMm' | 'heightMm' | 'lines'>>): Promise<LabelDesign> {
+    const changes: LabelDesignChanges = {
+      name: data.name,
+      widthMm: data.widthMm ?? 80,
+      heightMm: data.heightMm ?? 40,
+      lines: data.lines ?? [STARTER_LINE[data.kind]],
+    };
+    validate(changes, false);
     try {
-      const existing = await getDoc(ref(kind));
+      const newRef = doc(collection(db, 'label-designs'));
       const now = new Date().toISOString();
-      const lines = changes.lines.map((line) => (line.field === 'text' ? { ...line, text: line.text?.trim() ?? '' } : { field: line.field, size: line.size, bold: line.bold }));
       const record: LabelDesign = {
-        id: kind,
-        kind,
+        id: newRef.id,
+        kind: data.kind,
+        name: data.name.trim(),
+        builtIn: false,
+        isDefault: false,
         widthMm: changes.widthMm,
         heightMm: changes.heightMm,
-        lines,
-        timestamp: { createdAt: (existing.data()?.timestamp?.createdAt as string) ?? now, updatedAt: now },
-        createdBy: (existing.data()?.createdBy as LabelDesign['createdBy']) ?? (await currentUserStamp()),
+        lines: cleanLines(changes.lines),
+        timestamp: { createdAt: now, updatedAt: now },
+        createdBy: await currentUserStamp(),
       };
-      await setDoc(ref(kind), record);
+      await setDoc(newRef, record);
+      return record;
+    } catch (error) {
+      throw friendlyError('create the label design', error);
+    }
+  },
+
+  // Saves size and lines (and the name of your own designs). A built-in's first save creates its record.
+  async save(id: string, changes: LabelDesignChanges): Promise<LabelDesign> {
+    const builtIn = isBuiltInId(id);
+    validate(changes, builtIn);
+    try {
+      const existing = await getDoc(ref(id));
+      if (!builtIn && !existing.exists()) throw notFound();
+      const previous = existing.data() as Partial<LabelDesign> | undefined;
+      const now = new Date().toISOString();
+      const record: LabelDesign = {
+        id,
+        kind: builtIn ? id : (previous?.kind as LabelKind),
+        name: builtIn ? labelKindLabel(id) : (changes.name?.trim() ?? previous?.name ?? ''),
+        builtIn,
+        isDefault: builtIn ? false : Boolean(previous?.isDefault),
+        widthMm: changes.widthMm,
+        heightMm: changes.heightMm,
+        lines: cleanLines(changes.lines),
+        timestamp: { createdAt: previous?.timestamp?.createdAt ?? now, updatedAt: now },
+        createdBy: previous?.createdBy ?? (await currentUserStamp()),
+      };
+      await setDoc(ref(id), record);
       return record;
     } catch (error) {
       throw friendlyError('save the label design', error);
     }
   },
 
-  // Back to the default design
-  async reset(kind: LabelKind): Promise<void> {
+  // A built-in back to its default
+  async reset(id: string): Promise<void> {
+    if (!isBuiltInId(id)) throw new AppError('Only built-in designs can be reset.', 'invalid');
     try {
-      await deleteDoc(ref(kind));
+      await deleteDoc(ref(id));
     } catch (error) {
       throw friendlyError('reset the label design', error);
+    }
+  },
+
+  // Your own designs only, and not while it's its kind's default
+  async remove(id: string): Promise<void> {
+    if (isBuiltInId(id)) throw new AppError('Built-in designs can’t be deleted. Reset it instead.', 'invalid');
+    const design = await labelService.getOne(id);
+    if (design.isDefault) throw new AppError(`${design.name} is the default ${labelKindLabel(design.kind).toLowerCase()}. Make another the default first.`, 'in-use');
+    try {
+      await deleteDoc(ref(id));
+    } catch (error) {
+      throw friendlyError('delete the label design', error);
+    }
+  },
+
+  // Makes this the default for its kind (one write: every other design of the kind stops being default)
+  async setDefault(id: string): Promise<void> {
+    const design = await labelService.getOne(id);
+    try {
+      const snapshot = await getDocs(collection(db, 'label-designs'));
+      const write = writeBatch(db);
+      for (const snap of snapshot.docs) {
+        const data = snap.data() as LabelDesign;
+        if (isBuiltInId(snap.id) || data.kind !== design.kind) continue;
+        const shouldBe = snap.id === id; // A built-in becomes default by none of its own being default
+        if (Boolean(data.isDefault) !== shouldBe) write.update(snap.ref, { isDefault: shouldBe });
+      }
+      await write.commit();
+    } catch (error) {
+      throw friendlyError('change the default label', error);
     }
   },
 };

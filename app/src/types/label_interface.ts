@@ -4,25 +4,44 @@ import type { CreatedBy, Timestamp } from './shared_interface';
 //   package     – one per package: client : job / batch / package description
 //   stain       – a package with a stain that can't be removed, packed separately
 //   intake-bag  – one per bag at intake ("Villa Sol 1/3"), instead of handwritten ones
-export type LabelKind = 'package' | 'stain' | 'intake-bag';
+//   vendor      – on laundry going out to a vendor (outsourcing, Phase 7); added by James, 2026-11-18
+export type LabelKind = 'package' | 'stain' | 'intake-bag' | 'vendor';
 
 // What a line of the label shows. 'text' is fixed wording typed into the design (e.g. "STAIN CANNOT BE REMOVED").
-export type LabelField = 'client-and-job' | 'client' | 'client-job' | 'batch' | 'package' | 'bag' | 'work-order' | 'due-date' | 'text';
+// 'space' is an empty gap between lines: small 2 mm, medium 4 mm, large 6 mm.
+// 'vendor' is the vendor's name (vendor labels).
+export type LabelField = 'client-and-job' | 'client' | 'client-job' | 'batch' | 'package' | 'bag' | 'vendor' | 'work-order' | 'due-date' | 'text' | 'space';
 
 export type LabelTextSize = 'small' | 'medium' | 'large';
 
+export type LabelWeight = 'light' | 'regular' | 'bold';
+
+export type LabelColour = 'black' | 'red';
+
+// One line of the label. Text is centred. (Before 2026-11-18 a line had `bold: true/false` instead of a weight;
+// lineWeight() reads either.)
 export interface LabelLine {
   field: LabelField;
   text?: string; // For 'text' lines
   size: LabelTextSize;
-  bold: boolean;
+  weight?: LabelWeight;
+  colour?: LabelColour;
+  italic?: boolean;
+  bold?: boolean; // Older designs only
 }
 
-// How one kind of label looks. Stored in 'label-designs' with the kind as its id; a kind with no saved design uses
-// the default from label_functions, so labels work before anyone edits them.
+// A label design. Stored in 'label-designs'.
+//  - Built-in designs: one per kind, the id is the kind ('package'…). They can be edited and reset, not deleted or
+//    renamed. Not saved yet = the default from label_functions, so labels work before anyone edits them.
+//  - Your own designs (James, 2026-11-18): any number per kind, made new or cloned; renamed, edited and deleted.
+// Each kind has one Default design, used when printing unless another of the same kind is picked: the design with
+// `isDefault`, else the built-in.
 export interface LabelDesign {
-  id: LabelKind;
+  id: string;
   kind: LabelKind;
+  name: string; // Built-ins use the kind's name
+  builtIn: boolean;
+  isDefault?: boolean; // Only set on your own designs; a built-in is the default when none of its kind is
   widthMm: number;
   heightMm: number;
   lines: LabelLine[];

@@ -369,6 +369,23 @@ made of ordered lines (a field, or fixed text, with a size and bold).
       large; bold; move up / down; remove; add), live preview, "may not fit" warning, reset to default
 - [x] Data export includes label designs
 - [x] Automated checks: 13/13 pass
+- [x] James, 2026-11-18: labels 80 × 40 mm for now (20% less tall; exact size to come), text centred across and down,
+      each line light / regular / bold and black / red. Defaults: Client (small bold), Client Job (medium bold),
+      Batch (medium light), Package (large bold); the stain label adds STAIN CANNOT BE REMOVED (medium bold red); the
+      intake bag label: Client, Client Job, BAG 1/3 (large bold), work order (small light). Checks 15/15
+- [x] Italic per line, and "Add space": a space block between any lines, small 2 mm / medium 4 mm / large 6 mm (in mm
+      so it matches the printed label; James, 2026-11-18). Spaces move and delete like lines and count towards the
+      "may not fit" warning; a design needs at least one line of text. Checks 18/18
+- [x] Your own label designs (James, 2026-11-18): the three built-ins stay (edit and reset; not deleted or renamed);
+      New label (name + kind; starts with the kind's main field at 80 × 40 mm) and Clone (any design, built-in or
+      your own) make designs of your own, which can be renamed, edited and deleted. Each kind has one Default (the
+      built-in until another is made default), used when printing unless another of the kind is picked; the default
+      can't be deleted. Labels page grouped by kind with Default / Built-in badges, Make default, Clone, edit.
+      Design pages are /labels/{id}. Checks 19/19
+- [x] Vendor label (James, 2026-11-18): a fourth built-in kind, for laundry going out to a vendor (used by
+      outsourcing, Phase 7). Built-in: LAVAFAST (our name, fixed text, large bold) / work order (large); fields
+      include a new Vendor field (the vendor's name). James's "Vendor label" design moved from Intake bag to this
+      kind. Checks 21/21
 
 **6b – Package lines and labels to print** *(next)*
 - Package lines (batch, description, quantity), descriptions picked from ones used before
@@ -379,6 +396,7 @@ made of ordered lines (a field, or fixed text, with a size and bold).
 ## Phase 7 – Outsourcing *(outline)*
 - Outsourcing record (vendor, out/back, reference, status, returned count, vendor invoice and payment)
 - Outsourcing list: what's out, what's overdue back; cost vs price
+- Vendor labels (6a's Vendor label kind) printed for what goes out, with the vendor's name filled in
 - Vendor prices (James, 2026-11-15): each vendor's costs per service (service, unit, cost), shown on the vendor page;
   fills in the vendor's cost on the outsourcing record, and the margin in Phase 8
 

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowDown, ArrowLeft, ArrowUp, Plus, RotateCcw, Tag, Trash2 } from 'lucide-react';
-import type { LabelDesign, LabelField, LabelKind, LabelLine, LabelTextSize } from '../../types/label_interface';
+import { ArrowDown, ArrowLeft, ArrowUp, Copy, MoveVertical, Plus, RotateCcw, Star, Tag, Trash2 } from 'lucide-react';
+import type { LabelColour, LabelDesign, LabelField, LabelLine, LabelTextSize, LabelWeight } from '../../types/label_interface';
+import { Badge } from '../../components/ui/Badge';
 import { Page as BasePage } from '../../components/ui/Page';
 import { Panel, Section } from '../../components/ui/Card';
 import { IconButton } from '../../components/ui/IconButton';
@@ -13,12 +14,18 @@ import { LabelPreview } from '../../components/labels/LabelPreview';
 import {
   DEFAULT_LABEL_DESIGNS,
   FIELDS_FOR_KIND,
+  LABEL_COLOUR_OPTIONS,
   LABEL_FIELD_OPTIONS,
   LABEL_KIND_OPTIONS,
   LABEL_TEXT_SIZE_OPTIONS,
+  LABEL_WEIGHT_OPTIONS,
+  SPACE_SIZE_OPTIONS,
+  isSpace,
+  lineColour,
+  lineWeight,
   SAMPLE_LABEL_DATA,
+  isDefaultDesign,
   isValidLabelSize,
-  labelKindLabel,
   linesHeightMm,
 } from '../../functions/label_functions';
 import { numberToText, toPositiveNumber } from '../../functions/shared_functions';
@@ -26,43 +33,47 @@ import { labelHooks } from '../../hooks/labelHooks';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 
-// One kind of label: its size and lines, with a live preview using example data
+// One label design: name (your own designs), size and lines, with a live preview using example data
 export default function Page() {
-  const { kind } = useParams<{ kind: string }>();
+  const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const known = LABEL_KIND_OPTIONS.some((option) => option.value === kind);
-  const designQuery = labelHooks.useOne(known ? (kind as LabelKind) : undefined);
+  const designQuery = labelHooks.useOne(id);
+  const { data: all = [] } = labelHooks.useList();
   const backButton = <IconButton icon={ArrowLeft} label="Back to labels" onClick={() => navigate('/labels')} />;
 
-  if (!known) {
-    return (
-      <BasePage title="Label" icon={Tag} actions={backButton}>
-        <ErrorState message="There’s no such kind of label." />
-      </BasePage>
-    );
-  }
   if (designQuery.isLoading) {
     return (
-      <BasePage title={labelKindLabel(kind as LabelKind)} icon={Tag} actions={backButton}>
+      <BasePage title="Label" icon={Tag} actions={backButton}>
         <LoadingState />
       </BasePage>
     );
   }
   if (designQuery.error || !designQuery.data) {
     return (
-      <BasePage title={labelKindLabel(kind as LabelKind)} icon={Tag} actions={backButton}>
+      <BasePage title="Label" icon={Tag} actions={backButton}>
         <ErrorState message={designQuery.error?.message ?? 'Label design not found.'} onRetry={() => designQuery.refetch()} />
       </BasePage>
     );
   }
   // Keyed so the editor starts again from the saved design after a save or reset
-  return <DesignEditor key={designQuery.data.timestamp?.updatedAt ?? 'default'} design={designQuery.data} backButton={backButton} />;
+  return (
+    <DesignEditor
+      key={`${designQuery.data.id}-${designQuery.data.timestamp?.updatedAt ?? 'default'}`}
+      design={designQuery.data}
+      isDefault={isDefaultDesign(designQuery.data, all)}
+      backButton={backButton}
+    />
+  );
 }
 
-function DesignEditor({ design, backButton }: { design: LabelDesign; backButton: ReactNode }) {
+function DesignEditor({ design, isDefault, backButton }: { design: LabelDesign; isDefault: boolean; backButton: ReactNode }) {
   const navigate = useNavigate();
   const saveDesign = labelHooks.useSave();
   const resetDesign = labelHooks.useReset();
+  const removeDesign = labelHooks.useRemove();
+  const createDesign = labelHooks.useCreate();
+  const setDefault = labelHooks.useSetDefault();
+  const [name, setName] = useState(design.name);
   const [width, setWidth] = useState(numberToText(design.widthMm));
   const [height, setHeight] = useState(numberToText(design.heightMm));
   const [lines, setLines] = useState<LabelLine[]>(design.lines);
@@ -84,48 +95,97 @@ function DesignEditor({ design, backButton }: { design: LabelDesign; backButton:
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    if (!design.builtIn && !name.trim()) return setError('Give the label a name.');
     if (!isValidLabelSize(widthMm) || !isValidLabelSize(heightMm)) return setError('The label size must be between 20 and 200 mm each way.');
-    if (lines.length === 0) return setError('Add at least one line.');
+    if (lines.every(isSpace)) return setError('Add at least one line of text.');
     if (lines.some((line) => line.field === 'text' && !line.text?.trim())) return setError('Type the wording for each fixed text line.');
     setError(undefined);
     try {
-      await saveDesign.mutateAsync({ kind: design.kind, changes: { widthMm: widthMm as number, heightMm: heightMm as number, lines } });
+      await saveDesign.mutateAsync({ id: design.id, changes: { name: design.builtIn ? undefined : name, widthMm: widthMm as number, heightMm: heightMm as number, lines } });
     } catch {
       return; // The error message is shown automatically
     }
-    toast.success(`${kind?.label ?? 'Label'} saved`);
+    toast.success(`${design.builtIn ? design.name : name.trim()} saved`);
     navigate('/labels');
   };
 
   const handleReset = async () => {
+    const original = DEFAULT_LABEL_DESIGNS[design.kind];
     const confirmed = await confirmDialog({
-      title: `Reset the ${kind?.label.toLowerCase()} to the default?`,
-      message: `Back to ${DEFAULT_LABEL_DESIGNS[design.kind].widthMm} × ${DEFAULT_LABEL_DESIGNS[design.kind].heightMm} mm and the standard lines.`,
+      title: `Reset the ${design.name.toLowerCase()} to the built-in design?`,
+      message: `Back to ${original.widthMm} × ${original.heightMm} mm and the standard lines.`,
       confirmLabel: 'Reset',
       danger: true,
     });
     if (!confirmed) return;
     try {
-      await resetDesign.mutateAsync(design.kind);
+      await resetDesign.mutateAsync(design.id);
     } catch {
       return;
     }
-    toast.success('Back to the default design');
+    toast.success('Back to the built-in design');
+  };
+
+  const handleDelete = async () => {
+    const confirmed = await confirmDialog({ title: `Delete ${design.name}?`, message: 'This can’t be undone.', confirmLabel: 'Delete', danger: true });
+    if (!confirmed) return;
+    try {
+      await removeDesign.mutateAsync(design.id);
+    } catch {
+      return; // e.g. it's the default; the message is shown automatically
+    }
+    toast.success(`${design.name} deleted`);
+    navigate('/labels');
+  };
+
+  // Clone the design as it's saved (not unsaved changes on screen)
+  const handleClone = async () => {
+    let created;
+    try {
+      created = await createDesign.mutateAsync({ name: `${design.name} (copy)`, kind: design.kind, widthMm: design.widthMm, heightMm: design.heightMm, lines: design.lines });
+    } catch {
+      return;
+    }
+    toast.success(`${created.name} made`);
+    navigate(`/labels/${created.id}`);
+  };
+
+  const handleMakeDefault = async () => {
+    try {
+      await setDefault.mutateAsync(design.id);
+    } catch {
+      return;
+    }
+    toast.success(`${design.name} is now the default ${kind?.label.toLowerCase()}`);
   };
 
   return (
     <BasePage
-      title={kind?.label ?? 'Label'}
+      title={design.builtIn ? design.name : name.trim() || design.name}
       icon={Tag}
       actions={
         <>
-          {design.timestamp && <IconButton icon={RotateCcw} label="Reset to the default design" onClick={handleReset} disabled={resetDesign.isPending} />}
+          <IconButton icon={Copy} label="Clone this design" onClick={handleClone} disabled={createDesign.isPending} />
+          {design.builtIn
+            ? design.timestamp && <IconButton icon={RotateCcw} label="Reset to the built-in design" onClick={handleReset} disabled={resetDesign.isPending} />
+            : <IconButton icon={Trash2} label="Delete this design" onClick={handleDelete} disabled={removeDesign.isPending} />}
           {backButton}
         </>
       }
     >
       {/* Live preview with example data */}
       <Panel>
+        <div className="flex flex-wrap items-center gap-2 pb-2">
+          <Badge>{kind?.label}</Badge>
+          {design.builtIn && <Badge tone="muted">Built-in</Badge>}
+          {isDefault ? (
+            <Badge tone="success">Default</Badge>
+          ) : (
+            <Button variant="secondary" icon={Star} onClick={handleMakeDefault} loading={setDefault.isPending}>
+              Make default
+            </Button>
+          )}
+        </div>
         <p className="pb-2 text-xs text-accent-200">{kind?.description}. Preview with example data:</p>
         <div className="overflow-x-auto">
           <LabelPreview design={{ ...previewSize, lines }} data={SAMPLE_LABEL_DATA} />
@@ -135,6 +195,11 @@ function DesignEditor({ design, backButton }: { design: LabelDesign; backButton:
 
       <Section title="Design">
         <form onSubmit={handleSubmit} noValidate className="space-y-3">
+          {!design.builtIn && (
+            <Field label="Name" required>
+              <Input value={name} onChange={(e) => setName(e.target.value)} />
+            </Field>
+          )}
           <FieldRow>
             <Field label="Width (mm)" required>
               <Input inputMode="decimal" value={width} onChange={(e) => setWidth(e.target.value)} />
@@ -146,42 +211,69 @@ function DesignEditor({ design, backButton }: { design: LabelDesign; backButton:
 
           <div className="space-y-2">
             <p className="text-xs font-medium text-accent-400">Lines, top to bottom</p>
-            {lines.map((line, index) => (
-              <div key={index} className="space-y-2 rounded-lg border border-accent-500/30 bg-brand-900/30 p-2">
-                <div className="flex items-center gap-1">
-                  <Select
-                    className="min-w-0 flex-1"
-                    options={fieldOptions}
-                    value={line.field}
-                    onChange={(e) => update(index, { field: e.target.value as LabelField })}
-                    aria-label={`Line ${index + 1} shows`}
-                  />
+            {lines.map((line, index) => {
+              const moveButtons = (
+                <>
                   <IconButton icon={ArrowUp} label="Move up" onClick={() => move(index, -1)} disabled={index === 0} />
                   <IconButton icon={ArrowDown} label="Move down" onClick={() => move(index, 1)} disabled={index === lines.length - 1} />
-                  <IconButton icon={Trash2} label="Remove line" onClick={() => setLines(lines.filter((_, i) => i !== index))} />
-                </div>
-                {line.field === 'text' && (
-                  <Input placeholder="Wording, e.g. STAIN CANNOT BE REMOVED" value={line.text ?? ''} onChange={(e) => update(index, { text: e.target.value })} aria-label="Wording" />
-                )}
-                <div className="flex items-center gap-2">
-                  <Select
-                    className="min-w-0 flex-1"
-                    options={LABEL_TEXT_SIZE_OPTIONS}
-                    value={line.size}
-                    onChange={(e) => update(index, { size: e.target.value as LabelTextSize })}
-                    aria-label="Text size"
-                  />
-                  <div className="flex-1">
-                    <CheckChip checked={line.bold} onChange={() => update(index, { bold: !line.bold })}>
-                      Bold
+                  <IconButton icon={Trash2} label={isSpace(line) ? 'Remove space' : 'Remove line'} onClick={() => setLines(lines.filter((_, i) => i !== index))} />
+                </>
+              );
+              // A space block: just its height
+              if (isSpace(line)) {
+                return (
+                  <div key={index} className="flex items-center gap-1 rounded-lg border border-dashed border-accent-500/40 p-2">
+                    <span className="flex w-16 shrink-0 items-center gap-1 text-xs font-medium text-accent-300">
+                      <MoveVertical className="h-3 w-3" aria-hidden="true" /> Space
+                    </span>
+                    <Select className="min-w-0 flex-1" options={SPACE_SIZE_OPTIONS} value={line.size} onChange={(e) => update(index, { size: e.target.value as LabelTextSize })} aria-label="Space height" />
+                    {moveButtons}
+                  </div>
+                );
+              }
+              return (
+                <div key={index} className="space-y-2 rounded-lg border border-accent-500/30 bg-brand-900/30 p-2">
+                  <div className="flex items-center gap-1">
+                    <Select
+                      className="min-w-0 flex-1"
+                      options={fieldOptions}
+                      value={line.field}
+                      onChange={(e) => update(index, { field: e.target.value as LabelField })}
+                      aria-label={`Line ${index + 1} shows`}
+                    />
+                    {moveButtons}
+                  </div>
+                  {line.field === 'text' && (
+                    <Input placeholder="Wording, e.g. STAIN CANNOT BE REMOVED" value={line.text ?? ''} onChange={(e) => update(index, { text: e.target.value })} aria-label="Wording" />
+                  )}
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    <Select options={LABEL_TEXT_SIZE_OPTIONS} value={line.size} onChange={(e) => update(index, { size: e.target.value as LabelTextSize })} aria-label="Text size" />
+                    <Select
+                      options={LABEL_WEIGHT_OPTIONS}
+                      value={lineWeight(line)}
+                      onChange={(e) => update(index, { weight: e.target.value as LabelWeight, bold: undefined })}
+                      aria-label="Weight"
+                    />
+                    <Select options={LABEL_COLOUR_OPTIONS} value={lineColour(line)} onChange={(e) => update(index, { colour: e.target.value as LabelColour })} aria-label="Colour" />
+                    <CheckChip checked={Boolean(line.italic)} onChange={() => update(index, { italic: !line.italic })}>
+                      <span className="italic">Italic</span>
                     </CheckChip>
                   </div>
                 </div>
-              </div>
-            ))}
-            <Button variant="secondary" icon={Plus} onClick={() => setLines([...lines, { field: fieldOptions[0].value, size: 'medium', bold: false }])}>
-              Add line
-            </Button>
+              );
+            })}
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                variant="secondary"
+                icon={Plus}
+                onClick={() => setLines([...lines, { field: fieldOptions[0].value, size: 'medium', weight: 'regular', colour: 'black', italic: false }])}
+              >
+                Add line
+              </Button>
+              <Button variant="secondary" icon={MoveVertical} onClick={() => setLines([...lines, { field: 'space', size: 'small' }])}>
+                Add space
+              </Button>
+            </div>
           </div>
 
           {error && <p className="text-xs text-danger-300">{error}</p>}
