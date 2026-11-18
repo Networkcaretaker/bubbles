@@ -7,7 +7,7 @@ import { Panel, Section } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
 import { EQUIPMENT_TYPE_OPTIONS, formatCapacity } from '../../functions/equipment_functions';
-import { formatTimeLeft, machineStatus, runningByEquipment, stepTypeLabel } from '../../functions/process_step_functions';
+import { formatStepTime, formatTimeLeft, machineStatus, runningByEquipment, stepTypeLabel } from '../../functions/process_step_functions';
 import type { MachineStatus } from '../../functions/process_step_functions';
 import { batchLabel } from '../../functions/batch_functions';
 import { workOrderName } from '../../functions/work_order_functions';
@@ -37,6 +37,7 @@ export default function Main() {
   const jobById = useMemo(() => new Map(clientJobs.map((job) => [job.id, job])), [clientJobs]);
 
   const statuses = equipment.map((machine) => ({ machine, status: machineStatus(machine, running, now) }));
+  const hanging = (runningQuery.data ?? []).filter((step) => step.type === 'hang-dry');
   const count = (state: MachineStatus['state']) => statuses.filter((entry) => entry.status.state === state).length;
 
   const finish = async (stepId: string, label: string) => {
@@ -65,7 +66,7 @@ export default function Main() {
 
   return (
     <Page title="Machines" icon={Gauge}>
-      {equipment.length === 0 ? (
+      {equipment.length === 0 && hanging.length === 0 ? (
         <EmptyState icon={Gauge} title="No machines yet" message="Add washers, dryers and irons under Setup → Equipment." />
       ) : (
         <>
@@ -106,6 +107,49 @@ export default function Main() {
             );
           })}
         </>
+      )}
+
+      {/* Hang drying uses no machine; what's hanging and when it should be dry */}
+      {hanging.length > 0 && (
+        <Section title={`Hang drying (${hanging.length})`}>
+          {hanging.map((step) => {
+            const status: MachineStatus = {
+              state: 'running',
+              step,
+              minutesLeft: step.expectedEndAt ? (new Date(step.expectedEndAt).getTime() - now.getTime()) / 60_000 : null,
+            };
+            const overdue = status.minutesLeft !== null && status.minutesLeft !== undefined && status.minutesLeft < 0;
+            return (
+              <div key={step.id} className="space-y-1 border-l-2 border-warning-400 pl-3">
+                <p className="text-xs">
+                  {step.batches.map((entry, index) => {
+                    const batch = batchById.get(entry.batchId);
+                    return (
+                      <span key={entry.batchId}>
+                        {index > 0 && ', '}
+                        {batch ? (
+                          <Link to={`/batches/${batch.id}`} className="font-bold text-accent-300 hover:text-white">
+                            {batchLabel(batch)} · {workOrderName(jobById.get(batch.clientJobId), clientNames.get(batch.clientId))}
+                          </Link>
+                        ) : (
+                          'a batch'
+                        )}
+                      </span>
+                    );
+                  })}
+                  <span className="text-muted-300"> · {step.operator.name}</span>
+                </p>
+                <p className={`text-xs ${overdue ? 'text-danger-300' : 'text-accent-200'}`}>
+                  Hanging since {formatStepTime(step.startedAt, now)} ·{' '}
+                  {step.expectedEndAt ? (overdue ? `should have been dry by ${formatStepTime(step.expectedEndAt, now)}` : `dry by about ${formatStepTime(step.expectedEndAt, now)}`) : 'no end set'}
+                </p>
+                <Button variant="secondary" onClick={() => finish(step.id, 'Hang drying')} disabled={finishStep.isPending}>
+                  <Check className="h-4 w-4" /> Dry: finish
+                </Button>
+              </div>
+            );
+          })}
+        </Section>
       )}
     </Page>
   );

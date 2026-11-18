@@ -92,6 +92,17 @@ export const processStepService = {
     }
   },
 
+  // Steps that include any of these batches (up to 30, a Firestore limit), e.g. to count loads already dried
+  async getForBatches(batchIds: string[]): Promise<ProcessStep[]> {
+    if (batchIds.length === 0) return [];
+    try {
+      const snapshot = await getDocs(query(collection(db, 'process-steps'), where('batchIds', 'array-contains-any', batchIds.slice(0, 30))));
+      return sortSteps(snapshot.docs.map((snap) => ({ ...snap.data(), id: snap.id }) as ProcessStep));
+    } catch (error) {
+      throw friendlyError("load the batches' history", error);
+    }
+  },
+
   // A batch's full history: running steps first, then newest first
   async getForBatch(batchId: string): Promise<ProcessStep[]> {
     try {

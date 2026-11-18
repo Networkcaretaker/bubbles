@@ -71,6 +71,16 @@ export const processStepHooks = {
     return useQuery({ queryKey: RUNNING_KEY, queryFn: processStepService.getRunning, staleTime: Infinity });
   },
 
+  // Steps that include any of these batches
+  useForBatches(batchIds: string[]) {
+    const ids = [...batchIds].sort();
+    return useQuery({
+      queryKey: ['process-steps', 'batches', ids.join(',')],
+      queryFn: () => processStepService.getForBatches(ids),
+      enabled: ids.length > 0,
+    });
+  },
+
   // Every step that used this wash recipe
   useForRecipe(washProgramId: string | undefined) {
     return useQuery({

@@ -328,7 +328,20 @@ operator can change; starting on a machine that's still running warns and offers
 - [x] Automated checks: 19/19 pass (including the live listener seeing a step start and finish); 5a still 25/25
 
 **5c – Drying and hang drying**
-- Dry steps in smaller loads (several per batch); hang-dry sub-batches as hang dry steps; timing warning at intake
+Decisions (James, 2026-11-18): dry steps record the loads dried per batch and the batch shows its progress; one
+"Hang dry" button splits the items off and starts the hang dry step; hang drying is expected to take 1 or 2 days
+(chosen); the timing warning shows on the work order and the batch (and the New Work Order form when copying).
+- [x] Dry step: "Loads" per batch (filled in as what's left to dry; at least 1), saved on the step. Batch history
+      shows "Dried 2 of 3 loads · 1 load to go" and each dry's loads. Suggested dryer is sized for the loads going in
+- [x] Hang dry from a main batch: pick how many of each line (items set to Hang in the catalogue are filled in), "should
+      be dry in 1 / 2 days", who. Makes a "Hang drying" sub-batch and starts its hang dry step; everything ticked =
+      the batch itself hangs, no sub-batch. From a sub-batch, the Hang dry step form also asks 1 / 2 days
+- [x] Machines page: Hang drying section (what's hanging, since when, dry by / should have been dry by, finish)
+- [x] Timing warnings ("Might not be ready in time"): hang-dry items with the due day within 2 days; an outsourced
+      service whose vendor's usual turnaround is longer than the days left (or, with no turnaround set, due within 2
+      days). On the work order and batch pages, and in the New Work Order form when copying an order that had them.
+      Nothing once the order is Ready
+- [x] Automated checks: 17/17 pass; 5a 25/25 and 5b 19/19 still pass
 
 **5d – Treatment loop and statuses**
 - Second inspection at ironing; *waiting for treatment*, *partly packed*

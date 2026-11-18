@@ -8,6 +8,7 @@ export interface StepBatch {
   batchId: string;
   workOrderId: string;
   tag: string;
+  loads?: number | null; // Dry steps: how many of the batch's loads this step dried (batches dry in smaller loads)
 }
 
 // A product actually used in the step (in total, not per load), e.g. Oxi Blanco 30 ml

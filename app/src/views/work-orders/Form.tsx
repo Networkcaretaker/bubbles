@@ -19,6 +19,8 @@ import {
   toDateTimeInput,
 } from '../../functions/work_order_functions';
 import { workOrderHooks } from '../../hooks/workOrderHooks';
+import { batchHooks } from '../../hooks/batchHooks';
+import { TimingWarnings } from './TimingWarnings';
 import type { Arrival, Return } from '../../functions/work_order_functions';
 import type { SectionFormProps } from '../../components/ui/Form';
 
@@ -82,6 +84,7 @@ export function NewWorkOrderForm({ clients, initialClientId = '', initialClientJ
 
   // The job's previous orders (newest first), to copy batches from
   const { data: previousOrders = [] } = workOrderHooks.useForClientJob(clientKind === 'existing' && job ? job.id : undefined);
+  const { data: copySourceBatches = [] } = batchHooks.useForWorkOrder(copyFromId || undefined);
 
   // Opened with a job already chosen: start the due date from its turnaround once it has loaded
   const [prefilledFor, setPrefilledFor] = useState('');
@@ -230,6 +233,15 @@ export function NewWorkOrderForm({ clients, initialClientId = '', initialClientJ
             onChange={(e) => setCopyFromId(e.target.value)}
           />
         </Field>
+      )}
+      {/* Copying an order that had hang-dry or outsourced items: warn now if the due day is too close */}
+      {copyFromId && (
+        <TimingWarnings
+          order={{ dueDate, status: 'received' }}
+          // The copies start at Sorting, whatever the old batches reached
+          batches={copySourceBatches.map((b) => ({ ...b, status: 'sorting' as const }))}
+          title="Last time's items might not be ready in time"
+        />
       )}
 
       <FormActions onCancel={onCancel} submitting={submitting} submitLabel="Create work order" />

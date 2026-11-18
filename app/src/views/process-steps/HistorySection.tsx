@@ -20,6 +20,11 @@ import { batchHooks } from '../../hooks/batchHooks';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 import { StepForm } from './StepForm';
+import { HangDryForm } from './HangDryForm';
+import type { HangDryValues } from './HangDryForm';
+import { itemHooks } from '../../hooks/catalogHooks';
+import { plural } from '../../functions/shared_functions';
+import { hangDryEnd, loadsDried } from '../../functions/process_step_functions';
 
 const STEP_ICONS: Record<ProcessStepType, LucideIcon> = {
   wash: Droplets,
@@ -41,6 +46,9 @@ export default function HistorySection({ batch }: { batch: Batch }) {
   const { data: washPrograms = [] } = washProgramHooks.useList();
   const { data: products = [] } = productHooks.useList();
   const { data: batches = [] } = batchHooks.useList();
+  const { data: items = [] } = itemHooks.useList();
+  const splitOff = batchHooks.useSplitOff();
+  const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   // Which form is open: a new step of a type, or editing a step
   const [form, setForm] = useState<{ type: ProcessStepType; step?: ProcessStep } | null>(null);
 
@@ -51,6 +59,34 @@ export default function HistorySection({ batch }: { batch: Batch }) {
 
   const steps = history.data ?? [];
   const canStart = batch.status !== 'rejoined' && (batch.itemLines ?? []).length > 0;
+  const dried = loadsDried(batch.id, steps, batch.loads);
+  const hasDrySteps = steps.some((step) => step.type === 'dry');
+
+  // Hang drying from a main batch: split the items off and start their hang dry step in one go
+  const hangDry = async ({ moves, allOfIt, days, operator }: HangDryValues) => {
+    const startedAt = new Date().toISOString();
+    try {
+      let target: Batch = batch;
+      if (!allOfIt) target = await splitOff.mutateAsync({ sourceId: batch.id, moves, reason: 'hang-drying', name: 'Hang drying' });
+      await startStep.mutateAsync({
+        type: 'hang-dry',
+        equipmentIds: [],
+        machineProgram: '',
+        washProgramId: null,
+        products: [],
+        batches: [{ batchId: target.id, workOrderId: target.workOrderId, tag: '' }],
+        operator,
+        startedAt,
+        expectedEndAt: hangDryEnd(startedAt, days),
+        endedAt: null,
+        note: '',
+      });
+      toast.success(allOfIt ? `${batchLabel(batch)} hang drying` : `${batchLabel(target)} made and hang drying`);
+    } catch {
+      return; // The error message is shown automatically; keep the form open
+    }
+    setForm(null);
+  };
 
   const submit = async (values: NewStep) => {
     try {
@@ -104,19 +140,34 @@ export default function HistorySection({ batch }: { batch: Batch }) {
         </div>
       )}
 
-      {form && (
+      {/* Drying progress: batches dry in smaller loads than they were washed in */}
+      {batch.loads && hasDrySteps && (
+        <p className={dried >= batch.loads ? 'text-success-300' : 'text-accent-100'}>
+          Dried {Math.min(dried, batch.loads)} of {plural(batch.loads, 'load')}
+          {dried < batch.loads ? ` · ${plural(batch.loads - dried, 'load')} to go` : ''}
+        </p>
+      )}
+
+      {form && !form.step && form.type === 'hang-dry' && !batch.parentBatchId ? (
         <div className="rounded-lg border border-accent-500/30 bg-brand-900/30 p-3">
-          <p className="pb-2 font-bold text-white">{form.step ? `Edit ${stepTypeLabel(form.type).toLowerCase()} step` : `${stepTypeLabel(form.type)}: ${batchLabel(batch)}`}</p>
-          <StepForm
-            key={form.step?.id ?? form.type}
-            type={form.type}
-            initial={form.step}
-            batch={batch}
-            onSubmit={submit}
-            onCancel={() => setForm(null)}
-            submitting={startStep.isPending || updateStep.isPending}
-          />
+          <p className="pb-2 font-bold text-white">Hang dry items: {batchLabel(batch)}</p>
+          <HangDryForm batch={batch} items={itemById} onSubmit={hangDry} onCancel={() => setForm(null)} submitting={splitOff.isPending || startStep.isPending} />
         </div>
+      ) : (
+        form && (
+          <div className="rounded-lg border border-accent-500/30 bg-brand-900/30 p-3">
+            <p className="pb-2 font-bold text-white">{form.step ? `Edit ${stepTypeLabel(form.type).toLowerCase()} step` : `${stepTypeLabel(form.type)}: ${batchLabel(batch)}`}</p>
+            <StepForm
+              key={form.step?.id ?? form.type}
+              type={form.type}
+              initial={form.step}
+              batch={batch}
+              onSubmit={submit}
+              onCancel={() => setForm(null)}
+              submitting={startStep.isPending || updateStep.isPending}
+            />
+          </div>
+        )
       )}
 
       {history.isLoading && <Spinner className="h-5 w-5" />}
@@ -132,14 +183,18 @@ export default function HistorySection({ batch }: { batch: Batch }) {
         const program = [machines, step.machineProgram, step.washProgramId ? programNames.get(step.washProgramId) : ''].filter(Boolean).join(' · ');
         const usedProducts = step.products.map((p) => formatProductAmount(p, productNames)).join(', ');
         const others = step.batches.filter((entry) => entry.batchId !== batch.id);
-        const ownTag = step.batches.find((entry) => entry.batchId === batch.id)?.tag;
+        const own = step.batches.find((entry) => entry.batchId === batch.id);
+        const ownTag = own?.tag;
         return (
           <div key={step.id} className={`flex gap-2 border-l-2 pl-3 ${running ? 'border-warning-400' : 'border-accent-400'}`}>
             <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${running ? 'text-warning-300' : 'text-accent-300'}`} aria-hidden="true" />
             <div className="min-w-0 flex-1 space-y-0.5">
               <p className="flex flex-wrap items-center gap-2">
-                <span className="font-bold">{stepTypeLabel(step.type)}</span>
-                {running && <Badge tone="warning">Running</Badge>}
+                <span className="font-bold">
+                  {stepTypeLabel(step.type)}
+                  {step.type === 'dry' && own?.loads ? ` · ${plural(own.loads, 'load')}` : ''}
+                </span>
+                {running && <Badge tone="warning">{step.type === 'hang-dry' ? 'Hanging' : 'Running'}</Badge>}
                 <span className="text-muted-300">{step.operator.name}</span>
               </p>
               {program && <p className="text-xs text-accent-100">{program}</p>}

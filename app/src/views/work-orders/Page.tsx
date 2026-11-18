@@ -27,6 +27,8 @@ import {
 import { DueBadge } from './DueBadge';
 import BatchesSection from './BatchesSection';
 import ExpectedSection from './ExpectedSection';
+import { TimingWarnings } from './TimingWarnings';
+import { batchHooks } from '../../hooks/batchHooks';
 import { workOrderHooks } from '../../hooks/workOrderHooks';
 import { clientHooks, clientJobHooks } from '../../hooks/clientHooks';
 import { serviceHooks } from '../../hooks/catalogHooks';
@@ -47,6 +49,7 @@ export default function Page() {
   const { data: clientJob } = clientJobHooks.useOne(order?.clientJobId);
   const { data: services = [] } = serviceHooks.useList();
   const updateOrder = workOrderHooks.useUpdate();
+  const { data: orderBatches = [] } = batchHooks.useForWorkOrder(id);
   const removeOrder = workOrderHooks.useRemove();
   const { editing, setEditing, editButton } = useSectionEditing<EditingSection>();
 
@@ -137,6 +140,9 @@ export default function Page() {
           </div>
         </div>
       </Panel>
+
+      {/* Hang-dry or outsourced items close to the due day */}
+      <TimingWarnings order={order} batches={orderBatches} />
 
       {/* Status */}
       <Section title="Status" actions={editButton('status', 'Change status')}>

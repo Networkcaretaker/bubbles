@@ -365,6 +365,12 @@ Two methods, set per item by default (see [Catalogue item defaults](#catalogue-i
   [Starting a work order](#4-starting-a-work-order)).
 - **Items that aren't ironed** (e.g. towels) are **folded at the end of drying**.
 
+*(Built in Phase 5c.)* Each dry step records how many of each batch's loads went in, and the batch shows "Dried 2 of 3
+loads". **Hang dry** on a batch picks the items (those set to *Hang* in the catalogue are filled in), makes a *Hang
+drying* sub-batch and starts its hang dry step, expected to take 1 or 2 days (chosen). The Machines page lists what's
+hanging. A **timing warning** shows on the work order and batch when hang-dry items are due within 2 days, or an
+outsourced service's vendor usually takes longer than the days left.
+
 ---
 
 ## 9. Ironing and folding

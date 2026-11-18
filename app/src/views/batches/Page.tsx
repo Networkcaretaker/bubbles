@@ -43,6 +43,7 @@ import { StandingInstructionsView } from '../client-jobs/StandingInstructions';
 import { BatchDetailsForm, BatchStatusForm, ItemLineForm, MoveItemsForm, SizeForm } from './Form';
 import type { ItemLineValues, MoveItemsValues } from './Form';
 import HistorySection from '../process-steps/HistorySection';
+import { TimingWarnings } from '../work-orders/TimingWarnings';
 
 type EditingSection = 'status' | 'details' | 'size';
 
@@ -300,6 +301,9 @@ export default function Page() {
           ))}
         </Section>
       )}
+
+      {/* Hang-dry or outsourced items close to the work order's due day */}
+      {order && <TimingWarnings order={order} batches={orderBatches} />}
 
       {/* What everyone works to for this job */}
       {clientJob && (

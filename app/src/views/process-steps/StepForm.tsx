@@ -4,14 +4,18 @@ import { Trash2 } from 'lucide-react';
 import type { ProcessStep, ProcessStepType, StepBatch } from '../../types/process_step_interface';
 import type { Batch } from '../../types/batch_interface';
 import type { NewStep } from '../../services/process_step_service';
-import { CheckChip, Field, FieldRow, FormActions, Input, Select, Textarea } from '../../components/ui/Form';
-import { plural, toggleIn } from '../../functions/shared_functions';
+import { CheckChip, Choice, Field, FieldRow, FormActions, Input, Select, Textarea } from '../../components/ui/Form';
+import { plural, toggleIn, toPositiveWholeNumber } from '../../functions/shared_functions';
 import { IconButton } from '../../components/ui/IconButton';
 import { Toggle } from '../../components/ui/Toggle';
 import {
+  HANG_DRY_DAY_OPTIONS,
   STEP_EQUIPMENT_TYPES,
   expectedEnd,
   formatStepTime,
+  hangDryEnd,
+  loadsDried,
+  loadsLeftToDry,
   lastProgramFor,
   mainCategory,
   runningByEquipment,
@@ -71,6 +75,15 @@ export function StepForm({ type, initial, batch, onSubmit, onCancel, submitting 
   // Until someone changes the products by hand, they follow the recipe and the loads (an existing step keeps its own)
   const [productsEdited, setProductsEdited] = useState(Boolean(initial));
   const [batches, setBatches] = useState<StepBatch[]>(initial?.batches ?? [{ batchId: batch.id, workOrderId: batch.workOrderId, tag: batch.tag ?? '' }]);
+  const [dryLoads, setDryLoads] = useState<Record<string, string>>({}); // Typed loads per batch (dry steps)
+  const [dryByDays, setDryByDays] = useState<'1' | '2'>(() => {
+    // Editing a hang dry: the days it was expected to take, rounded
+    if (initial?.type === 'hang-dry' && initial.expectedEndAt) {
+      const days = (new Date(initial.expectedEndAt).getTime() - new Date(initial.startedAt).getTime()) / 86_400_000;
+      return days > 1.5 ? '2' : '1';
+    }
+    return '1';
+  });
   const [operatorId, setOperatorId] = useState(initial?.operator.uid ?? '');
   const [started, setStarted] = useState(toDateTimeInput(initial?.startedAt ?? new Date().toISOString()));
   const [finished, setFinished] = useState(Boolean(initial?.endedAt));
@@ -90,9 +103,24 @@ export function StepForm({ type, initial, batch, onSubmit, onCancel, submitting 
   const addable = allBatches.filter((b) => isActiveBatch(b) && (b.itemLines ?? []).length > 0 && !batches.some((entry) => entry.batchId === b.id));
 
   // The loads in this step: each batch's loads (1 when not entered), added up
+  const batchOf = (batchId: string) => batchById.get(batchId) ?? (batchId === batch.id ? batch : undefined);
+
+  // Dry steps: loads already dried per batch (other steps only), so the next dry starts at what's left
+  const { data: batchSteps = [] } = processStepHooks.useForBatches(type === 'dry' ? batches.map((entry) => entry.batchId) : []);
+  const otherSteps = batchSteps.filter((step) => step.id !== initial?.id);
+  const dryLoadsText = (batchId: string) => {
+    if (dryLoads[batchId] !== undefined) return dryLoads[batchId];
+    const saved = initial?.batches.find((entry) => entry.batchId === batchId)?.loads;
+    if (saved !== undefined && saved !== null) return String(saved);
+    const b = batchOf(batchId);
+    const left = loadsLeftToDry(b?.loads, loadsDried(batchId, otherSteps, b?.loads));
+    return left === null ? '' : String(left);
+  };
+
+  // The loads in this step: for a dry, the loads going in; otherwise each batch's loads (1 when not entered)
   const loads = batches.reduce((total, entry) => {
-    const b = batchById.get(entry.batchId) ?? (entry.batchId === batch.id ? batch : undefined);
-    return total + (b?.loads ?? 1);
+    if (type === 'dry') return total + (toPositiveWholeNumber(dryLoadsText(entry.batchId)) ?? batchOf(entry.batchId)?.loads ?? 1);
+    return total + (batchOf(entry.batchId)?.loads ?? 1);
   }, 0);
 
   // Machines running other steps right now (not this one, when editing)
@@ -146,8 +174,21 @@ export function StepForm({ type, initial, batch, onSubmit, onCancel, submitting 
     if (endedAt && endedAt < startedAt) return setError('It can’t finish before it started.');
     const checked = fromAmountRows(usesProducts ? shownRows : [], productNames);
     if ('error' in checked) return setError(checked.error);
-    // The end is estimated from the machine program's minutes
+    // Dry steps: each batch's loads must be a whole number (or empty = not recorded)
+    const stepBatches: StepBatch[] = [];
+    for (const entry of batches) {
+      const row: StepBatch = { batchId: entry.batchId, workOrderId: entry.workOrderId, tag: entry.tag.trim() };
+      if (type === 'dry') {
+        const text = dryLoadsText(entry.batchId).trim();
+        const value = toPositiveWholeNumber(text);
+        if (text && value === null) return setError('Loads must be a whole number above 0, or empty');
+        row.loads = value;
+      }
+      stepBatches.push(row);
+    }
+    // The end: a hang dry takes the chosen days; otherwise from the machine program's minutes
     const minutes = machinePrograms.find((program) => program.name === machineProgram)?.minutes ?? null;
+    const expectedEndAt = type === 'hang-dry' ? hangDryEnd(startedAt, Number(dryByDays)) : expectedEnd(startedAt, minutes);
     setError(undefined);
 
     // A machine still running another step: offer to finish that one when this one starts (someone may have
@@ -177,10 +218,10 @@ export function StepForm({ type, initial, batch, onSubmit, onCancel, submitting 
       machineProgram,
       washProgramId: type === 'wash' ? washProgramId || null : null,
       products: checked.entries,
-      batches: batches.map((entry) => ({ ...entry, tag: entry.tag.trim() })),
+      batches: stepBatches,
       operator: { uid: operator.id, name: operator.name },
       startedAt,
-      expectedEndAt: expectedEnd(startedAt, minutes),
+      expectedEndAt,
       endedAt,
       note,
     });
@@ -284,11 +325,26 @@ export function StepForm({ type, initial, batch, onSubmit, onCancel, submitting 
       {/* Batches in this step */}
       <div className="space-y-2">
         <p className="text-xs font-medium text-accent-400">Batches{batches.length > 1 ? ' (sharing, each in its own net)' : ''}</p>
+        {type === 'dry' && (
+          <p className="text-xs text-muted-300">
+            Loads: how many of each batch go in this dryer (filled in as what's left to dry; batches dry in smaller loads).
+          </p>
+        )}
         {batches.map((entry, index) => {
           const b = batchById.get(entry.batchId) ?? (entry.batchId === batch.id ? batch : undefined);
           return (
             <div key={entry.batchId} className="flex items-center gap-2">
               <span className="min-w-0 flex-1 truncate">{b ? describe(b) : 'Deleted batch'}</span>
+              {type === 'dry' && (
+                <Input
+                  className="!w-20"
+                  inputMode="numeric"
+                  placeholder="Loads"
+                  value={dryLoadsText(entry.batchId)}
+                  onChange={(e) => setDryLoads({ ...dryLoads, [entry.batchId]: e.target.value })}
+                  aria-label={`Loads of ${b ? batchLabel(b) : 'the batch'} in this dryer`}
+                />
+              )}
               <Input
                 className="!w-24"
                 placeholder="Net / tag"
@@ -313,6 +369,11 @@ export function StepForm({ type, initial, batch, onSubmit, onCancel, submitting 
           />
         )}
       </div>
+
+      {/* Hang drying takes a day or two */}
+      {type === 'hang-dry' && (
+        <Choice label="Should be dry in" options={[...HANG_DRY_DAY_OPTIONS]} value={dryByDays} onChange={setDryByDays} />
+      )}
 
       {/* Who and when */}
       <FieldRow>

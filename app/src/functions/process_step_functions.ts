@@ -158,6 +158,32 @@ export function lastProgramFor(steps: Pick<ProcessStep, 'equipmentIds' | 'machin
   );
 }
 
+// ---------- Drying ----------
+
+// How many of a batch's loads its dry steps have dried so far (running ones count: the loads are in the dryer).
+// A dry step that didn't record loads counts as the whole batch.
+export function loadsDried(batchId: string, steps: Pick<ProcessStep, 'type' | 'batches'>[], batchLoads: number | null | undefined): number {
+  let dried = 0;
+  for (const step of steps) {
+    if (step.type !== 'dry') continue;
+    const entry = step.batches.find((b) => b.batchId === batchId);
+    if (entry) dried += entry.loads ?? batchLoads ?? 1;
+  }
+  return dried;
+}
+
+// Loads still to dry (at least 1, so a new dry step always starts with something); null when the batch has no loads
+export const loadsLeftToDry = (batchLoads: number | null | undefined, dried: number) =>
+  batchLoads ? Math.max(1, batchLoads - dried) : null;
+
+// Hang drying takes a day or two; the operator picks which when starting it
+export const HANG_DRY_DAY_OPTIONS = [
+  { value: '1', label: '1 day' },
+  { value: '2', label: '2 days' },
+] as const;
+
+export const hangDryEnd = (startedAt: string, days: number) => new Date(new Date(startedAt).getTime() + days * 24 * 60 * 60_000).toISOString();
+
 // Newest first, running steps on top
 export const sortSteps = <T extends Pick<ProcessStep, 'startedAt' | 'endedAt'>>(steps: T[]) =>
   [...steps].sort((a, b) => Number(isRunning(b)) - Number(isRunning(a)) || b.startedAt.localeCompare(a.startedAt));
