@@ -161,6 +161,7 @@ Dashboard charts use `accent-600` on a `brand-950` surface (checked for contrast
 | `work-orders` | Laundry booked in: number (WO-0001), reference, status, logistics (none / collection / delivery / both), due day, received / ready / handed-back dates, bags, items, expected items (item, size, quantity) | `clientId`, `clientJobId`, `serviceIds`, `copiedFromId` |
 | `batches` | How a work order's laundry is processed: number (B1), name, status, colour, bags, loads, kg, net/tag, item lines (item, size, quantity, group, per-item services), batch services (service + unit), notes. Sub-batches (B1.1) are batches too, with a reason | `workOrderId` (+ `clientId`, `clientJobId` copied), `itemIds` and `serviceIds` (kept automatically), `parentBatchId` and `splitFromId` (sub-batches) |
 | `process-steps` | Each wash, dry, hang dry, iron or treatment: equipment, machine program, wash recipe, products + amount + unit, batches + net/tag, who, started, expected end, finished, note | `equipmentIds`, `washProgramId`, `batchIds` and `productIds` (kept automatically) |
+| `label-designs` | One per kind of label (package, stain, intake bag; the id is the kind): size in mm, lines (field or fixed text, size, bold). A kind not saved uses its default | – |
 | `counters` | Last number used, e.g. `counters/work-orders → { last: 42 }` | – |
 | `quotes`, `invoices`, `templates` | Name only, for now | – |
 

@@ -14,7 +14,7 @@ export function Page({ title, icon, actions, children }: PageProps) {
   return (
     <div className="flex h-full flex-col">
       <PageHeader title={title} icon={icon} actions={actions} />
-      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">{children}</div>
+      <div className="no-scrollbar min-h-0 flex-1 space-y-2 overflow-y-auto p-3">{children}</div>
     </div>
   );
 }

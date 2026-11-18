@@ -18,6 +18,7 @@ export const EXPORTABLE_COLLECTIONS = [
   'wash-programs',
   'vendors',
   'process-steps',
+  'label-designs',
 ] as const;
 export type ExportableCollection = (typeof EXPORTABLE_COLLECTIONS)[number];
 

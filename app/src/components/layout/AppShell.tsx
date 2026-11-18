@@ -11,7 +11,7 @@ export function AppShell() {
         <Sidebar />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <main className="min-h-0 flex-1 overflow-y-auto">
+        <main className="no-scrollbar min-h-0 flex-1 overflow-y-auto">
           <Outlet />
         </main>
         <MobileNavigation />

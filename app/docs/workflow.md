@@ -496,6 +496,9 @@ Master Bedroom                      ← batch
 Superking Set                       ← package description
 ```
 
+- *(Built in Phase 6a.)* **Setup → Labels** holds one design per kind of label (package, stain can't be removed,
+  intake bag): its size in mm and its lines, each a field (client : job, batch, package description, bag, work order,
+  due date) or fixed text, with a size and bold, shown to scale. Defaults work before anyone edits them.
 - Printed from the batch when its package lines are added, one label per package.
 - Label size is roughly **8 cm × 5 cm** (exact size and printer model to be confirmed).
 - The likely approach: a print page sized exactly to the label, sent through the printer's normal driver. Whether

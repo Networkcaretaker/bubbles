@@ -17,6 +17,14 @@ body {
   background-color: #172554;
 }
 
+/* Scrolls with the mouse wheel, touch or keyboard, but without the grey scrollbar (e.g. the sidebar menu) */
+.no-scrollbar {
+  scrollbar-width: none; /* Firefox */
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none; /* Chrome, Edge, Safari */
+}
+
 @font-face {
   font-family: 'Bubble3D';
   src: url('/font/Bubble3D.ttf') format('truetype');

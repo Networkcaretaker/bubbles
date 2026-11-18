@@ -19,6 +19,7 @@ import {
   WashingMachineIcon,
   Users,
   Bubbles,
+  Tag,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -73,6 +74,7 @@ export const navigation: NavGroup[] = [
       { name: 'Products', href: '/products', icon: FlaskConical },
       { name: 'Wash Recipes', href: '/wash-programs', icon: Droplets },
       { name: 'Vendors', href: '/vendors', icon: Handshake },
+      { name: 'Labels', href: '/labels', icon: Tag },
     ],
   },
   {
@@ -85,9 +87,9 @@ export const navigation: NavGroup[] = [
   {
     title: 'Apps',
     items: [
-      { name: 'Laundry', href: '/users', icon: WashingMachineIcon },
-      { name: 'Logistics', href: '/settings', icon: Van },
-      { name: 'Client', href: '/settings', icon: Users },
+      { name: 'Laundry', href: '/laundry-app', icon: WashingMachineIcon },
+      { name: 'Logistics', href: '/logistics-app', icon: Van },
+      { name: 'Client', href: '/client-app', icon: Users },
     ],
   },
 ];

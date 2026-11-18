@@ -355,9 +355,25 @@ shortcut sends stained items for treatment; marking a sub-batch Ready asks to re
       apart (e.g. a stain that couldn't be removed, packed separately)
 - [x] Automated checks: the loop end to end 10/10; sub-batch checks updated (26/26); drying 17/17
 
-## Phase 6 – Packaging and labels *(outline; waiting on printer model and label size)*
+## Phase 6 – Packaging and labels *(printing waits on the printer model and label size)*
+Decisions (James, 2026-11-18): a Labels section now, printing later. Built in parts: 6a label designs; 6b package
+lines and the labels to print. Three kinds of label: package, stain can't be removed, intake bag. One design per kind,
+made of ordered lines (a field, or fixed text, with a size and bold).
+
+**6a – Label designs**
+- [x] `label-designs` collection (rules deployed), one record per kind (id = kind). A kind not saved yet uses its
+      default (80 × 50 mm): package = Client : Client Job / Batch / PACKAGE; stain = the same + "STAIN CANNOT BE
+      REMOVED"; intake bag = Client / BAG 1/3 / work order
+- [x] Setup → Labels: the three kinds with their size and a to-scale preview (example data), "Default" until saved
+- [x] Design page: width and height (20–200 mm), lines (field from the kind's list, or fixed text; small / medium /
+      large; bold; move up / down; remove; add), live preview, "may not fit" warning, reset to default
+- [x] Data export includes label designs
+- [x] Automated checks: 13/13 pass
+
+**6b – Package lines and labels to print** *(next)*
 - Package lines (batch, description, quantity), descriptions picked from ones used before
-- Label print page sized to the label; "stain cannot be removed" label
+- Labels page: the labels waiting to be printed, from package lines (and intake bags), using the designs
+- Label print page sized to the label (when the printer details are known)
 - Partly packed (moved from 5d): complete sets packed while other items are away for treatment
 
 ## Phase 7 – Outsourcing *(outline)*
