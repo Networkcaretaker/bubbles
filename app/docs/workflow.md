@@ -503,6 +503,9 @@ Superking Set                       ← package description
   printing unless another of the same kind is picked. A fourth kind, the **vendor label**, is for laundry going
   out to a vendor (outsourcing).
 - Printed from the batch when its package lines are added, one label per package.
+- *(Built in Phase 6b, printing to come.)* Package lines are added in the batch's **Packing** section (stored in
+  `packages`); a line can be marked *stain can't be removed* to use the stain label. The work order's **Labels**
+  section shows every label for the order: intake bags, then packages batch by batch, and the total to hand over.
 - Label size is roughly **8 cm × 5 cm** (exact size and printer model to be confirmed).
 - The likely approach: a print page sized exactly to the label, sent through the printer's normal driver. Whether
   printing works from a phone or tablet depends on the printer.

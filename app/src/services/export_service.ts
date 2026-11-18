@@ -19,6 +19,7 @@ export const EXPORTABLE_COLLECTIONS = [
   'vendors',
   'process-steps',
   'label-designs',
+  'packages',
 ] as const;
 export type ExportableCollection = (typeof EXPORTABLE_COLLECTIONS)[number];
 

@@ -27,6 +27,8 @@ import {
 import { DueBadge } from './DueBadge';
 import BatchesSection from './BatchesSection';
 import ExpectedSection from './ExpectedSection';
+import LabelsSection from './LabelsSection';
+import { BagsView } from './BagsView';
 import { TimingWarnings } from './TimingWarnings';
 import { batchHooks } from '../../hooks/batchHooks';
 import { workOrderHooks } from '../../hooks/workOrderHooks';
@@ -264,16 +266,14 @@ export default function Page() {
               {order.bagsCount != null ? plural(order.bagsCount, 'bag') : 'Bags not counted yet'} ·{' '}
               {order.itemsCount != null ? plural(order.itemsCount, 'item') : 'items not counted yet'}
             </DetailRow>
-            {/* Bag labels, as written on each bag (printing comes with the label printer) */}
-            {labels.length > 0 && (
-              <div className="flex flex-wrap gap-2 pt-1">
-                {labels.map((label) => (
-                  <span key={label} className="rounded border border-dashed border-accent-400 bg-brand-950/60 px-2 py-1 font-bold text-white">
-                    {label}
-                  </span>
-                ))}
-              </div>
-            )}
+            {/* Bag labels (tap one to see its items) and the total counted in the batches */}
+            <BagsView
+              order={order}
+              batches={orderBatches}
+              labels={labels}
+              onSetItems={(count) => save({ itemsCount: count }, `Items set to ${count}`)}
+              saving={updateOrder.isPending}
+            />
           </>
         )}
       </Section>
@@ -283,6 +283,9 @@ export default function Page() {
 
       {/* Expected (from a copy, later a quote) against what the batches counted */}
       <ExpectedSection order={order} />
+
+      {/* Every label for the order: intake bags and packages */}
+      <LabelsSection order={order} batches={orderBatches} clientJob={clientJob} clientName={client?.name} name={name} />
 
       {/* Services */}
       <Section title={`Services${serviceIds.length ? ` (${serviceIds.length})` : ''}`} actions={editButton('services', 'Edit services')}>

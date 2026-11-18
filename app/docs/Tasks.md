@@ -387,10 +387,26 @@ made of ordered lines (a field, or fixed text, with a size and bold).
       include a new Vendor field (the vendor's name). James's "Vendor label" design moved from Intake bag to this
       kind. Checks 21/21
 
-**6b – Package lines and labels to print** *(next)*
-- Package lines (batch, description, quantity), descriptions picked from ones used before
-- Labels page: the labels waiting to be printed, from package lines (and intake bags), using the designs
-- Label print page sized to the label (when the printer details are known)
+**6b – Package lines and labels**
+Decisions (James, 2026-11-18): packing on the batch, all the order's labels on the work order; package lines in their
+own collection (`packages`); a package line can be ticked "stain can't be removed" to use the stain label.
+- [x] `packages` collection (rules deployed): work order, batch (+ client, job copied), description, quantity, stain
+- [x] Batch page: Packing section: the Client Job's packing style, package lines (description × how many, Stain badge,
+      edit, remove), add with descriptions used before suggested (most used first); "Show labels" previews each
+      line's labels to scale with its copies, using the kind's default design (the stain design for stain lines)
+- [x] Work order page: Labels section: intake bag labels (one per bag, "Villa Sol 1/3"), packages batch by batch
+      (linked) with the total to hand over, and previews. A walk-in's labels show just the client name
+- [x] Delete protection: batches with package lines. Data export includes packages
+- [x] Automated checks: 16/16 pass
+- [x] Bags on the work order (James, 2026-11-18): tap a bag label to see what was in it (items and amounts from the
+      batches that came only from that bag, with a total; batches from several bags listed as shared, not split);
+      "N items counted in the batches", and "Set the work order's items to N" when it differs. Batches not linked to
+      a bag are listed. Checks 6/6
+- [x] Merged bags (James, 2026-11-18): a batch made from several bags lists all its items under its first bag ("Includes
+      bag 2/4"); the other bags say where they are ("listed with Woods 1/4", tap to open it). Every item shows once and
+      the bag totals add up to the count. Checks 7/7 (James's Woods example)
+- Next: printing (a print page sized to the label, from the batch and the work order) when the printer is known;
+  partly packed (from 5d)
 - Partly packed (moved from 5d): complete sets packed while other items are away for treatment
 
 ## Phase 7 – Outsourcing *(outline)*

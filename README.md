@@ -161,6 +161,7 @@ Dashboard charts use `accent-600` on a `brand-950` surface (checked for contrast
 | `work-orders` | Laundry booked in: number (WO-0001), reference, status, logistics (none / collection / delivery / both), due day, received / ready / handed-back dates, bags, items, expected items (item, size, quantity) | `clientId`, `clientJobId`, `serviceIds`, `copiedFromId` |
 | `batches` | How a work order's laundry is processed: number (B1), name, status, colour, bags, loads, kg, net/tag, item lines (item, size, quantity, group, per-item services), batch services (service + unit), notes. Sub-batches (B1.1) are batches too, with a reason | `workOrderId` (+ `clientId`, `clientJobId` copied), `itemIds` and `serviceIds` (kept automatically), `parentBatchId` and `splitFromId` (sub-batches) |
 | `process-steps` | Each wash, dry, hang dry, iron or treatment: equipment, machine program, wash recipe, products + amount + unit, batches + net/tag, who, started, expected end, finished, note | `equipmentIds`, `washProgramId`, `batchIds` and `productIds` (kept automatically) |
+| `packages` | Package lines: how a batch goes back, e.g. Superking Set × 2 (2 packages, 2 labels); stain can't be removed | `workOrderId`, `batchId` (+ `clientId`, `clientJobId` copied) |
 | `label-designs` | Label designs: kind (package, stain, intake bag), name, size in mm, lines (field, fixed text or space; size, weight, colour, italic), default for its kind. The built-ins have the kind as their id (not saved = its default); your own designs have their own ids | – |
 | `counters` | Last number used, e.g. `counters/work-orders → { last: 42 }` | – |
 | `quotes`, `invoices`, `templates` | Name only, for now | – |
@@ -169,7 +170,7 @@ Every record also has `timestamp` and `createdBy`.
 
 **Deleting is protected.** `src/services/relationships.ts` lists what uses each kind of record; a record can't be
 deleted while anything listed there points at it (the message says what, e.g. "3 work orders use it"). Today: clients
-and client jobs are protected by work orders; work orders by their batches; batches by their sub-batches (and a sub-batch while it holds items) and process steps;
+and client jobs are protected by work orders; work orders by their batches; batches by their sub-batches (and a sub-batch while it holds items), process steps and package lines;
 equipment by process steps; items by batches; services by item
 prices, item default processes, work orders and batches;
 products by wash recipes and process steps; wash recipes by Client Job overrides and process steps; vendors by services. Each item category can be the default of only one wash recipe. Deleting a client also deletes

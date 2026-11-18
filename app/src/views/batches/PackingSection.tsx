@@ -1,0 +1,188 @@
+import { useId, useMemo, useState } from 'react';
+import type { FormEvent } from 'react';
+import { Eye, EyeOff, Pencil, Plus, Trash2, X } from 'lucide-react';
+import type { Batch } from '../../types/batch_interface';
+import type { ClientJob } from '../../types/client_job_interface';
+import type { WorkOrder } from '../../types/work_order_interface';
+import type { PackageLine } from '../../types/package_interface';
+import { Section } from '../../components/ui/Card';
+import { Badge } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
+import { IconButton } from '../../components/ui/IconButton';
+import { CheckChip, Field, FieldRow, FormActions, Input } from '../../components/ui/Form';
+import { ErrorState, Spinner } from '../../components/ui/States';
+import { LabelCards } from '../../components/labels/LabelCards';
+import { plural, toPositiveWholeNumber } from '../../functions/shared_functions';
+import { labelNames, packageCount, packageLabels, usedDescriptions } from '../../functions/package_functions';
+import { packageHooks } from '../../hooks/packageHooks';
+import { labelHooks } from '../../hooks/labelHooks';
+import { toast } from '../../stores/toastStore';
+import { confirmDialog } from '../../stores/confirmStore';
+
+interface PackingSectionProps {
+  batch: Batch;
+  order?: WorkOrder;
+  clientJob?: ClientJob;
+  clientName?: string;
+}
+
+// How the batch goes back: package lines ("Superking Set × 2") and the labels they print. Packing happens batch by
+// batch as each one is finished; the Client Job's packing style says how.
+export default function PackingSection({ batch, order, clientJob, clientName }: PackingSectionProps) {
+  const lines = packageHooks.useForBatch(batch.id);
+  const { data: allLines = [] } = packageHooks.useList();
+  const { data: designs = [] } = labelHooks.useList();
+  const createLine = packageHooks.useCreate();
+  const updateLine = packageHooks.useUpdate();
+  const removeLine = packageHooks.useRemove();
+  const [editing, setEditing] = useState<string | 'new' | null>(null);
+  const [showLabels, setShowLabels] = useState(false);
+
+  const linesData = lines.data;
+  const packed = useMemo(() => linesData ?? [], [linesData]);
+  const suggestions = useMemo(() => usedDescriptions(allLines), [allLines]);
+  const labels = useMemo(
+    () => packageLabels(packed, new Map([[batch.id, batch]]), order, labelNames(clientName, clientJob), designs),
+    [packed, batch, order, clientName, clientJob, designs],
+  );
+  const total = packageCount(packed);
+  const editingLine = editing && editing !== 'new' ? packed.find((line) => line.id === editing) : undefined;
+
+  const save = async (values: Pick<PackageLine, 'description' | 'quantity' | 'stain'>) => {
+    try {
+      if (editingLine) await updateLine.mutateAsync({ id: editingLine.id, changes: values });
+      else {
+        await createLine.mutateAsync({
+          ...values,
+          workOrderId: batch.workOrderId,
+          batchId: batch.id,
+          clientId: batch.clientId,
+          clientJobId: batch.clientJobId,
+        });
+      }
+    } catch {
+      return; // The error message is shown automatically; keep the form open
+    }
+    toast.success(editingLine ? 'Package line saved' : `${values.description} × ${values.quantity} added`);
+    setEditing(null);
+  };
+
+  const remove = async (line: PackageLine) => {
+    const confirmed = await confirmDialog({ title: `Remove ${line.description} × ${line.quantity}?`, confirmLabel: 'Remove', danger: true });
+    if (!confirmed) return;
+    try {
+      await removeLine.mutateAsync(line.id);
+    } catch {
+      return;
+    }
+    toast.success('Package line removed');
+  };
+
+  return (
+    <Section
+      title={`Packing${total ? ` (${plural(total, 'package')})` : ''}`}
+      actions={
+        <IconButton icon={editing === 'new' ? X : Plus} label={editing === 'new' ? 'Cancel' : 'Add package line'} active={editing === 'new'} onClick={() => setEditing(editing === 'new' ? null : 'new')} />
+      }
+    >
+      {clientJob?.packingStyle && (
+        <p className="text-xs text-accent-100">
+          <span className="text-muted-300">{clientJob.name} packing style:</span> {clientJob.packingStyle}
+        </p>
+      )}
+
+      {(editing === 'new' || editingLine) && (
+        <div className="rounded-lg border border-accent-500/30 bg-brand-900/30 p-3">
+          <PackageLineForm
+            key={editing}
+            initial={editingLine}
+            suggestions={suggestions}
+            onSubmit={save}
+            onCancel={() => setEditing(null)}
+            submitting={createLine.isPending || updateLine.isPending}
+          />
+        </div>
+      )}
+
+      {lines.isLoading && <Spinner className="h-5 w-5" />}
+      {lines.error && <ErrorState message={lines.error.message} onRetry={() => lines.refetch()} />}
+      {!lines.isLoading && packed.length === 0 && editing !== 'new' && (
+        <p className="text-muted-300">Nothing packed yet. Use + to add a package line, e.g. Superking Set × 2.</p>
+      )}
+
+      {packed.map((line) => (
+        <div key={line.id} className="flex items-center gap-2 border-l-2 border-accent-400 pl-3">
+          <p className="min-w-0 flex-1 truncate">
+            <span className="font-bold">{line.description}</span> <span className="text-accent-300">× {line.quantity}</span>
+          </p>
+          {line.stain && <Badge tone="danger">Stain</Badge>}
+          <IconButton icon={Pencil} label={`Edit ${line.description}`} onClick={() => setEditing(line.id)} />
+          <IconButton icon={Trash2} label={`Remove ${line.description}`} onClick={() => remove(line)} disabled={removeLine.isPending} />
+        </div>
+      ))}
+
+      {packed.length > 0 && (
+        <>
+          <Button variant="secondary" icon={showLabels ? EyeOff : Eye} onClick={() => setShowLabels(!showLabels)}>
+            {showLabels ? 'Hide labels' : `Show labels (${total})`}
+          </Button>
+          {showLabels && (
+            <div className="overflow-x-auto">
+              <LabelCards labels={labels} />
+            </div>
+          )}
+        </>
+      )}
+    </Section>
+  );
+}
+
+interface PackageLineFormProps {
+  initial?: PackageLine;
+  suggestions: string[];
+  onSubmit: (values: Pick<PackageLine, 'description' | 'quantity' | 'stain'>) => Promise<void>;
+  onCancel: () => void;
+  submitting: boolean;
+}
+
+// Description (typed, or picked from ones used before), how many, and whether it's a stain that can't be removed
+function PackageLineForm({ initial, suggestions, onSubmit, onCancel, submitting }: PackageLineFormProps) {
+  const [description, setDescription] = useState(initial?.description ?? '');
+  const [quantity, setQuantity] = useState(String(initial?.quantity ?? 1));
+  const [stain, setStain] = useState(initial?.stain ?? false);
+  const [errors, setErrors] = useState<{ description?: string; quantity?: string }>({});
+  const listId = useId();
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    const count = toPositiveWholeNumber(quantity);
+    const next: typeof errors = {};
+    if (!description.trim()) next.description = 'Describe the package, e.g. Superking Set';
+    if (count === null) next.quantity = 'How many? 1 or more';
+    setErrors(next);
+    if (Object.keys(next).length || count === null) return;
+    await onSubmit({ description: description.trim(), quantity: count, stain });
+  };
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="space-y-3">
+      <FieldRow>
+        <Field label="Package" required error={errors.description} hint="Pick one used before or type a new one">
+          <Input value={description} onChange={(e) => setDescription(e.target.value)} list={listId} aria-invalid={Boolean(errors.description)} autoFocus={!initial} />
+          <datalist id={listId}>
+            {suggestions.map((text) => (
+              <option key={text} value={text} />
+            ))}
+          </datalist>
+        </Field>
+        <Field label="How many" required error={errors.quantity} hint="Identical packages: one label each">
+          <Input type="number" min={1} inputMode="numeric" value={quantity} onChange={(e) => setQuantity(e.target.value)} aria-invalid={Boolean(errors.quantity)} />
+        </Field>
+      </FieldRow>
+      <CheckChip checked={stain} onChange={() => setStain(!stain)}>
+        Stain can’t be removed (packed on its own, stain label)
+      </CheckChip>
+      <FormActions onCancel={onCancel} submitting={submitting} submitLabel={initial ? 'Save' : 'Add package'} />
+    </form>
+  );
+}

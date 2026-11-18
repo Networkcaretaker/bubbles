@@ -24,6 +24,7 @@ export const USED_BY: Record<string, UsageCheck[]> = {
   batches: [
     { collection: 'batches', field: 'parentBatchId', label: 'sub-batch', labelPlural: 'sub-batches' },
     { collection: 'process-steps', field: 'batchIds', contains: true, label: 'process step' },
+    { collection: 'packages', field: 'batchId', label: 'package line' },
   ],
   equipment: [
     { collection: 'process-steps', field: 'equipmentIds', contains: true, label: 'process step' },

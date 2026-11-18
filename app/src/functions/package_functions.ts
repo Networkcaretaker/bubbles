@@ -1,0 +1,94 @@
+import type { PackageLine } from '../types/package_interface';
+import type { LabelDesign, LabelKind } from '../types/label_interface';
+import type { Batch } from '../types/batch_interface';
+import type { WorkOrder } from '../types/work_order_interface';
+import { defaultDesignFor } from './label_functions';
+import type { LabelData } from './label_functions';
+import { bagLabels, formatDueDate, workOrderNumber } from './work_order_functions';
+
+// Packages in a list of lines: Superking Set × 2 + Towels × 3 = 5
+export const packageCount = (lines: Pick<PackageLine, 'quantity'>[]) => lines.reduce((total, line) => total + line.quantity, 0);
+
+// Descriptions used before, most used first, for suggestions ("Superking Set", "Towels"…)
+export function usedDescriptions(lines: Pick<PackageLine, 'description'>[]): string[] {
+  const counts = new Map<string, { text: string; count: number }>();
+  for (const line of lines) {
+    const text = line.description.trim();
+    if (!text) continue;
+    const key = text.toLowerCase();
+    const entry = counts.get(key);
+    if (entry) entry.count += 1;
+    else counts.set(key, { text, count: 1 });
+  }
+  return [...counts.values()].sort((a, b) => b.count - a.count || a.text.localeCompare(b.text)).map((entry) => entry.text);
+}
+
+// The kind of label a package line prints
+export const packageLabelKind = (line: Pick<PackageLine, 'stain'>): LabelKind => (line.stain ? 'stain' : 'package');
+
+// Names shown on labels: "Mallorca Properties", "Villa Sol"
+export interface LabelNames {
+  client?: string;
+  clientJob?: string;
+}
+
+// A walk-in's "General" job isn't a place, so its labels show just the client
+export const labelNames = (clientName: string | undefined, job: { name: string; jobType: string } | undefined): LabelNames => ({
+  client: clientName,
+  clientJob: job && job.jobType !== 'general' ? job.name : undefined,
+});
+
+// What one package line's labels print
+export function packageLabelData(
+  line: Pick<PackageLine, 'description'>,
+  batch: Pick<Batch, 'name'> | undefined,
+  order: Pick<WorkOrder, 'number' | 'dueDate'> | undefined,
+  names: LabelNames,
+): LabelData {
+  return {
+    client: names.client,
+    clientJob: names.clientJob,
+    batch: batch?.name,
+    package: line.description,
+    workOrder: order ? workOrderNumber(order) : undefined,
+    dueDate: order?.dueDate ? formatDueDate(order.dueDate) : undefined,
+  };
+}
+
+// One kind of label to print: the design (the kind's default), what goes on it, and how many copies
+export interface LabelToPrint {
+  key: string;
+  design: LabelDesign;
+  data: LabelData;
+  copies: number;
+  caption: string; // e.g. "Superking Set × 2" or "Bag 1 of 3"
+}
+
+// The intake bag labels for a work order: one per bag ("Villa Sol 1/3", "2/3"…). The bag name is the Client Job
+// (or the client's, for a walk-in).
+export function intakeBagLabels(order: Pick<WorkOrder, 'id' | 'number' | 'dueDate' | 'bagsCount'>, bagName: string, names: LabelNames, designs: LabelDesign[]): LabelToPrint[] {
+  const design = defaultDesignFor('intake-bag', designs);
+  if (!design) return [];
+  return bagLabels(bagName, order.bagsCount).map((bag, index) => ({
+    key: `${order.id}-bag-${index + 1}`,
+    design,
+    copies: 1,
+    caption: `Bag ${index + 1} of ${order.bagsCount}`,
+    data: { client: names.client, clientJob: names.clientJob, bag, workOrder: workOrderNumber(order), dueDate: order.dueDate ? formatDueDate(order.dueDate) : undefined },
+  }));
+}
+
+// The package labels for some package lines: one entry per line, with its quantity as copies
+export function packageLabels(
+  lines: PackageLine[],
+  batches: Map<string, Pick<Batch, 'name'>>,
+  order: Pick<WorkOrder, 'number' | 'dueDate'> | undefined,
+  names: LabelNames,
+  designs: LabelDesign[],
+): LabelToPrint[] {
+  return lines.flatMap((line) => {
+    const design = defaultDesignFor(packageLabelKind(line), designs);
+    if (!design) return [];
+    return [{ key: line.id, design, copies: line.quantity, caption: `${line.description} × ${line.quantity}`, data: packageLabelData(line, batches.get(line.batchId), order, names) }];
+  });
+}

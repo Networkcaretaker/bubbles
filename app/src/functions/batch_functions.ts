@@ -343,5 +343,39 @@ export function compareExpected(expected: ExpectedItem[], counted: ExpectedItem[
   return rows;
 }
 
+// ---------- Bags ----------
+
+// Every item counted across a work order's batches and sub-batches (each item is only ever in one place)
+export const countedItems = (batches: Pick<Batch, 'itemLines'>[]) => batches.reduce((total, batch) => total + itemCount(batch.itemLines ?? []), 0);
+
+export interface BagContents {
+  items: ExpectedItem[]; // Per item and size, from the batches listed under this bag
+  total: number;
+  merged: { batch: Batch; otherBags: number[] }[]; // Batches listed here that also came from other bags
+  listedElsewhere: { batch: Batch; firstBag: number }[]; // Batches from this bag whose items are listed with an earlier bag
+}
+
+// What was in one bag, for the client. Items are counted per batch, so each batch is listed under one bag: the first
+// (lowest) bag it came from (James, 2026-11-18). A batch merged from bags 1 and 2 lists all its items under bag 1,
+// and bag 2 says where they are, so every item shows once and the bag totals add up to the count.
+export function bagContents(bag: number, batches: Batch[]): BagContents {
+  const fromBag = batches.filter((batch) => batch.bagNumbers?.includes(bag) && (batch.itemLines ?? []).length > 0);
+  const firstBag = (batch: Batch) => Math.min(...batch.bagNumbers);
+  const here = fromBag.filter((batch) => firstBag(batch) === bag);
+  const items = totalsByItem(here.flatMap((batch) => batch.itemLines ?? []));
+  // A merged batch is named once, even if its sub-batches (which copy its bags) hold some of its items
+  const mainOf = (batch: Batch) => batches.find((b) => b.id === batch.parentBatchId) ?? batch;
+  const unique = (list: Batch[]) => [...new Map(list.map((batch) => [mainOf(batch).id, mainOf(batch)])).values()];
+  return {
+    items,
+    total: items.reduce((sum, entry) => sum + entry.quantity, 0),
+    merged: unique(here.filter((batch) => batch.bagNumbers.length > 1)).map((batch) => ({ batch, otherBags: batch.bagNumbers.filter((other) => other !== bag) })),
+    listedElsewhere: unique(fromBag.filter((batch) => firstBag(batch) !== bag)).map((batch) => ({ batch, firstBag: firstBag(batch) })),
+  };
+}
+
+// Batches holding items that don't say which bag they came from
+export const batchesWithoutBags = (batches: Batch[]) => batches.filter((batch) => !(batch.bagNumbers?.length) && (batch.itemLines ?? []).length > 0);
+
 // Group labels used so far in a batch, for suggestions
 export const groupNames = (lines: BatchItemLine[]) => [...new Set(lines.map((line) => line.group?.trim() ?? '').filter(Boolean))];
