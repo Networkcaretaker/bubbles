@@ -1,5 +1,4 @@
 import {
-  LayoutDashboard,
   ClipboardList,
   Layers,
   Building2,
@@ -11,12 +10,15 @@ import {
   Shirt,
   UserCog,
   Settings,
-  FileStack,
   Wrench,
   FlaskConical,
   Droplets,
   Handshake,
   Gauge,
+  Van,
+  WashingMachineIcon,
+  Users,
+  Bubbles,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -36,21 +38,21 @@ export interface NavGroup {
 export const navigation: NavGroup[] = [
   {
     items: [
-      { name: 'Dashboard', href: '/', icon: LayoutDashboard, pinned: true },
+      { name: 'Bubbles LIMS', href: '/', icon: Bubbles, pinned: true },
     ],
   },
   {
     title: 'Work',
     items: [
       { name: 'Work Orders', href: '/work-orders', icon: ClipboardList, pinned: true },
-      { name: 'Batches', href: '/batches', icon: Layers },
-      { name: 'Machines', href: '/machines', icon: Gauge },
+      { name: 'Batches', href: '/batches', icon: Layers, pinned: true  },
+      { name: 'Machines', href: '/machines', icon: Gauge, pinned: true },
     ],
   },
   {
     title: 'Customers',
     items: [
-      { name: 'Clients', href: '/clients', icon: Building2, pinned: true },
+      { name: 'Clients', href: '/clients', icon: Building2 },
       { name: 'Client Jobs', href: '/client-jobs', icon: Briefcase },
       { name: 'Contacts', href: '/contacts', icon: Contact },
     ],
@@ -59,7 +61,7 @@ export const navigation: NavGroup[] = [
     title: 'Billing',
     items: [
       { name: 'Quotes', href: '/quotes', icon: FileText },
-      { name: 'Invoices', href: '/invoices', icon: Receipt, pinned: true },
+      { name: 'Invoices', href: '/invoices', icon: Receipt },
     ],
   },
   {
@@ -71,9 +73,21 @@ export const navigation: NavGroup[] = [
       { name: 'Products', href: '/products', icon: FlaskConical },
       { name: 'Wash Recipes', href: '/wash-programs', icon: Droplets },
       { name: 'Vendors', href: '/vendors', icon: Handshake },
-      { name: 'Templates', href: '/templates', icon: FileStack },
+    ],
+  },
+  {
+    title: 'Admin',
+    items: [
       { name: 'Users', href: '/users', icon: UserCog },
       { name: 'Settings', href: '/settings', icon: Settings },
+    ],
+  },
+  {
+    title: 'Apps',
+    items: [
+      { name: 'Laundry', href: '/users', icon: WashingMachineIcon },
+      { name: 'Logistics', href: '/settings', icon: Van },
+      { name: 'Client', href: '/settings', icon: Users },
     ],
   },
 ];

@@ -7,7 +7,7 @@ import { DataList } from '../../components/ui/DataList';
 import { EmptyState } from '../../components/ui/States';
 import { Field, FieldRow, Input, Select } from '../../components/ui/Form';
 import { matchesSearch } from '../../lib/search';
-import { BATCH_FILTER_OPTIONS, batchLabel, matchesBatchFilter } from '../../functions/batch_functions';
+import { BATCH_FILTER_OPTIONS, batchLabel, formatWaiting, matchesBatchFilter, waitingFor } from '../../functions/batch_functions';
 import { workOrderName, workOrderNumber } from '../../functions/work_order_functions';
 import { batchHooks } from '../../hooks/batchHooks';
 import { workOrderHooks } from '../../hooks/workOrderHooks';
@@ -73,6 +73,7 @@ export default function Main() {
               bagsCount={order?.bagsCount}
               name={workOrderName(jobById.get(batch.clientJobId), clientNames.get(batch.clientId))}
               clientJob={jobById.get(batch.clientJobId)}
+              waiting={batch.parentBatchId ? '' : formatWaiting(waitingFor(batch, batches.data ?? []))}
               expanded={expandedId === batch.id}
               onToggle={() => setExpandedId((current) => (current === batch.id ? null : batch.id))}
             />

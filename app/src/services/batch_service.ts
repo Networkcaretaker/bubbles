@@ -14,6 +14,7 @@ import {
   serviceIdsOf,
   sortBatches,
   subBatchReasonLabel,
+  subBatchStartStatus,
   workOrderStatusFromBatches,
 } from '../functions/batch_functions';
 import type { LineMove } from '../functions/batch_functions';
@@ -165,7 +166,7 @@ export const batchService = {
           splitFromId: source.parentBatchId ? sourceId : null,
           reason,
           name: name.trim() || subBatchReasonLabel(reason),
-          status: source.status === 'rejoined' ? 'counted' : source.status,
+          status: subBatchStartStatus(reason, source.status),
           colour: source.colour ?? null,
           bagNumbers: source.bagNumbers ?? [],
           loads: null,

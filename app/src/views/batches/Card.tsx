@@ -1,4 +1,5 @@
-import { ClipboardList, Info, Package, Ruler } from 'lucide-react';
+import { ClipboardList, Hourglass, Info, Package, Ruler } from 'lucide-react';
+import { WaitingBadge } from './WaitingBadge';
 import type { Batch } from '../../types/batch_interface';
 import type { ClientJob } from '../../types/client_job_interface';
 import { Card as BaseCard, CardAction, CardActions, CardSection, DetailRow } from '../../components/ui/Card';
@@ -13,22 +14,29 @@ interface CardProps {
   orderLabel?: string; // "WO-0007"
   bagsCount?: number | null;
   clientJob?: ClientJob;
+  waiting?: string; // "Waiting for B1.1 Stain treatment (2 items)", when its items are away
   expanded: boolean;
   onToggle: () => void;
 }
 
-export default function Card({ batch, name, orderLabel, bagsCount, clientJob, expanded, onToggle }: CardProps) {
+export default function Card({ batch, name, orderLabel, bagsCount, clientJob, waiting, expanded, onToggle }: CardProps) {
   const size = formatBatchSize(batch);
   return (
     <BaseCard
       title={batchLabel(batch)}
       subtitle={`${name}${orderLabel ? ` · ${orderLabel}` : ''}`}
       avatar={<JobIcon job={{ jobType: clientJob?.jobType ?? 'residential' }} />}
-      badge={<Badge tone={BATCH_STATUS_TONES[batch.status]}>{batchStatusLabel(batch.status)}</Badge>}
+      badge={
+        <span className="flex flex-col items-end gap-1">
+          <Badge tone={BATCH_STATUS_TONES[batch.status]}>{batchStatusLabel(batch.status)}</Badge>
+          <WaitingBadge text={waiting ?? ''} short />
+        </span>
+      }
       expanded={expanded}
       onToggle={onToggle}
     >
       <CardSection>
+        {waiting && <DetailRow icon={Hourglass}>{waiting}</DetailRow>}
         <DetailRow icon={ClipboardList}>
           {name}
           {orderLabel ? ` · ${orderLabel}` : ''}

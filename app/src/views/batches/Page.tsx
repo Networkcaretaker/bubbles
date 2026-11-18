@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ClipboardList, Layers, Pencil, Plus, Split, Trash2, Undo2, X } from 'lucide-react';
+import { ArrowLeft, ClipboardList, Layers, Pencil, Plus, Sparkles, Split, Trash2, Undo2, X } from 'lucide-react';
+import { WaitingBadge } from './WaitingBadge';
 import { Button } from '../../components/ui/Button';
 import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
@@ -15,6 +16,9 @@ import {
   BATCH_STATUS_OPTIONS,
   BATCH_STATUS_TONES,
   batchCategories,
+  canSendForTreatment,
+  formatWaiting,
+  waitingFor,
   batchCode,
   batchColourLabel,
   batchLabel,
@@ -64,7 +68,8 @@ export default function Page() {
   const removeLine = batchHooks.useRemoveItemLine();
   const { editing, setEditing, editButton } = useSectionEditing<EditingSection>();
   const [lineEditing, setLineEditing] = useState<string | 'new' | null>(null);
-  const [moving, setMoving] = useState<'split' | 'return' | null>(null);
+  // Moving items: split off (from the Sub-batches section, or 'treat' = the stains shortcut), or return
+  const [moving, setMoving] = useState<'split' | 'treat' | 'return' | null>(null);
   const { data: orderBatches = [] } = batchHooks.useForWorkOrder(batch?.workOrderId);
   const splitOff = batchHooks.useSplitOff();
   const returnItems = batchHooks.useReturnItems();
@@ -103,7 +108,26 @@ export default function Page() {
     setEditing(null);
   };
 
-  const saveStatus = (status: BatchStatus) => save({ status }, `${batchLabel(batch)}: ${batchStatusLabel(status)}`);
+  // A sub-batch marked Ready offers to send its items back to the main batch (No: e.g. stains that couldn't be
+  // removed, packed separately)
+  const saveStatus = async (status: BatchStatus) => {
+    await save({ status }, `${batchLabel(batch)}: ${batchStatusLabel(status)}`);
+    if (status !== 'ready' || !isSubBatch(batch) || (batch.itemLines ?? []).length === 0) return;
+    const main = orderBatches.find((b) => b.id === batch.parentBatchId);
+    const back = await confirmDialog({
+      title: `Return its items to ${main ? batchLabel(main) : 'the main batch'} now?`,
+      message: `${plural(itemCount(batch.itemLines ?? []), 'item')} go back into the main batch, and ${batchLabel(batch)} is kept as history (Rejoined). Choose No to keep them apart, e.g. a stain that couldn't be removed and is packed separately.`,
+      confirmLabel: 'Yes, return them',
+      cancelLabel: 'No, keep them apart',
+    });
+    if (!back) return;
+    try {
+      await returnItems.mutateAsync({ subId: batch.id, moves: (batch.itemLines ?? []).map((line) => ({ lineId: line.id, quantity: line.quantity })) });
+    } catch {
+      return;
+    }
+    toast.success(main ? `Items returned to ${batchLabel(main)}` : 'Items returned');
+  };
   const currentIndex = BATCH_STATUS_OPTIONS.findIndex((option) => option.value === batch.status);
   const next = nextBatchStatus(batch.status);
 
@@ -152,11 +176,12 @@ export default function Page() {
   const subBatches = orderBatches.filter((b) => b.parentBatchId === (mainBatch?.id ?? batch.id));
   const splitFrom = batch.splitFromId ? orderBatches.find((b) => b.id === batch.splitFromId) : undefined;
   const awayCount = isSub ? 0 : subBatches.reduce((total, sub) => total + itemCount(sub.itemLines ?? []), 0);
+  const waitingText = isSub ? '' : formatWaiting(waitingFor(batch, orderBatches));
   const rejoined = batch.status === 'rejoined';
 
   const handleMove = async ({ reason, name: subName, moves }: MoveItemsValues) => {
     try {
-      if (moving === 'split') {
+      if (moving === 'split' || moving === 'treat') {
         const created = await splitOff.mutateAsync({ sourceId: batch.id, moves, reason, name: subName });
         toast.success(`${batchLabel(created)} made`);
         setMoving(null);
@@ -204,7 +229,33 @@ export default function Page() {
           </div>
           <Badge tone={BATCH_STATUS_TONES[batch.status]}>{batchStatusLabel(batch.status)}</Badge>
         </div>
+        {/* Items away in sub-batches: why it's on the shelf */}
+        {waitingText && (
+          <div className="pt-2">
+            <WaitingBadge text={waitingText} />
+          </div>
+        )}
+        {/* Second inspection: stains found while drying, ironing or packing */}
+        {canSendForTreatment(batch) && moving === null && (
+          <div className="pt-2">
+            <Button variant="secondary" onClick={() => setMoving('treat')}>
+              <Sparkles className="h-4 w-4" /> Found stains? Send items for treatment
+            </Button>
+          </div>
+        )}
       </Panel>
+
+      {moving === 'treat' && (
+        <Section title="Send items for treatment">
+          <p className="text-xs text-muted-300">
+            The items go into a sub-batch that starts at Treatment, then goes back through washing, drying and ironing, and returns
+            here. The rest of {batchLabel(batch)} waits for them.
+          </p>
+          <div className="rounded-lg border border-accent-500/30 bg-brand-900/30 p-3">
+            <MoveItemsForm mode="split" lines={lines} items={itemById} onSubmit={handleMove} onCancel={() => setMoving(null)} submitting={splitOff.isPending} />
+          </div>
+        </Section>
+      )}
 
       {/* A sub-batch: where it belongs and moving its items on */}
       {isSub && (
@@ -245,7 +296,7 @@ export default function Page() {
               </Button>
             </div>
           )}
-          {moving && (
+          {(moving === 'split' || moving === 'return') && (
             <div className="rounded-lg border border-accent-500/30 bg-brand-900/30 p-3">
               <MoveItemsForm
                 mode={moving}

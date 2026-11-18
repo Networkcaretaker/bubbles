@@ -343,12 +343,22 @@ Decisions (James, 2026-11-18): dry steps record the loads dried per batch and th
       Nothing once the order is Ready
 - [x] Automated checks: 17/17 pass; 5a 25/25 and 5b 19/19 still pass
 
-**5d – Treatment loop and statuses**
-- Second inspection at ironing; *waiting for treatment*, *partly packed*
+**5d – Treatment loop**
+Decisions (James, 2026-11-18): "waiting for treatment" is worked out and shown as a badge, not a stored status; a
+shortcut sends stained items for treatment; marking a sub-batch Ready asks to return its items. Partly packed and
+"stain cannot be removed" move to Phase 6 and Phase 12.
+- [x] Waiting badge: a main batch with sub-batches still holding items and not Ready shows "Waiting for B1.1 Stain
+      treatment (2 items)" on its page, and "Waiting" in the work order's batch list and the Batches list
+- [x] Second inspection: while a batch is Drying, Ironing or Packing, "Found stains? Send items for treatment" opens
+      the split form (Stain treatment). Stain-treatment sub-batches start at Treatment
+- [x] Marking a sub-batch Ready asks "Return its items to B1 now?": Yes returns everything (Rejoined); No keeps them
+      apart (e.g. a stain that couldn't be removed, packed separately)
+- [x] Automated checks: the loop end to end 10/10; sub-batch checks updated (26/26); drying 17/17
 
 ## Phase 6 – Packaging and labels *(outline; waiting on printer model and label size)*
 - Package lines (batch, description, quantity), descriptions picked from ones used before
 - Label print page sized to the label; "stain cannot be removed" label
+- Partly packed (moved from 5d): complete sets packed while other items are away for treatment
 
 ## Phase 7 – Outsourcing *(outline)*
 - Outsourcing record (vendor, out/back, reference, status, returned count, vendor invoice and payment)
@@ -391,7 +401,10 @@ data") until there's enough test data to show. Then each widget is connected her
 ## Phase 12 – Issues and photos *(outline; moved from 4c, James 2026-11-16)*
 - Issues: note + photos, linked to a batch (optionally an item line), where found (intake, after washing, ironing),
   status (found → reported to client → in treatment → removed / cannot be removed)
-- Raising an issue offers to move the affected items into a sub-batch (4b's split)
+- Raising an issue offers to move the affected items into a sub-batch (4b's split; the 5d "send for treatment"
+  shortcut is where issues found at ironing will start)
+- Closing an issue as "cannot be removed" (moved from 5d): the client is told, the item is packed separately with its
+  label (Phase 6)
 - Firebase Storage rules for the photos (Storage is already activated)
 
 ---

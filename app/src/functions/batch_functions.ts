@@ -121,6 +121,33 @@ export const SUB_BATCH_REASON_OPTIONS: Option<SubBatchReason>[] = [
 
 export const subBatchReasonLabel = (reason?: SubBatchReason | null) => labelFrom(SUB_BATCH_REASON_OPTIONS, reason ?? undefined);
 
+// The sub-batches a main batch is waiting for: still holding items and not Ready yet (e.g. in stain treatment).
+// Worked out, not stored: it clears itself when the items come back or the sub-batch is ready.
+export function waitingFor<T extends Pick<Batch, 'parentBatchId' | 'status' | 'itemLines'>>(batch: Pick<Batch, 'id'>, batches: T[]): T[] {
+  return batches.filter(
+    (sub) => sub.parentBatchId === batch.id && sub.status !== 'ready' && sub.status !== 'rejoined' && (sub.itemLines ?? []).length > 0,
+  );
+}
+
+// "Waiting for B1.1 Stain treatment (2 items)" / "Waiting for 2 sub-batches (5 items)", or '' when it isn't waiting
+export function formatWaiting(subs: Pick<Batch, 'number' | 'subNumber' | 'name' | 'itemLines'>[]): string {
+  if (subs.length === 0) return '';
+  const total = subs.reduce((sum, sub) => sum + itemCount(sub.itemLines ?? []), 0);
+  return subs.length === 1
+    ? `Waiting for ${batchLabel(subs[0])} (${plural(total, 'item')})`
+    : `Waiting for ${subs.length} sub-batches (${plural(total, 'item')})`;
+}
+
+// Where a batch is in the loop when stains are found: sending items back for treatment makes sense from here
+export const canSendForTreatment = (batch: Pick<Batch, 'parentBatchId' | 'status' | 'itemLines'>) =>
+  !batch.parentBatchId && ['drying', 'ironing', 'packing'].includes(batch.status) && (batch.itemLines ?? []).length > 0;
+
+// A new sub-batch's status: stain treatment starts at Treatment; anything else carries on where the batch was
+export function subBatchStartStatus(reason: SubBatchReason, sourceStatus: BatchStatus): BatchStatus {
+  if (reason === 'stain-treatment') return 'treatment';
+  return sourceStatus === 'rejoined' ? 'counted' : sourceStatus;
+}
+
 // How many of one item line to move
 export interface LineMove {
   lineId: string;

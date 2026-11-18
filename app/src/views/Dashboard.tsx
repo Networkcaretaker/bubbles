@@ -2,11 +2,11 @@ import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowRight,
+  Bubbles,
   Building2,
   ClipboardList,
   Clock,
   FlaskConical,
-  LayoutDashboard,
   Receipt,
   Shirt,
   UserRound,
@@ -65,8 +65,8 @@ export default function Dashboard() {
 
   return (
     <Page
-      title="Dashboard"
-      icon={LayoutDashboard}
+      title="Bubbles LIMS"
+      icon={Bubbles}
       actions={
         <Badge tone="warning">
           <span className="flex items-center gap-1">

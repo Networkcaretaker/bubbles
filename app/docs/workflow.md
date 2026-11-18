@@ -410,6 +410,12 @@ counted → washing → drying → ironing → packing → ready
   So a batch can be **partly packed**.
 - The app shows the batch as *waiting for treatment*, so it's clear why it's on the shelf.
 
+*(Built in Phase 5d.)* "Waiting for B1.1 Stain treatment (2 items)" is worked out from the sub-batches, not set by
+hand, and shows on the batch, the work order and the Batches list. While a batch is drying, ironing or packing,
+**Found stains? Send items for treatment** splits the items into a sub-batch that starts at *treatment*. Marking a
+sub-batch *ready* asks whether to return its items to the main batch now. Partly packed comes with packages (Phase 6);
+"cannot be removed" with issues (Phase 12).
+
 ### When a stain can't be removed
 
 - After treatment, the issue is closed as **cannot be removed**, and the client is told.

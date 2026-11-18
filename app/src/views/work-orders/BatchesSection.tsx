@@ -12,7 +12,8 @@ import { Button } from '../../components/ui/Button';
 import { IconButton } from '../../components/ui/IconButton';
 import { ErrorState, Spinner } from '../../components/ui/States';
 import { plural } from '../../functions/shared_functions';
-import { BATCH_STATUS_TONES, batchCategories, batchLabel, batchStatusLabel, formatBatchSize, formatBags, formatCategories, itemCount, subBatchReasonLabel } from '../../functions/batch_functions';
+import { BATCH_STATUS_TONES, batchCategories, batchLabel, batchStatusLabel, formatBatchSize, formatBags, formatCategories, formatWaiting, itemCount, subBatchReasonLabel, waitingFor } from '../../functions/batch_functions';
+import { WaitingBadge } from '../batches/WaitingBadge';
 import { batchHooks } from '../../hooks/batchHooks';
 import { itemHooks } from '../../hooks/catalogHooks';
 import { toast } from '../../stores/toastStore';
@@ -156,7 +157,10 @@ export default function BatchesSection({ order, clientJob, name }: BatchesSectio
               <span className="block truncate font-bold">{batchLabel(batch)}</span>
               <span className="block truncate text-xs text-muted-300">{details.join(' · ')}</span>
             </span>
-            <Badge tone={BATCH_STATUS_TONES[batch.status]}>{batchStatusLabel(batch.status)}</Badge>
+            <span className="flex shrink-0 flex-col items-end gap-1">
+              <Badge tone={BATCH_STATUS_TONES[batch.status]}>{batchStatusLabel(batch.status)}</Badge>
+              {!sub && <WaitingBadge text={formatWaiting(waitingFor(batch, batches))} short />}
+            </span>
           </Link>
         );
       })}
