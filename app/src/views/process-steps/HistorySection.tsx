@@ -12,6 +12,7 @@ import { IconButton } from '../../components/ui/IconButton';
 import { ErrorState, Spinner } from '../../components/ui/States';
 import { STEP_TYPE_OPTIONS, formatMinutes, formatStepTime, isRunning, stepMinutes, stepTypeLabel } from '../../functions/process_step_functions';
 import { batchLabel } from '../../functions/batch_functions';
+import { formatProductAmount } from '../../functions/washing_functions';
 import { processStepHooks } from '../../hooks/processStepHooks';
 import { equipmentHooks } from '../../hooks/equipmentHooks';
 import { productHooks, washProgramHooks } from '../../hooks/washingHooks';
@@ -129,7 +130,7 @@ export default function HistorySection({ batch }: { batch: Batch }) {
         const running = isRunning(step);
         const machines = step.equipmentIds.map((id) => equipmentNames.get(id) ?? 'Deleted equipment').join(' + ');
         const program = [machines, step.machineProgram, step.washProgramId ? programNames.get(step.washProgramId) : ''].filter(Boolean).join(' · ');
-        const usedProducts = step.products.map((p) => `${productNames.get(p.productId) ?? 'Deleted product'}${p.amount ? ` ${p.amount}` : ''}`).join(', ');
+        const usedProducts = step.products.map((p) => formatProductAmount(p, productNames)).join(', ');
         const others = step.batches.filter((entry) => entry.batchId !== batch.id);
         const ownTag = step.batches.find((entry) => entry.batchId === batch.id)?.tag;
         return (

@@ -1,4 +1,5 @@
 import type { CreatedBy, Timestamp } from './shared_interface';
+import type { ProductAmount } from './product_interface';
 
 export type ProcessStepType = 'wash' | 'dry' | 'hang-dry' | 'iron' | 'treatment';
 
@@ -9,11 +10,8 @@ export interface StepBatch {
   tag: string;
 }
 
-// A product actually used, e.g. Bio detergent "50 ml"
-export interface StepProduct {
-  productId: string;
-  amount: string;
-}
+// A product actually used in the step (in total, not per load), e.g. Oxi Blanco 30 ml
+export type StepProduct = ProductAmount;
 
 // Who did the step: a member of staff (users record id + name at the time)
 export interface StepOperator {

@@ -1,18 +1,20 @@
 import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
-import type { ProcessStep, ProcessStepType, StepBatch, StepProduct } from '../../types/process_step_interface';
+import { Trash2 } from 'lucide-react';
+import type { ProcessStep, ProcessStepType, StepBatch } from '../../types/process_step_interface';
 import type { Batch } from '../../types/batch_interface';
 import type { NewStep } from '../../services/process_step_service';
 import { CheckChip, Field, FieldRow, FormActions, Input, Select, Textarea } from '../../components/ui/Form';
-import { toggleIn } from '../../functions/shared_functions';
-import { Button } from '../../components/ui/Button';
+import { plural, toggleIn } from '../../functions/shared_functions';
 import { IconButton } from '../../components/ui/IconButton';
 import { Toggle } from '../../components/ui/Toggle';
 import { STEP_EQUIPMENT_TYPES, expectedEnd, stepAllowsSeveralEquipment, stepNeedsEquipment, stepTypeLabel } from '../../functions/process_step_functions';
 import { formatProgramSettings } from '../../functions/equipment_functions';
 import { batchLabel, isActiveBatch } from '../../functions/batch_functions';
 import { fromDateTimeInput, toDateTimeInput, workOrderName } from '../../functions/work_order_functions';
+import { amountsForLoads, fromAmountRows, toAmountRows } from '../../functions/washing_functions';
+import type { AmountRow } from '../../functions/washing_functions';
+import { AmountRows } from '../products/AmountRows';
 import { equipmentHooks } from '../../hooks/equipmentHooks';
 import { productHooks, washProgramHooks } from '../../hooks/washingHooks';
 import { userHooks, useCurrentUser } from '../../hooks/userHooks';
@@ -43,7 +45,9 @@ export function StepForm({ type, initial, batch, onSubmit, onCancel, submitting 
   const [equipmentIds, setEquipmentIds] = useState<string[]>(initial?.equipmentIds ?? []);
   const [machineProgram, setMachineProgram] = useState(initial?.machineProgram ?? '');
   const [washProgramId, setWashProgramId] = useState(initial?.washProgramId ?? '');
-  const [stepProducts, setStepProducts] = useState<StepProduct[]>(initial?.products ?? []);
+  const [productRows, setProductRows] = useState<AmountRow[]>(toAmountRows(initial?.products ?? []));
+  // Until someone changes the products by hand, they follow the recipe and the loads (an existing step keeps its own)
+  const [productsEdited, setProductsEdited] = useState(Boolean(initial));
   const [batches, setBatches] = useState<StepBatch[]>(initial?.batches ?? [{ batchId: batch.id, workOrderId: batch.workOrderId, tag: batch.tag ?? '' }]);
   const [operatorId, setOperatorId] = useState(initial?.operator.uid ?? '');
   const [started, setStarted] = useState(toDateTimeInput(initial?.startedAt ?? new Date().toISOString()));
@@ -70,12 +74,19 @@ export function StepForm({ type, initial, batch, onSubmit, onCancel, submitting 
   const describe = (b: Batch) => `${batchLabel(b)} · ${workOrderName(jobById.get(b.clientJobId), clientNames.get(b.clientId))}`;
   const addable = allBatches.filter((b) => isActiveBatch(b) && (b.itemLines ?? []).length > 0 && !batches.some((entry) => entry.batchId === b.id));
 
-  const chooseWashProgram = (id: string) => {
-    setWashProgramId(id);
-    // Fill in the recipe's products, unless products have already been entered
-    const program = washPrograms.find((p) => p.id === id);
-    if (program && stepProducts.length === 0) setStepProducts(program.products.map((p) => ({ productId: p.productId, amount: p.amount })));
+  // The loads in this step: each batch's loads (1 when not entered), added up
+  const loads = batches.reduce((total, entry) => {
+    const b = batchById.get(entry.batchId) ?? (entry.batchId === batch.id ? batch : undefined);
+    return total + (b?.loads ?? 1);
+  }, 0);
+
+  // The recipe's per-load amounts × the loads, until the products are changed by hand
+  const shownRows = !productsEdited && washProgram ? toAmountRows(amountsForLoads(washProgram.products ?? [], loads)) : productRows;
+  const editProducts = (rows: AmountRow[]) => {
+    setProductRows(rows);
+    setProductsEdited(true);
   };
+  const productNames = useMemo(() => new Map(products.map((product) => [product.id, product.name])), [products]);
 
   const operator = users.find((user) => user.id === (operatorId || me?.id)) ?? me;
 
@@ -88,7 +99,8 @@ export function StepForm({ type, initial, batch, onSubmit, onCancel, submitting 
     const endedAt = finished ? fromDateTimeInput(ended) : null;
     if (finished && !endedAt) return setError('Enter when it finished.');
     if (endedAt && endedAt < startedAt) return setError('It can’t finish before it started.');
-    const products = stepProducts.filter((p) => p.productId).map((p) => ({ productId: p.productId, amount: p.amount.trim() }));
+    const checked = fromAmountRows(usesProducts ? shownRows : [], productNames);
+    if ('error' in checked) return setError(checked.error);
     // The end is estimated from the machine program's minutes
     const minutes = machinePrograms.find((program) => program.name === machineProgram)?.minutes ?? null;
     setError(undefined);
@@ -97,7 +109,7 @@ export function StepForm({ type, initial, batch, onSubmit, onCancel, submitting 
       equipmentIds,
       machineProgram,
       washProgramId: type === 'wash' ? washProgramId || null : null,
-      products: usesProducts ? products : [],
+      products: checked.entries,
       batches: batches.map((entry) => ({ ...entry, tag: entry.tag.trim() })),
       operator: { uid: operator.id, name: operator.name },
       startedAt,
@@ -156,43 +168,29 @@ export function StepForm({ type, initial, batch, onSubmit, onCancel, submitting 
 
       {/* Our recipe: fills in the products */}
       {type === 'wash' && (
-        <Field label="Wash recipe" hint={washProgram ? 'Its products are filled in below; change them if different' : undefined}>
+        <Field label="Wash recipe">
           <Select
             placeholder="Not set"
             options={washPrograms.filter((p) => p.status !== 'inactive' || p.id === washProgramId).map((p) => ({ value: p.id, label: p.name }))}
             value={washProgramId}
-            onChange={(e) => chooseWashProgram(e.target.value)}
+            onChange={(e) => {
+              setWashProgramId(e.target.value);
+              setProductsEdited(false); // A newly chosen recipe fills the products in again
+            }}
           />
         </Field>
       )}
 
-      {/* Products actually used */}
+      {/* Products actually used (in total) */}
       {usesProducts && (
-        <div className="space-y-2">
+        <div className="space-y-1">
           <p className="text-xs font-medium text-accent-400">Products used</p>
-          {stepProducts.map((row, index) => (
-            <div key={index} className="flex items-center gap-2">
-              <Select
-                className="min-w-0 flex-[2]"
-                placeholder="Choose a product…"
-                options={products.filter((p) => p.status !== 'inactive' || p.id === row.productId).map((p) => ({ value: p.id, label: p.name }))}
-                value={row.productId}
-                onChange={(e) => setStepProducts(stepProducts.map((r, i) => (i === index ? { ...r, productId: e.target.value } : r)))}
-                aria-label="Product"
-              />
-              <Input
-                className="min-w-0 flex-1"
-                placeholder="Amount, e.g. 50 ml"
-                value={row.amount}
-                onChange={(e) => setStepProducts(stepProducts.map((r, i) => (i === index ? { ...r, amount: e.target.value } : r)))}
-                aria-label="Amount"
-              />
-              <IconButton icon={Trash2} label="Remove product" onClick={() => setStepProducts(stepProducts.filter((_, i) => i !== index))} />
-            </div>
-          ))}
-          <Button variant="secondary" onClick={() => setStepProducts([...stepProducts, { productId: '', amount: '' }])}>
-            <Plus className="h-4 w-4" /> Add product
-          </Button>
+          {type === 'wash' && washProgram && !productsEdited && (
+            <p className="text-xs text-muted-300">
+              {washProgram.name} for {plural(loads, 'load')} (per-load amounts × {loads}). Change them if you used something different.
+            </p>
+          )}
+          <AmountRows rows={shownRows} onChange={editProducts} products={products} />
         </div>
       )}
 

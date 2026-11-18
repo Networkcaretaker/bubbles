@@ -1,16 +1,17 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import type { ProductStatus, ProductType } from '../../types/product_interface';
+import type { ProductStatus, ProductType, ProductUnit } from '../../types/product_interface';
 import { Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
-import { PRODUCT_TYPE_OPTIONS } from '../../functions/washing_functions';
+import { PRODUCT_TYPE_OPTIONS, PRODUCT_UNIT_OPTIONS } from '../../functions/washing_functions';
 import { STATUS_OPTIONS } from '../../functions/catalog_functions';
 
-// ---------- Details: name, type, status, brand, supplier (also used to add a product) ----------
+// ---------- Details: name, type, status, usual unit, brand, supplier (also used to add and copy a product) ----------
 
 export interface ProductDetailsValues {
   name: string;
   type: ProductType;
   status: ProductStatus;
+  unit: ProductUnit;
   brand: string;
   supplier: string;
 }
@@ -49,6 +50,9 @@ export function ProductDetailsForm({ initial, onSubmit, onCancel, submitLabel = 
           <Select options={STATUS_OPTIONS} value={values.status} onChange={(e) => setValues({ ...values, status: e.target.value as ProductStatus })} />
         </Field>
       </FieldRow>
+      <Field label="Usual unit" hint="Filled in when it's added to a wash recipe or a step; can be changed there">
+        <Select options={PRODUCT_UNIT_OPTIONS} value={values.unit} onChange={(e) => setValues({ ...values, unit: e.target.value as ProductUnit })} />
+      </Field>
       <FieldRow>
         <Field label="Brand">
           <Input value={values.brand} onChange={(e) => setValues({ ...values, brand: e.target.value })} />

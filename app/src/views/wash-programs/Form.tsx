@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
 import type { WashProgram, WashProgramProduct, WashProgramStatus } from '../../types/wash_program_interface';
 import type { Product } from '../../types/product_interface';
 import type { ItemCategory } from '../../types/item_interface';
 import { Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
-import { Button } from '../../components/ui/Button';
-import { IconButton } from '../../components/ui/IconButton';
 import { ITEM_CATEGORY_OPTIONS, STATUS_OPTIONS } from '../../functions/catalog_functions';
+import { fromAmountRows, toAmountRows } from '../../functions/washing_functions';
+import type { AmountRow } from '../../functions/washing_functions';
+import { AmountRows } from '../products/AmountRows';
 import type { SectionFormProps } from '../../components/ui/Form';
 
 // ---------- Details: name and status (also used to add and copy) ----------
@@ -44,58 +44,32 @@ export function WashProgramDetailsForm({ initial, onSubmit, onCancel, submitLabe
   );
 }
 
-// ---------- Products: product + optional amount ----------
+// ---------- Products: product + amount per load + unit ----------
 
 interface ProductsFormProps extends SectionFormProps<WashProgramProduct[]> {
   products: Product[];
 }
 
 export function WashProgramProductsForm({ initial, products, onSubmit, onCancel, submitting }: ProductsFormProps) {
-  const [rows, setRows] = useState<WashProgramProduct[]>(initial);
+  const [rows, setRows] = useState<AmountRow[]>(toAmountRows(initial));
   const [error, setError] = useState<string>();
-
-  // Active products, plus any inactive one already in this recipe so it still shows
-  const options = products
-    .filter((product) => product.status === 'active' || initial.some((row) => row.productId === product.id))
-    .map((product) => ({ value: product.id, label: product.status === 'active' ? product.name : `${product.name} (inactive)` }));
-
-  const update = (index: number, changes: Partial<WashProgramProduct>) =>
-    setRows((current) => current.map((row, i) => (i === index ? { ...row, ...changes } : row)));
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    if (rows.some((row) => !row.productId)) {
-      setError('Choose a product on every row, or remove the row');
-      return;
-    }
-    const ids = rows.map((row) => row.productId);
-    if (new Set(ids).size !== ids.length) {
-      setError('Each product can only be listed once');
+    const result = fromAmountRows(rows, new Map(products.map((product) => [product.id, product.name])));
+    if ('error' in result) {
+      setError(result.error);
       return;
     }
     setError(undefined);
-    await onSubmit(rows.map((row) => ({ productId: row.productId, amount: row.amount.trim() })));
+    await onSubmit(result.entries);
   };
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-3">
       {rows.length === 0 && <p className="text-sm text-muted-300">No products yet.</p>}
-      {options.length === 0 && <p className="text-sm text-muted-300">Add products under Setup → Products first.</p>}
-      {rows.map((row, index) => (
-        <div key={index} className="flex items-end gap-2">
-          <Field label="Product" className="flex-1">
-            <Select placeholder="Choose…" options={options} value={row.productId} onChange={(e) => update(index, { productId: e.target.value })} />
-          </Field>
-          <Field label="Amount" className="w-32">
-            <Input placeholder="e.g. 50 ml" value={row.amount} onChange={(e) => update(index, { amount: e.target.value })} />
-          </Field>
-          <IconButton icon={Trash2} label="Remove product" onClick={() => setRows((current) => current.filter((_, i) => i !== index))} />
-        </div>
-      ))}
+      <AmountRows rows={rows} onChange={setRows} products={products} amountLabel="per load" />
       {error && <p className="text-xs text-danger-300">{error}</p>}
-      <Button variant="secondary" icon={Plus} onClick={() => setRows((current) => [...current, { productId: '', amount: '' }])} disabled={options.length === 0}>
-        Add product
-      </Button>
       <FormActions onCancel={onCancel} submitting={submitting} />
     </form>
   );

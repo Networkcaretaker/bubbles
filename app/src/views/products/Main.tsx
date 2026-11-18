@@ -8,7 +8,7 @@ import { DataList } from '../../components/ui/DataList';
 import { EmptyState } from '../../components/ui/States';
 import { Field, FieldRow, Input, Select } from '../../components/ui/Form';
 import { matchesSearch } from '../../lib/search';
-import { PRODUCT_TYPE_OPTIONS, productTypeLabel } from '../../functions/washing_functions';
+import { DEFAULT_PRODUCT_UNIT, PRODUCT_TYPE_OPTIONS, productTypeLabel } from '../../functions/washing_functions';
 import { STATUS_OPTIONS } from '../../functions/catalog_functions';
 import { productHooks } from '../../hooks/washingHooks';
 import { toast } from '../../stores/toastStore';
@@ -65,7 +65,7 @@ export default function Main() {
           <div className="space-y-3">
             <p className="text-lg font-bold text-white">New product</p>
             <ProductDetailsForm
-              initial={{ name: '', type: 'detergent', status: 'active', brand: '', supplier: '' }}
+              initial={{ name: '', type: 'detergent', status: 'active', unit: DEFAULT_PRODUCT_UNIT, brand: '', supplier: '' }}
               onSubmit={handleAdd}
               onCancel={() => setAdding(false)}
               submitLabel="Add product"

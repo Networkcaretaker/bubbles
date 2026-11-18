@@ -9,7 +9,7 @@ import { ErrorState, LoadingState, NotSet } from '../../components/ui/States';
 import { RecordSection } from '../../components/ui/RecordSection';
 import { NotesSection } from '../../components/notes/NotesSection';
 import type { Product } from '../../types/product_interface';
-import { productTypeLabel, programsUsingProduct } from '../../functions/washing_functions';
+import { DEFAULT_PRODUCT_UNIT, productTypeLabel, productUnitLabel, programsUsingProduct } from '../../functions/washing_functions';
 import { productHooks, washProgramHooks } from '../../hooks/washingHooks';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
@@ -82,6 +82,7 @@ export default function Page() {
     name: product.name,
     type: product.type,
     status: product.status,
+    unit: product.unit ?? DEFAULT_PRODUCT_UNIT,
     brand: product.brand ?? '',
     supplier: product.supplier ?? '',
   };
@@ -164,6 +165,9 @@ export default function Page() {
             </p>
             <p>
               <span className="text-muted-300">Status:</span> {active ? 'Active' : 'Inactive'}
+            </p>
+            <p>
+              <span className="text-muted-300">Usual unit:</span> {product.unit ? productUnitLabel(product.unit) : <NotSet />}
             </p>
             <p>
               <span className="text-muted-300">Brand:</span> {product.brand || <NotSet />}

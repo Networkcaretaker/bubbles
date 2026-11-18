@@ -151,12 +151,12 @@ Dashboard charts use `accent-600` on a `brand-950` surface (checked for contrast
 | `services` | What the laundry offers: name, category, status, default prices per unit, in-house / outsourced | `defaultVendorId` (outsourced only) |
 | `items` | Things that get laundered: name, category, status, sizes, prices, default process, drying | `prices[].serviceId` (also `serviceIds`, kept automatically), `defaultServiceIds` (ordered) |
 | `equipment` | Machines: name, type, status, make, model, capacity (loads, kg), programs (name, minutes, °C or heat level, spin for washers), notes | – |
-| `products` | Detergents etc.: name, type, status, brand, supplier, notes | – |
-| `wash-programs` | Wash recipes (shown as "Wash Recipes"): products + amount, default for item categories, notes. No machine settings; those are on the equipment's programs | `products[].productId` (also `productIds`, kept automatically) |
+| `products` | Detergents etc.: name, type, status, usual unit (ml, g, capsules), brand, supplier, notes | – |
+| `wash-programs` | Wash recipes (shown as "Wash Recipes"): products + amount per load + unit, default for item categories, notes. No machine settings; those are on the equipment's programs | `products[].productId` (also `productIds`, kept automatically) |
 | `vendors` | Companies we send work to: type, status, NIF, company phone/email/address, usual arrangements, notes | – (their people are contacts with `vendorId`) |
 | `work-orders` | Laundry booked in: number (WO-0001), reference, status, logistics (none / collection / delivery / both), due day, received / ready / handed-back dates, bags, items, expected items (item, size, quantity) | `clientId`, `clientJobId`, `serviceIds`, `copiedFromId` |
 | `batches` | How a work order's laundry is processed: number (B1), name, status, colour, bags, loads, kg, net/tag, item lines (item, size, quantity, group, per-item services), batch services (service + unit), notes. Sub-batches (B1.1) are batches too, with a reason | `workOrderId` (+ `clientId`, `clientJobId` copied), `itemIds` and `serviceIds` (kept automatically), `parentBatchId` and `splitFromId` (sub-batches) |
-| `process-steps` | Each wash, dry, hang dry, iron or treatment: equipment, machine program, wash recipe, products + amount, batches + net/tag, who, started, expected end, finished, note | `equipmentIds`, `washProgramId`, `batchIds` and `productIds` (kept automatically) |
+| `process-steps` | Each wash, dry, hang dry, iron or treatment: equipment, machine program, wash recipe, products + amount + unit, batches + net/tag, who, started, expected end, finished, note | `equipmentIds`, `washProgramId`, `batchIds` and `productIds` (kept automatically) |
 | `counters` | Last number used, e.g. `counters/work-orders → { last: 42 }` | – |
 | `quotes`, `invoices`, `templates` | Name only, for now | – |
 

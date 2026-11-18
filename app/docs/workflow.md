@@ -302,7 +302,10 @@ items need the large roller iron).
   reordering come later**, built on the same list.
 - **Products** also record brand, supplier and notes.
 - **Wash recipes** (called wash programs until 2026-11-17; stored in `wash-programs`): a named list of **products
-  with amounts**, e.g. *White linen*: bio detergent 50 ml, oxygen bleach 20 ml; *Towels, no softener*.
+  with amounts per load**, e.g. *White linen*: bio detergent 50 ml, oxygen bleach 20 ml; *Standard Colors*: 1
+  capsule. Amounts are a number and a unit (ml, g, capsules); each product has a usual unit that's filled in for it
+  (James, 2026-11-18). A wash step fills in the recipe × the loads being washed, for the operator to confirm, so
+  the step records what was actually used (later: stock).
   - A recipe is **not tied to a machine** and holds **no machine settings**: temperature, spin and minutes live only
     on each machine's own programs (see [Equipment](#6-equipment)), so they're kept in one place (James,
     2026-11-17). At each wash the operator picks the machine, its program and the recipe; the recipe fills in the

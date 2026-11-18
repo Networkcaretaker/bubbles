@@ -10,7 +10,7 @@ import { ErrorState, LoadingState } from '../../components/ui/States';
 import { RecordSection } from '../../components/ui/RecordSection';
 import { NotesSection } from '../../components/notes/NotesSection';
 import type { WashProgram } from '../../types/wash_program_interface';
-import { takenDefaults } from '../../functions/washing_functions';
+import { formatAmount, takenDefaults } from '../../functions/washing_functions';
 import { plural } from '../../functions/shared_functions';
 import { itemCategoryLabel } from '../../functions/catalog_functions';
 import { productHooks, washProgramHooks } from '../../hooks/washingHooks';
@@ -205,7 +205,7 @@ export default function Page() {
                 ) : (
                   <span className="text-muted-300">Unknown product</span>
                 )}
-                {entry.amount && <span className="text-muted-300">· {entry.amount}</span>}
+                {entry.amount !== null && <span className="text-muted-300">· {formatAmount(entry.amount, entry.unit)} per load</span>}
               </div>
             );
           })

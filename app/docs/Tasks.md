@@ -303,6 +303,12 @@ amounts (plus defaults, overrides and notes). Shown as "Wash Recipes"; stored in
       (`recipes-cleanup/backup-before-cleanup.json`)
 - [x] Wash step: "Wash recipe" fills in its products; the expected end comes from the machine program only
 - [x] Washing, process step and standing instruction checks updated and passing (24/24, 25/25, 11/11)
+- [x] Amounts with units (James, 2026-11-18): every product amount is a number + unit (ml, g, capsules). Each product
+      has a usual unit, filled in when it's added to a recipe or a step (changeable there). A recipe's amounts are per
+      load; a wash step fills in recipe × the loads of its batches until the products are changed by hand. One shared
+      product / amount / unit editor for recipes and steps. Existing data converted after a backup
+      (`amounts-convert/backup-before-convert.json`): Oxi Blanco ml, Detergent Capsules capsules; Standard Colors 1
+      capsule, Standard Light Oxi 10 ml + 1 capsule. Checks: washing 28/28, process steps 25/25
 - [x] Products can be copied, like equipment and wash recipes (James, 2026-11-17): Copy on the product page opens its
       details (name + " (copy)") to change, notes aren't copied
 

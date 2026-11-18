@@ -2,7 +2,7 @@ import { FlaskConical, Info } from 'lucide-react';
 import type { WashProgram } from '../../types/wash_program_interface';
 import { Card as BaseCard, CardAction, CardActions, CardSection, DetailRow } from '../../components/ui/Card';
 import { Avatar, Badge } from '../../components/ui/Badge';
-import { formatRecipeProducts } from '../../functions/washing_functions';
+import { formatAmount, formatRecipeProducts } from '../../functions/washing_functions';
 import { itemCategoryLabel } from '../../functions/catalog_functions';
 
 interface CardProps {
@@ -27,7 +27,7 @@ export default function Card({ program, productNames, expanded, onToggle }: Card
         {program.products.map((entry) => (
           <DetailRow key={entry.productId} icon={FlaskConical}>
             {productNames.get(entry.productId) ?? 'Unknown product'}
-            {entry.amount && <span className="text-muted-300"> · {entry.amount}</span>}
+            {entry.amount !== null && <span className="text-muted-300"> · {formatAmount(entry.amount, entry.unit)} per load</span>}
           </DetailRow>
         ))}
       </CardSection>

@@ -6,6 +6,17 @@ export type ProductType = 'detergent' | 'softener' | 'bleach' | 'stain-remover' 
 
 export type ProductStatus = 'active' | 'inactive';
 
+// How a product is measured (James, 2026-11-18). Add more here when needed.
+export type ProductUnit = 'ml' | 'g' | 'capsules';
+
+// An amount of a product, e.g. 10 ml or 1 capsule. In a wash recipe it's per load; in a process step it's what was
+// actually used. Before 2026-11-18 `amount` was free text; the existing records were converted.
+export interface ProductAmount {
+  productId: string;
+  amount: number | null; // Empty when not set
+  unit: ProductUnit;
+}
+
 // Something used in washing, e.g. "Bio detergent". Stored in 'products'.
 // Just a list for now; stock and reordering come later.
 export interface Product {
@@ -13,6 +24,7 @@ export interface Product {
   name: string;
   type: ProductType;
   status: ProductStatus;
+  unit?: ProductUnit; // Its usual unit, filled in when it's added to a recipe or a step (can be changed there)
   brand: string;
   supplier: string;
   notes: Note[];

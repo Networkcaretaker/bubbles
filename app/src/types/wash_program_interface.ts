@@ -1,14 +1,12 @@
 import type { Note } from './note_interface';
 import type { CreatedBy, Timestamp } from './shared_interface';
 import type { ItemCategory } from './item_interface';
+import type { ProductAmount } from './product_interface';
 
 export type WashProgramStatus = 'active' | 'inactive';
 
-// A product in a wash recipe, with an optional amount, e.g. "50 ml per load"
-export interface WashProgramProduct {
-  productId: string;
-  amount: string;
-}
+// A product in a wash recipe, with its amount per load, e.g. 10 ml
+export type WashProgramProduct = ProductAmount;
 
 // A wash recipe: which products to use and how much, e.g. "White linen". Shown in the app as "Wash recipes";
 // stored in 'wash-programs' (its original name). The machine settings (temperature, spin, minutes) live on each
