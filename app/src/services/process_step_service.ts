@@ -70,6 +70,28 @@ export const processStepService = {
     return processStepService.update(id, { endedAt });
   },
 
+  // Steps still running (not finished), newest first
+  runningQuery: () => query(collection(db, 'process-steps'), where('endedAt', '==', null)),
+
+  async getRunning(): Promise<ProcessStep[]> {
+    try {
+      const snapshot = await getDocs(processStepService.runningQuery());
+      return sortSteps(snapshot.docs.map((snap) => ({ ...snap.data(), id: snap.id }) as ProcessStep));
+    } catch (error) {
+      throw friendlyError('load the running machines', error);
+    }
+  },
+
+  // Every step that used a wash recipe (for "the machine program used last time")
+  async getForRecipe(washProgramId: string): Promise<ProcessStep[]> {
+    try {
+      const snapshot = await getDocs(query(collection(db, 'process-steps'), where('washProgramId', '==', washProgramId)));
+      return sortSteps(snapshot.docs.map((snap) => ({ ...snap.data(), id: snap.id }) as ProcessStep));
+    } catch (error) {
+      throw friendlyError('load the wash recipe’s history', error);
+    }
+  },
+
   // A batch's full history: running steps first, then newest first
   async getForBatch(batchId: string): Promise<ProcessStep[]> {
     try {

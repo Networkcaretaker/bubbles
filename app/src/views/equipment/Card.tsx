@@ -1,17 +1,20 @@
 import { Clock, Gauge, Info } from 'lucide-react';
 import type { Equipment } from '../../types/equipment_interface';
 import { Card as BaseCard, CardAction, CardActions, CardSection, DetailRow } from '../../components/ui/Card';
-import { Avatar, Badge } from '../../components/ui/Badge';
+import { Avatar } from '../../components/ui/Badge';
+import type { MachineStatus } from '../../functions/process_step_functions';
+import { MachineBadge } from '../machines/MachineBadge';
 import { latestNoteText } from '../../functions/note_functions';
 import { equipmentTypeLabel, formatCapacity, formatProgramSettings, makeAndModel, typeHasCapacity } from '../../functions/equipment_functions';
 
 interface CardProps {
   equipment: Equipment;
+  status: MachineStatus; // Free, running or out of service, from the running steps
   expanded: boolean;
   onToggle: () => void;
 }
 
-export default function Card({ equipment, expanded, onToggle }: CardProps) {
+export default function Card({ equipment, status, expanded, onToggle }: CardProps) {
   const capacity = formatCapacity(equipment);
   const model = makeAndModel(equipment);
 
@@ -20,7 +23,7 @@ export default function Card({ equipment, expanded, onToggle }: CardProps) {
       title={equipment.name}
       subtitle={[equipmentTypeLabel(equipment.type), model].filter(Boolean).join(' · ')}
       avatar={<Avatar name={equipment.name} />}
-      badge={equipment.status === 'out-of-service' ? <Badge tone="danger">Out of service</Badge> : undefined}
+      badge={<MachineBadge status={status} />}
       expanded={expanded}
       onToggle={onToggle}
     >

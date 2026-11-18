@@ -312,10 +312,20 @@ amounts (plus defaults, overrides and notes). Shown as "Wash Recipes"; stored in
 - [x] Products can be copied, like equipment and wash recipes (James, 2026-11-17): Copy on the product page opens its
       details (name + " (copy)") to change, notes aren't copied
 
-**5b – Machines at a glance and suggestions** *(next)*
-- Machine status at a glance (in use from running steps, "finishes in 10 min")
-- Suggestions: a free machine of a suitable size; the default wash recipe (or the Client Job's override); the machine
-  program used last time with that recipe on that machine (replaces matching °C and spin)
+**5b – Machines at a glance and suggestions**
+Decisions (James, 2026-11-18): a new Machines page (live); the step form starts filled in with suggestions the
+operator can change; starting on a machine that's still running warns and offers to finish the old step.
+- [x] Machines page (Work menu): every machine by type, Free / Running / Overrunning / Out of service, what's in it
+      (batch links, nets), who, "ends 10:05 (in 12 min)" / "overrunning by 5 min", Finish. Live: it listens to the
+      running steps, so starts and finishes on other phones show by themselves; countdowns tick every minute
+- [x] Equipment list and machine page show the same live status (and what's running, linked to Machines)
+- [x] Step form suggestions (shown as "Suggested: …", changeable): the smallest free in-service machine that holds the
+      batches' loads (else the biggest free one); the wash recipe for the batch's main item category (the Client Job's
+      override first, else the category default); the machine program used last time with that recipe on that
+      machine. Busy machines show "(in use until 10:05)" in the list
+- [x] Busy machine: "Washer 1 is still running B1… Finish it now?" Yes finishes the old step at the new start time;
+      No leaves it running. The new step starts either way
+- [x] Automated checks: 19/19 pass (including the live listener seeing a step start and finish); 5a still 25/25
 
 **5c – Drying and hang drying**
 - Dry steps in smaller loads (several per batch); hang-dry sub-batches as hang dry steps; timing warning at intake

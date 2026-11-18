@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Search, Wrench } from 'lucide-react';
 import { Page } from '../../components/ui/Page';
@@ -10,6 +10,9 @@ import { Field, FieldRow, Input, Select } from '../../components/ui/Form';
 import { matchesSearch } from '../../lib/search';
 import { EQUIPMENT_STATUS_OPTIONS, EQUIPMENT_TYPE_OPTIONS, equipmentTypeLabel } from '../../functions/equipment_functions';
 import { equipmentHooks } from '../../hooks/equipmentHooks';
+import { processStepHooks } from '../../hooks/processStepHooks';
+import { useNow } from '../../hooks/useNow';
+import { machineStatus, runningByEquipment } from '../../functions/process_step_functions';
 import { toast } from '../../stores/toastStore';
 import Card from './Card';
 import { EquipmentDetailsForm } from './Form';
@@ -19,6 +22,10 @@ export default function Main() {
   const navigate = useNavigate();
   const equipment = equipmentHooks.useList();
   const createEquipment = equipmentHooks.useCreate();
+  // Live: which machines are running right now
+  const { data: runningSteps } = processStepHooks.useRunning();
+  const running = useMemo(() => runningByEquipment(runningSteps ?? []), [runningSteps]);
+  const now = useNow();
 
   const [adding, setAdding] = useState(false);
   const [showFilter, setShowFilter] = useState(false);
@@ -121,6 +128,7 @@ export default function Main() {
           renderItem={(machine) => (
             <Card
               equipment={machine}
+              status={machineStatus(machine, running, now)}
               expanded={expandedId === machine.id}
               onToggle={() => setExpandedId((current) => (current === machine.id ? null : machine.id))}
             />

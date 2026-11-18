@@ -8,7 +8,23 @@ import { CheckChip, Field, FieldRow, FormActions, Input, Select, Textarea } from
 import { plural, toggleIn } from '../../functions/shared_functions';
 import { IconButton } from '../../components/ui/IconButton';
 import { Toggle } from '../../components/ui/Toggle';
-import { STEP_EQUIPMENT_TYPES, expectedEnd, stepAllowsSeveralEquipment, stepNeedsEquipment, stepTypeLabel } from '../../functions/process_step_functions';
+import {
+  STEP_EQUIPMENT_TYPES,
+  expectedEnd,
+  formatStepTime,
+  lastProgramFor,
+  mainCategory,
+  runningByEquipment,
+  stepAllowsSeveralEquipment,
+  stepNeedsEquipment,
+  stepTypeLabel,
+  suggestMachine,
+  suggestRecipe,
+} from '../../functions/process_step_functions';
+import type { Equipment } from '../../types/equipment_interface';
+import { itemHooks } from '../../hooks/catalogHooks';
+import { processStepHooks } from '../../hooks/processStepHooks';
+import { confirmDialog } from '../../stores/confirmStore';
 import { formatProgramSettings } from '../../functions/equipment_functions';
 import { batchLabel, isActiveBatch } from '../../functions/batch_functions';
 import { fromDateTimeInput, toDateTimeInput, workOrderName } from '../../functions/work_order_functions';
@@ -42,9 +58,15 @@ export function StepForm({ type, initial, batch, onSubmit, onCancel, submitting 
   const { data: clients = [] } = clientHooks.useList();
   const { data: clientJobs = [] } = clientJobHooks.useList();
 
-  const [equipmentIds, setEquipmentIds] = useState<string[]>(initial?.equipmentIds ?? []);
-  const [machineProgram, setMachineProgram] = useState(initial?.machineProgram ?? '');
-  const [washProgramId, setWashProgramId] = useState(initial?.washProgramId ?? '');
+  const { data: items = [] } = itemHooks.useList();
+  const { data: clientJob } = clientJobHooks.useOne(batch.clientJobId);
+  const { data: runningSteps = [] } = processStepHooks.useRunning();
+  const finishStep = processStepHooks.useFinish();
+
+  // What the operator has chosen. null = not chosen yet, so a new step shows the suggestion instead.
+  const [equipmentChoice, setEquipmentChoice] = useState<string[] | null>(initial ? initial.equipmentIds : null);
+  const [programChoice, setProgramChoice] = useState<string | null>(initial ? initial.machineProgram : null);
+  const [recipeChoice, setRecipeChoice] = useState<string | null>(initial ? (initial.washProgramId ?? '') : null);
   const [productRows, setProductRows] = useState<AmountRow[]>(toAmountRows(initial?.products ?? []));
   // Until someone changes the products by hand, they follow the recipe and the loads (an existing step keeps its own)
   const [productsEdited, setProductsEdited] = useState(Boolean(initial));
@@ -59,18 +81,11 @@ export function StepForm({ type, initial, batch, onSubmit, onCancel, submitting 
   const several = stepAllowsSeveralEquipment(type);
   const usesProducts = type === 'wash' || type === 'treatment';
 
-  // Machines of the right kind: available ones, plus any already chosen
-  const choosableEquipment = equipment.filter(
-    (machine) => STEP_EQUIPMENT_TYPES[type].includes(machine.type) && (machine.status !== 'out-of-service' || equipmentIds.includes(machine.id)),
-  );
-  const chosenMachine = equipmentIds.length === 1 ? equipment.find((machine) => machine.id === equipmentIds[0]) : undefined;
-  const machinePrograms = chosenMachine?.programs ?? [];
-  const washProgram = washPrograms.find((program) => program.id === washProgramId);
-
   // Other active batches that could share this step, labelled "B2 Twin · Villa Sol"
   const clientNames = useMemo(() => new Map(clients.map((client) => [client.id, client.name])), [clients]);
   const jobById = useMemo(() => new Map(clientJobs.map((job) => [job.id, job])), [clientJobs]);
   const batchById = useMemo(() => new Map(allBatches.map((b) => [b.id, b])), [allBatches]);
+  const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const describe = (b: Batch) => `${batchLabel(b)} · ${workOrderName(jobById.get(b.clientJobId), clientNames.get(b.clientId))}`;
   const addable = allBatches.filter((b) => isActiveBatch(b) && (b.itemLines ?? []).length > 0 && !batches.some((entry) => entry.batchId === b.id));
 
@@ -79,6 +94,36 @@ export function StepForm({ type, initial, batch, onSubmit, onCancel, submitting 
     const b = batchById.get(entry.batchId) ?? (entry.batchId === batch.id ? batch : undefined);
     return total + (b?.loads ?? 1);
   }, 0);
+
+  // Machines running other steps right now (not this one, when editing)
+  const running = useMemo(() => runningByEquipment(runningSteps.filter((step) => step.id !== initial?.id)), [runningSteps, initial?.id]);
+
+  // ---- Suggestions for a new step (each can be changed; once changed, the choice stays) ----
+  const suggestedMachine = !initial && !several ? suggestMachine(equipment, type, running, loads) : undefined;
+  const equipmentIds = equipmentChoice ?? (suggestedMachine ? [suggestedMachine.id] : []);
+  const suggestedRecipe = !initial && type === 'wash' ? suggestRecipe(mainCategory(batch.itemLines ?? [], itemById), washPrograms, clientJob) : undefined;
+  const washProgramId = recipeChoice ?? suggestedRecipe?.id ?? '';
+  const washProgram = washPrograms.find((program) => program.id === washProgramId);
+
+  // Machines of the right kind: available ones, plus any already chosen
+  const choosableEquipment = equipment.filter(
+    (machine) => STEP_EQUIPMENT_TYPES[type].includes(machine.type) && (machine.status !== 'out-of-service' || equipmentIds.includes(machine.id)),
+  );
+  const chosenMachine = equipmentIds.length === 1 ? equipment.find((machine) => machine.id === equipmentIds[0]) : undefined;
+  const machinePrograms = chosenMachine?.programs ?? [];
+
+  // The machine program used last time with this recipe on this machine (only if the machine still has it)
+  const { data: recipeSteps = [] } = processStepHooks.useForRecipe(type === 'wash' && washProgramId ? washProgramId : undefined);
+  const lastProgram = chosenMachine ? lastProgramFor(recipeSteps, chosenMachine.id) : '';
+  const suggestedProgram = !initial && machinePrograms.some((program) => program.name === lastProgram) ? lastProgram : '';
+  const machineProgram = programChoice ?? suggestedProgram;
+
+  // "Washer 1 (in use until 10:05)"
+  const machineLabel = (machine: Equipment) => {
+    const step = running.get(machine.id);
+    if (!step) return machine.name;
+    return `${machine.name} (in use${step.expectedEndAt ? ` until ${formatStepTime(step.expectedEndAt)}` : ''})`;
+  };
 
   // The recipe's per-load amounts × the loads, until the products are changed by hand
   const shownRows = !productsEdited && washProgram ? toAmountRows(amountsForLoads(washProgram.products ?? [], loads)) : productRows;
@@ -104,6 +149,28 @@ export function StepForm({ type, initial, batch, onSubmit, onCancel, submitting 
     // The end is estimated from the machine program's minutes
     const minutes = machinePrograms.find((program) => program.name === machineProgram)?.minutes ?? null;
     setError(undefined);
+
+    // A machine still running another step: offer to finish that one when this one starts (someone may have
+    // forgotten to press Finish). Either way this step goes ahead.
+    const busy = [...new Set(equipmentIds.map((id) => running.get(id)).filter((step): step is ProcessStep => Boolean(step)))];
+    for (const other of busy) {
+      const machineNames = other.equipmentIds.filter((id) => equipmentIds.includes(id)).map((id) => equipment.find((m) => m.id === id)?.name ?? 'The machine');
+      const batchNames = other.batches.map((entry) => (batchById.get(entry.batchId) ? batchLabel(batchById.get(entry.batchId) as Batch) : 'a batch')).join(', ');
+      const finishIt = await confirmDialog({
+        title: `${machineNames.join(' and ')} ${machineNames.length > 1 ? 'are' : 'is'} still running`,
+        message: `${stepTypeLabel(other.type)} of ${batchNames}, started ${formatStepTime(other.startedAt)} by ${other.operator.name}. Finish it now, as this one starts?`,
+        confirmLabel: 'Yes, finish it',
+        cancelLabel: 'No, leave it running',
+      });
+      if (finishIt) {
+        try {
+          await finishStep.mutateAsync({ id: other.id, endedAt: startedAt < other.startedAt ? other.startedAt : startedAt });
+        } catch {
+          return; // The error message is shown automatically; nothing is started
+        }
+      }
+    }
+
     await onSubmit({
       type,
       equipmentIds,
@@ -132,26 +199,36 @@ export function StepForm({ type, initial, batch, onSubmit, onCancel, submitting 
             </legend>
             <div className="grid gap-2 sm:grid-cols-2">
               {choosableEquipment.map((machine) => (
-                <CheckChip key={machine.id} checked={equipmentIds.includes(machine.id)} onChange={() => setEquipmentIds(toggleIn(equipmentIds, machine.id))}>
-                  {machine.name}
+                <CheckChip key={machine.id} checked={equipmentIds.includes(machine.id)} onChange={() => setEquipmentChoice(toggleIn(equipmentIds, machine.id))}>
+                  {machineLabel(machine)}
                 </CheckChip>
               ))}
             </div>
           </fieldset>
         ) : (
           <FieldRow>
-            <Field label={type === 'wash' ? 'Washer' : 'Dryer'} required>
+            <Field
+              label={type === 'wash' ? 'Washer' : 'Dryer'}
+              required
+              hint={
+                equipmentChoice === null && suggestedMachine
+                  ? `Suggested: free and fits ${plural(loads, 'load')}`
+                  : !initial && !suggestedMachine && equipmentChoice === null
+                    ? 'None free right now'
+                    : undefined
+              }
+            >
               <Select
                 placeholder="Choose…"
-                options={choosableEquipment.map((machine) => ({ value: machine.id, label: machine.name }))}
+                options={choosableEquipment.map((machine) => ({ value: machine.id, label: machineLabel(machine) }))}
                 value={equipmentIds[0] ?? ''}
                 onChange={(e) => {
-                  setEquipmentIds(e.target.value ? [e.target.value] : []);
-                  setMachineProgram('');
+                  setEquipmentChoice(e.target.value ? [e.target.value] : []);
+                  setProgramChoice(null); // The new machine's program is suggested again
                 }}
               />
             </Field>
-            <Field label="Machine program">
+            <Field label="Machine program" hint={programChoice === null && suggestedProgram ? 'Suggested: used last time with this recipe' : undefined}>
               <Select
                 placeholder={machinePrograms.length ? 'Not set' : 'No programs'}
                 options={machinePrograms.map((program) => {
@@ -159,7 +236,7 @@ export function StepForm({ type, initial, batch, onSubmit, onCancel, submitting 
                   return { value: program.name, label: settings ? `${program.name} · ${settings}` : program.name };
                 })}
                 value={machineProgram}
-                onChange={(e) => setMachineProgram(e.target.value)}
+                onChange={(e) => setProgramChoice(e.target.value)}
                 disabled={machinePrograms.length === 0}
               />
             </Field>
@@ -168,14 +245,24 @@ export function StepForm({ type, initial, batch, onSubmit, onCancel, submitting 
 
       {/* Our recipe: fills in the products */}
       {type === 'wash' && (
-        <Field label="Wash recipe">
+        <Field
+          label="Wash recipe"
+          hint={
+            recipeChoice === null && suggestedRecipe
+              ? clientJob?.washProgramOverrides?.some((entry) => entry.washProgramId === suggestedRecipe.id)
+                ? `Suggested: ${clientJob.name}'s own recipe for these items`
+                : 'Suggested: the default for these items'
+              : undefined
+          }
+        >
           <Select
             placeholder="Not set"
             options={washPrograms.filter((p) => p.status !== 'inactive' || p.id === washProgramId).map((p) => ({ value: p.id, label: p.name }))}
             value={washProgramId}
             onChange={(e) => {
-              setWashProgramId(e.target.value);
+              setRecipeChoice(e.target.value);
               setProductsEdited(false); // A newly chosen recipe fills the products in again
+              setProgramChoice(null); // …and suggests the machine program used last time with it
             }}
           />
         </Field>

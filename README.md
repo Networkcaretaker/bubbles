@@ -109,6 +109,10 @@ Shared helpers in `functions/shared_functions.ts`: `labelFrom(OPTIONS, value)` f
 `toPositiveWholeNumber`, `toWholeNumber` and `numberToText` for numbers typed into forms, `isValidEmail`, `plural`,
 `formatAddress`.
 
+Live data: `processStepHooks.useRunning()` listens to the running process steps (Firestore `onSnapshot`) and keeps
+the React Query cache up to date, so the Machines page and machine badges change as soon as anyone starts or finishes
+a step. `useNow()` re-renders every minute for countdowns.
+
 Messages and confirmations: `toast.success()` / `toast.error()` from `stores/toastStore`, and
 `await confirmDialog({ title, message, danger: true })` from `stores/confirmStore`.
 

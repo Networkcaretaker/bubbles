@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Clock, Copy, Trash2, Wrench, X } from 'lucide-react';
 import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { DetailRow, Panel, Section } from '../../components/ui/Card';
-import { Avatar, Badge } from '../../components/ui/Badge';
+import { Avatar } from '../../components/ui/Badge';
 import { ErrorState, LoadingState, NotSet } from '../../components/ui/States';
 import { RecordSection } from '../../components/ui/RecordSection';
 import type { Equipment } from '../../types/equipment_interface';
@@ -16,6 +16,10 @@ import { EquipmentDetailsForm, EquipmentProgramsForm } from './Form';
 import { NotesSection } from '../../components/notes/NotesSection';
 import type { EquipmentDetailsValues } from './Form';
 import { useSectionEditing } from '../../hooks/useSectionEditing';
+import { processStepHooks } from '../../hooks/processStepHooks';
+import { useNow } from '../../hooks/useNow';
+import { formatTimeLeft, machineStatus, runningByEquipment, stepTypeLabel } from '../../functions/process_step_functions';
+import { MachineBadge } from '../machines/MachineBadge';
 
 type EditingSection = 'details' | 'programs';
 
@@ -29,6 +33,9 @@ export default function Page() {
   const createEquipment = equipmentHooks.useCreate();
   const { editing, setEditing, editButton } = useSectionEditing<EditingSection>();
   const [copying, setCopying] = useState(false);
+  // Live: is it running right now?
+  const { data: runningSteps } = processStepHooks.useRunning();
+  const now = useNow();
 
   const backButton = <IconButton icon={ArrowLeft} label="Back to equipment" onClick={() => navigate('/equipment')} />;
 
@@ -123,8 +130,8 @@ export default function Page() {
     );
   }
 
-  const outOfService = equipment.status === 'out-of-service';
   const model = makeAndModel(equipment);
+  const status = machineStatus(equipment, runningByEquipment(runningSteps ?? []), now);
   const capacity = formatCapacity(equipment);
 
   return (
@@ -149,8 +156,14 @@ export default function Page() {
               {[equipmentTypeLabel(equipment.type), model].filter(Boolean).join(' · ')}
             </p>
           </div>
-          <Badge tone={outOfService ? 'danger' : 'success'}>{equipmentStatusLabel(equipment.status)}</Badge>
+          <MachineBadge status={status} />
         </div>
+        {status.step && (
+          <Link to="/machines" className="block pt-2 text-xs text-accent-100 hover:text-white">
+            {stepTypeLabel(status.step.type)}
+            {status.step.machineProgram ? ` · ${status.step.machineProgram}` : ''} · {formatTimeLeft(status, now)} · {status.step.operator.name}
+          </Link>
+        )}
       </Panel>
 
       {/* Details */}

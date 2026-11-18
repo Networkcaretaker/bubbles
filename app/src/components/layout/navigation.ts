@@ -16,6 +16,7 @@ import {
   FlaskConical,
   Droplets,
   Handshake,
+  Gauge,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -43,6 +44,7 @@ export const navigation: NavGroup[] = [
     items: [
       { name: 'Work Orders', href: '/work-orders', icon: ClipboardList, pinned: true },
       { name: 'Batches', href: '/batches', icon: Layers },
+      { name: 'Machines', href: '/machines', icon: Gauge },
     ],
   },
   {

@@ -335,6 +335,12 @@ history.
 
 ### A wash step
 
+*(Built in Phase 5b.)* The form starts filled in: the smallest free washer that holds the loads, the recipe for the
+batch's main item category (the Client Job's override, else the default) and the machine program used last time
+with that recipe on that machine. A **Machines** page shows every machine live: free, running (what's in it, who,
+when it ends, or overrunning) or out of service. Starting on a machine that's still running offers to finish the
+old step first (someone may have forgotten to press Finish).
+
 When a batch is ready, the app suggests a free washer of a suitable size and the default program. The operator picks
 the machine and program they actually use, and that's what gets logged as a wash step. Small batches can share one
 wash step, each in its own netted bag.

@@ -34,6 +34,7 @@ import Settings from './views/Settings';
 import SimpleMain from './views/simple/Main';
 import SimplePage from './views/simple/Page';
 import Batches from './views/batches/Main';
+import Machines from './views/machines/Main';
 import BatchPage from './views/batches/Page';
 import { invoicesSection, quotesSection, templatesSection } from './views/simple/sections';
 
@@ -86,6 +87,7 @@ function App() {
               <Route path="vendors/:id" element={<VendorPage />} />
               <Route path="work-orders" element={<WorkOrders />} />
               <Route path="work-orders/:id" element={<WorkOrderPage />} />
+              <Route path="machines" element={<Machines />} />
               <Route path="batches" element={<Batches />} />
               <Route path="batches/:id" element={<BatchPage />} />
               <Route path="jobs/*" element={<Navigate to="/work-orders" replace />} />
