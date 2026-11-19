@@ -416,6 +416,32 @@ own collection (`packages`); a package line can be ticked "stain can't be remove
 - Vendor prices (James, 2026-11-15): each vendor's costs per service (service, unit, cost), shown on the vendor page;
   fills in the vendor's cost on the outsourcing record, and the margin in Phase 8
 
+## Before Phase 8 – Services and pricing review *(James, 2026-11-19; to do after a few more phases)*
+Found in the Goldrush order (WO-46): the catalogue already says how each item is charged (Duvet and Mattress
+Protector: Wash & Dry per item; linen: Wash & Dry per load + Roller Ironing per item), but a batch decides per load
+or per item from the service's own prices, so everything goes into the load. B1 Twin Cabin has 1 load for the linen
+while its duvets and mattress protectors are charged per item; B5 Crew is charged per item for this client, which
+can't be set on a batch (and Duvet Cover has no per-item wash price).
+- Item lines say how each service is charged: service + unit ("in the load" or per item), filled in from the item's
+  own catalogue price (else the service's). The batch shows "In the load (N loads)" and "Charged per item"; loads
+  only apply to the in-the-load lines and are only needed when there are some
+- Batch "Charge by: load / per item" switch (Crew = per item), lines can be changed one by one; later a Client Job
+  can remember it, or a quote can set it
+- Price preview on the batch (size price → item price → service default), flagging anything with no price; the
+  basis for Phase 8's charge lines
+- Catalogue tidy-up and checks: Wash & Dry vs Wash, Dry & Fold (one service or two?); default processes that match
+  the services an item is priced for; the item page warns when a default-process service has no price
+- To decide: can a per-item batch mix per-load lines; are per-item prices the same for every client or agreed per
+  client (the open "fixed prices / quotes" question)
+
+## Quicker counting: auto-complete on the item line form *(James, 2026-11-19; later)*
+- Category filter above the item list, remembered while adding several lines (starts on the batch's main category);
+  a search box on the item list
+- Size chosen for you: the only size; else the size last used in this batch; else standard → single → medium
+- Quantity starts at 1, with − / + buttons
+- Per-item services: only the ones the item has prices for, its default process ticked (fits the pricing review)
+- "Add and next": saves the line and keeps the form open with category, size and group remembered
+
 ## Phase 8 – Pricing and quotes *(outline)*
 - Charge lines on the work order, suggested from batches and item lines, each storing its own price and source:
   one line per batch service (loads/kg × price) and one per item service (counted quantity × item price)
@@ -456,6 +482,23 @@ data") until there's enough test data to show. Then each widget is connected her
 - Closing an issue as "cannot be removed" (moved from 5d): the client is told, the item is packed separately with its
   label (Phase 6)
 - Firebase Storage rules for the photos (Storage is already activated)
+
+## Phase 13 – Time tracking (labour) *(outline; James, 2026-11-19)*
+Based on James's Task Timer (`.docs/taskTimer/`, built and used at work): tasks with sub-tasks, one timer running at a
+time (starting another stops it), each stop saves a log (start, end, duration, note), totals, JSON export / import,
+stored only in that browser. Bringing it into the app gives the labour time a work order takes, alongside process
+steps (which time the machines and steps, not the people).
+- Time logs in the database: who, task type, optional detail (like the timer's sub-tasks), start, end, note, and
+  optionally the work order and batch it was for
+- Task types from a list so they can be added up: Sorting, Counting, Inspection, Treatment, Ironing, Folding, Packing,
+  Loading, Delivery, Admin, Other
+- One timer per person: starting a new task stops the running one
+- Start where the work is ("Start: Counting B1" on the batch, "Start: Packing" on the work order), and a running
+  timer pill in the app shell (current task, clock, Stop) on every page; fits the Apps → Laundry screens
+- Ironing / treatment steps: starting the step can start the person's timer, so it isn't timed twice
+- Labour on the work order (by task, by person); averages over time (minutes per item counted, per load folded)
+  to check prices cover the labour (feeds the services and pricing review)
+- Optional: import the timer's JSON export so existing timings aren't lost
 
 ---
 
