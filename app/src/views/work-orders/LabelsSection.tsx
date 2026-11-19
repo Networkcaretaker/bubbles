@@ -9,7 +9,10 @@ import { Button } from '../../components/ui/Button';
 import { LabelCards } from '../../components/labels/LabelCards';
 import { plural } from '../../functions/shared_functions';
 import { batchLabel } from '../../functions/batch_functions';
-import { intakeBagLabels, labelNames, packageCount, packageLabels } from '../../functions/package_functions';
+import { intakeBagLabels, labelNames, packageCount, packageLabels, vendorLabels } from '../../functions/package_functions';
+import { isOpenOutsourcing } from '../../functions/outsourcing_functions';
+import { outsourcingHooks } from '../../hooks/outsourcingHooks';
+import { vendorHooks } from '../../hooks/vendorHooks';
 import { packageHooks } from '../../hooks/packageHooks';
 import { labelHooks } from '../../hooks/labelHooks';
 
@@ -26,16 +29,24 @@ interface LabelsSectionProps {
 export default function LabelsSection({ order, batches, clientJob, clientName, name }: LabelsSectionProps) {
   const { data: lines = [] } = packageHooks.useForWorkOrder(order.id);
   const { data: designs = [] } = labelHooks.useList();
-  const [show, setShow] = useState<'bags' | 'packages' | null>(null);
+  const { data: outsourcing = [] } = outsourcingHooks.useForWorkOrder(order.id);
+  const { data: vendors = [] } = vendorHooks.useList();
+  const [show, setShow] = useState<'bags' | 'packages' | 'vendors' | null>(null);
 
   const names = useMemo(() => labelNames(clientName, clientJob), [clientName, clientJob]);
   const bagLabels = useMemo(() => intakeBagLabels(order, name, names, designs), [order, name, names, designs]);
   const batchById = useMemo(() => new Map(batches.map((batch) => [batch.id, batch])), [batches]);
   const total = packageCount(lines);
   const packedBatches = batches.filter((batch) => lines.some((line) => line.batchId === batch.id));
+  // Batches going to (or at) a vendor: one vendor label each
+  const toVendors = useMemo(
+    () => vendorLabels(outsourcing.filter(isOpenOutsourcing), batchById, new Map(vendors.map((vendor) => [vendor.id, vendor.name])), order, names, designs),
+    [outsourcing, batchById, vendors, order, names, designs],
+  );
+  const labelTotal = bagLabels.length + total + toVendors.length;
 
   return (
-    <Section title={`Labels${bagLabels.length + total ? ` (${bagLabels.length + total})` : ''}`}>
+    <Section title={`Labels${labelTotal ? ` (${labelTotal})` : ''}`}>
       {/* Intake bags */}
       <div className="space-y-1">
         <p className="flex items-center justify-between gap-2">
@@ -54,6 +65,25 @@ export default function LabelsSection({ order, batches, clientJob, clientName, n
           </div>
         )}
       </div>
+
+      {/* To vendors: batches being sent out (or at the vendor) */}
+      {toVendors.length > 0 && (
+        <div className="space-y-1 border-t border-accent-500/20 pt-2">
+          <p className="flex items-center justify-between gap-2">
+            <span>
+              <span className="font-bold">To vendors:</span> {plural(toVendors.length, 'label')} ({toVendors.map((label) => label.caption).join(', ')})
+            </span>
+            <Button variant="secondary" icon={show === 'vendors' ? EyeOff : Eye} onClick={() => setShow(show === 'vendors' ? null : 'vendors')}>
+              {show === 'vendors' ? 'Hide' : 'Show'}
+            </Button>
+          </p>
+          {show === 'vendors' && (
+            <div className="overflow-x-auto">
+              <LabelCards labels={toVendors} />
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Packages, batch by batch */}
       <div className="space-y-1 border-t border-accent-500/20 pt-2">

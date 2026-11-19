@@ -22,6 +22,10 @@ export const outsourcingHooks = {
     return useQuery({ queryKey: ['outsourcing', 'batch', batchId ?? ''], queryFn: () => outsourcingService.getForBatch(batchId as string), enabled: Boolean(batchId) });
   },
 
+  useForWorkOrder(workOrderId: string | undefined) {
+    return useQuery({ queryKey: ['outsourcing', 'work-order', workOrderId ?? ''], queryFn: () => outsourcingService.getForWorkOrder(workOrderId as string), enabled: Boolean(workOrderId) });
+  },
+
   useForVendor(vendorId: string | undefined) {
     return useQuery({ queryKey: ['outsourcing', 'vendor', vendorId ?? ''], queryFn: () => outsourcingService.getForVendor(vendorId as string), enabled: Boolean(vendorId) });
   },

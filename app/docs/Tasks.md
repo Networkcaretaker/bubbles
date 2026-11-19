@@ -453,7 +453,12 @@ amount; the invoice splits out IVA (base, rate, IVA, total) for the gestor.
 - Phase 8: the margin (what we charge the client vs the vendor's cost)
 
 **7d – Vendor labels**
-- Vendor labels (6a's Vendor label kind) for what goes out, with the vendor's name filled in (printing with Phase 6)
+- [x] One vendor label per batch going out, using the Vendor label's default design with the vendor's name (and
+      client, job, batch, work order, due date) filled in: "Show vendor label" on the batch's Outsourcing section
+      while it's out; the work order's Labels section has a "To vendors" group. Printing with Phase 6
+- [x] Automated checks: packages 18/18 (vendor label), outsourcing 22/22 (work order's records)
+
+Phase 7 done (2026-11-19), apart from printing (Phase 6), the invoice photo (Phase 12) and the margin (Phase 8).
 
 ## Before Phase 8 – Services and pricing review *(James, 2026-11-19; to do after a few more phases)*
 Found in the Goldrush order (WO-46): the catalogue already says how each item is charged (Duvet and Mattress

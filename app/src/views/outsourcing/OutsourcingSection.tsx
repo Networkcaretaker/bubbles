@@ -2,8 +2,13 @@ import { useMemo, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { CostBlock } from './CostBlock';
 import { Link } from 'react-router-dom';
-import { Check, PackageCheck, Pencil, Send, Trash2, Truck, X } from 'lucide-react';
+import { Check, Eye, EyeOff, PackageCheck, Pencil, Send, Trash2, Truck, X } from 'lucide-react';
 import type { Batch } from '../../types/batch_interface';
+import type { WorkOrder } from '../../types/work_order_interface';
+import type { ClientJob } from '../../types/client_job_interface';
+import { LabelCards } from '../../components/labels/LabelCards';
+import { labelNames, vendorLabels } from '../../functions/package_functions';
+import { labelHooks } from '../../hooks/labelHooks';
 import type { Outsourcing } from '../../types/outsourcing_interface';
 import type { VendorComingBack, VendorGoingOut } from '../../types/vendor_interface';
 import { Section } from '../../components/ui/Card';
@@ -36,14 +41,16 @@ import { confirmDialog } from '../../stores/confirmStore';
 
 // Sending a batch (or sub-batch) to a vendor, and following it there and back: to send → sent → returned → checked.
 // Shown when the batch has outsourced services, was split off for outsourcing, or has been out before.
-export default function OutsourcingSection({ batch }: { batch: Batch }) {
+export default function OutsourcingSection({ batch, order, clientJob, clientName }: { batch: Batch; order?: WorkOrder; clientJob?: ClientJob; clientName?: string }) {
   const records = outsourcingHooks.useForBatch(batch.id);
   const { data: vendors = [] } = vendorHooks.useList();
   const { data: services = [] } = serviceHooks.useList();
+  const { data: designs = [] } = labelHooks.useList();
   const createRecord = outsourcingHooks.useCreate();
   const updateRecord = outsourcingHooks.useUpdate();
   const removeRecord = outsourcingHooks.useRemove();
   const [form, setForm] = useState<'new' | string | null>(null);
+  const [showLabel, setShowLabel] = useState(false);
 
   const serviceById = useMemo(() => new Map(services.map((service) => [service.id, service])), [services]);
   const vendorById = useMemo(() => new Map(vendors.map((vendor) => [vendor.id, vendor])), [vendors]);
@@ -125,6 +132,22 @@ export default function OutsourcingSection({ batch }: { batch: Batch }) {
       ))}
 
       {isSubBatch(batch) && open?.status === 'sent' && <p className="text-xs text-muted-300">The main batch waits for this sub-batch while it's at the vendor.</p>}
+
+      {/* The vendor label for what's going out (printing comes with the label printer) */}
+      {open && (
+        <>
+          <Button variant="secondary" icon={showLabel ? EyeOff : Eye} onClick={() => setShowLabel(!showLabel)}>
+            {showLabel ? 'Hide vendor label' : 'Show vendor label'}
+          </Button>
+          {showLabel && (
+            <div className="overflow-x-auto">
+              <LabelCards
+                labels={vendorLabels([open], new Map([[batch.id, batch]]), new Map(vendors.map((v) => [v.id, v.name])), order, labelNames(clientName, clientJob), designs)}
+              />
+            </div>
+          )}
+        </>
+      )}
     </Section>
   );
 }

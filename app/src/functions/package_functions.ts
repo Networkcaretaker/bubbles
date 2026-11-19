@@ -2,6 +2,7 @@ import type { PackageLine } from '../types/package_interface';
 import type { LabelDesign, LabelKind } from '../types/label_interface';
 import type { Batch } from '../types/batch_interface';
 import type { WorkOrder } from '../types/work_order_interface';
+import type { Outsourcing } from '../types/outsourcing_interface';
 import { defaultDesignFor } from './label_functions';
 import type { LabelData } from './label_functions';
 import { bagLabels, formatDueDate, workOrderNumber } from './work_order_functions';
@@ -76,6 +77,38 @@ export function intakeBagLabels(order: Pick<WorkOrder, 'id' | 'number' | 'dueDat
     caption: `Bag ${index + 1} of ${order.bagsCount}`,
     data: { client: names.client, clientJob: names.clientJob, bag, workOrder: workOrderNumber(order), dueDate: order.dueDate ? formatDueDate(order.dueDate) : undefined },
   }));
+}
+
+// The vendor labels for outsourcing records: one per batch going out, using the Vendor label's default design with
+// the vendor's name filled in (Phase 7d)
+export function vendorLabels(
+  records: Pick<Outsourcing, 'id' | 'batchId' | 'vendorId'>[],
+  batches: Map<string, Pick<Batch, 'name'>>,
+  vendorNames: Map<string, string>,
+  order: Pick<WorkOrder, 'number' | 'dueDate'> | undefined,
+  names: LabelNames,
+  designs: LabelDesign[],
+): LabelToPrint[] {
+  const design = defaultDesignFor('vendor', designs);
+  if (!design) return [];
+  return records.map((record) => {
+    const vendor = vendorNames.get(record.vendorId);
+    const batch = batches.get(record.batchId);
+    return {
+      key: `vendor-${record.id}`,
+      design,
+      copies: 1,
+      caption: `${batch?.name ?? 'Batch'} → ${vendor ?? 'vendor'}`,
+      data: {
+        client: names.client,
+        clientJob: names.clientJob,
+        batch: batch?.name,
+        vendor,
+        workOrder: order ? workOrderNumber(order) : undefined,
+        dueDate: order?.dueDate ? formatDueDate(order.dueDate) : undefined,
+      },
+    };
+  });
 }
 
 // The package labels for some package lines: one entry per line, with its quantity as copies

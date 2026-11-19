@@ -517,7 +517,7 @@ export default function Page() {
       </Section>
 
       {/* Sent to a vendor and back (only shown when it applies) */}
-      {batch.status !== 'rejoined' && <OutsourcingSection batch={batch} />}
+      {batch.status !== 'rejoined' && <OutsourcingSection batch={batch} order={order} clientJob={clientJob} clientName={client?.name} />}
 
       {/* How it goes back: package lines and their labels */}
       {batch.status !== 'rejoined' && <PackingSection batch={batch} order={order} clientJob={clientJob} clientName={client?.name} />}

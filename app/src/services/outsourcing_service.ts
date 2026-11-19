@@ -100,5 +100,6 @@ export const outsourcingService = {
   },
 
   getForBatch: async (batchId: string) => newestFirst(await listWhere<Outsourcing>('outsourcing', 'batchId', batchId, "load the batch's outsourcing")),
+  getForWorkOrder: async (workOrderId: string) => newestFirst(await listWhere<Outsourcing>('outsourcing', 'workOrderId', workOrderId, "load the work order's outsourcing")),
   getForVendor: async (vendorId: string) => newestFirst(await listWhere<Outsourcing>('outsourcing', 'vendorId', vendorId, "load the vendor's outsourcing")),
 };
