@@ -16,6 +16,7 @@ export const BATCH_STATUS_OPTIONS: Option<BatchStatus>[] = [
   { value: 'washing', label: 'Washing' },
   { value: 'drying', label: 'Drying' },
   { value: 'ironing', label: 'Ironing' },
+  { value: 'at-vendor', label: 'At vendor' },
   { value: 'packing', label: 'Packing' },
   { value: 'ready', label: 'Ready' },
 ];
@@ -27,6 +28,7 @@ export const BATCH_STATUS_TONES: Record<BatchStatus, BadgeTone> = {
   washing: 'purple',
   drying: 'purple',
   ironing: 'warning',
+  'at-vendor': 'purple',
   packing: 'accent',
   ready: 'success',
   rejoined: 'muted',
@@ -36,9 +38,11 @@ const REJOINED_OPTION: Option<BatchStatus> = { value: 'rejoined', label: 'Rejoin
 
 export const batchStatusLabel = (status?: BatchStatus) => labelFrom([...BATCH_STATUS_OPTIONS, REJOINED_OPTION], status);
 
-// The usual next status. Treatment is a side step: Counted goes straight to Washing, and Treatment goes on to Washing.
+// The usual next status. Treatment and At vendor are side steps: Counted and Treatment go on to Washing, Ironing
+// goes to Packing, and At vendor comes back to Packing.
 export function nextBatchStatus(status: BatchStatus): BatchStatus | undefined {
   if (status === 'counted' || status === 'treatment') return 'washing';
+  if (status === 'ironing' || status === 'at-vendor') return 'packing';
   const index = BATCH_STATUS_OPTIONS.findIndex((option) => option.value === status);
   return index === -1 ? undefined : BATCH_STATUS_OPTIONS[index + 1]?.value;
 }

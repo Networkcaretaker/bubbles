@@ -409,12 +409,36 @@ own collection (`packages`); a package line can be ticked "stain can't be remove
   partly packed (from 5d)
 - Partly packed (moved from 5d): complete sets packed while other items are away for treatment
 
-## Phase 7 – Outsourcing *(outline)*
-- Outsourcing record (vendor, out/back, reference, status, returned count, vendor invoice and payment)
-- Outsourcing list: what's out, what's overdue back; cost vs price
-- Vendor labels (6a's Vendor label kind) printed for what goes out, with the vendor's name filled in
+## Phase 7 – Outsourcing
+Decisions (James, 2026-11-19): four parts (7a record, 7b lists, 7c invoice + vendor prices, 7d vendor labels); one
+record per batch or sub-batch sent out; a new batch status At vendor while it's out (then on to Packing); a
+"Send to vendor" button on the batch, pre-filled from the service's default vendor and the vendor's arrangements.
+
+**7a – The outsourcing record**
+- [x] `outsourcing` collection (rules deployed): batch (+ work order, client, job copied), vendor, services, going out,
+      coming back, status (to send → sent → returned → checked), sent / expected back / returned dates, their
+      reference, items sent and returned, notes
+- [x] Batch status At vendor (between Ironing and Packing; Ironing and At vendor both go on to Packing)
+- [x] Batch page: Outsourcing section, shown when the batch has outsourced services (on the batch or its item lines),
+      was split off for outsourcing, or has been out before. "Send to vendor" pre-fills the vendor (the service's
+      default), what they do, going out / coming back and expected back (today + the vendor's turnaround)
+- [x] Steps: "Mark as sent today" (batch → At vendor; the work order keeps waiting, and a main batch shows "Waiting
+      for" its sub-batch), "It's back" with how many came back (a mismatch is flagged), "Checked: move the batch on"
+      (batch → Packing). Overdue back is flagged. One open record per batch; an unsent one can be cancelled, a sent one
+      is kept as history
+- [x] Delete protection: vendors and batches with outsourcing records. Data export includes outsourcing
+- [x] Automated checks: 21/21 pass; batches, treatment, process steps and packages still pass
+
+**7b – Outsourcing lists** *(next)*
+- Outsourcing list: what's out, what's overdue back, what's to send; the vendor page shows its records
+
+**7c – Vendor invoice and prices**
+- Vendor invoice and payment on the record (number, amount, paid date and method, optional photo)
 - Vendor prices (James, 2026-11-15): each vendor's costs per service (service, unit, cost), shown on the vendor page;
   fills in the vendor's cost on the outsourcing record, and the margin in Phase 8
+
+**7d – Vendor labels**
+- Vendor labels (6a's Vendor label kind) for what goes out, with the vendor's name filled in (printing with Phase 6)
 
 ## Before Phase 8 – Services and pricing review *(James, 2026-11-19; to do after a few more phases)*
 Found in the Goldrush order (WO-46): the catalogue already says how each item is charged (Duvet and Mattress

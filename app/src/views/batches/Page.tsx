@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ClipboardList, Layers, Pencil, Plus, Sparkles, Split, Trash2, Undo2, X } from 'lucide-react';
 import { WaitingBadge } from './WaitingBadge';
 import PackingSection from './PackingSection';
+import OutsourcingSection from '../outsourcing/OutsourcingSection';
 import { Button } from '../../components/ui/Button';
 import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
@@ -514,6 +515,9 @@ export default function Page() {
           </div>
         ))}
       </Section>
+
+      {/* Sent to a vendor and back (only shown when it applies) */}
+      {batch.status !== 'rejoined' && <OutsourcingSection batch={batch} />}
 
       {/* How it goes back: package lines and their labels */}
       {batch.status !== 'rejoined' && <PackingSection batch={batch} order={order} clientJob={clientJob} clientName={client?.name} />}

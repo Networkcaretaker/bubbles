@@ -24,6 +24,7 @@ const LABELS: Record<string, string> = {
   'process-steps': 'Process Steps',
   'label-designs': 'Label Designs',
   packages: 'Packages',
+  outsourcing: 'Outsourcing',
 };
 
 // Download a JSON backup of the chosen collections

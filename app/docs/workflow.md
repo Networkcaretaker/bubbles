@@ -456,6 +456,10 @@ Some services are done by another company, e.g. carpet cleaning.
 - **Cost vs price:** what the vendor charges us is stored next to what we charge the client (the charge line), so we
   can see the margin.
 - An **Outsourcing** section lists everything that's currently out, and anything overdue back.
+- *(Built in Phase 7a.)* One record per batch or sub-batch sent out. **Send to vendor** on the batch is pre-filled
+  from the service's default vendor and the vendor's usual arrangements and turnaround. Sending it moves the batch to
+  **At vendor**; when it's back, the returned count is checked against what went out, and checking it in moves the
+  batch on to *packing*.
 
 ---
 

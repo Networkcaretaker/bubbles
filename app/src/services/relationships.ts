@@ -25,6 +25,7 @@ export const USED_BY: Record<string, UsageCheck[]> = {
     { collection: 'batches', field: 'parentBatchId', label: 'sub-batch', labelPlural: 'sub-batches' },
     { collection: 'process-steps', field: 'batchIds', contains: true, label: 'process step' },
     { collection: 'packages', field: 'batchId', label: 'package line' },
+    { collection: 'outsourcing', field: 'batchId', label: 'outsourcing record' },
   ],
   equipment: [
     { collection: 'process-steps', field: 'equipmentIds', contains: true, label: 'process step' },
@@ -35,6 +36,7 @@ export const USED_BY: Record<string, UsageCheck[]> = {
   ],
   vendors: [
     { collection: 'services', field: 'defaultVendorId', label: 'service' },
+    { collection: 'outsourcing', field: 'vendorId', label: 'outsourcing record' },
   ],
   products: [
     { collection: 'wash-programs', field: 'productIds', contains: true, label: 'wash recipe' },
@@ -44,6 +46,5 @@ export const USED_BY: Record<string, UsageCheck[]> = {
 
 // Not listed because deleting them is fine:
 // - contacts: nothing points at a contact
-// - vendors: outsourcing records will also point at them (Phase 7); add that check here then.
-//   Deleting a vendor unlinks its contacts (like clients), so contacts don't block it.
+// - Deleting a vendor unlinks its contacts (like clients), so contacts don't block it.
 // Deleting a client also unlinks its contacts and deletes its client jobs (if no work orders use them).
