@@ -429,8 +429,12 @@ record per batch or sub-batch sent out; a new batch status At vendor while it's 
 - [x] Delete protection: vendors and batches with outsourcing records. Data export includes outsourcing
 - [x] Automated checks: 21/21 pass; batches, treatment, process steps and packages still pass
 
-**7b – Outsourcing lists** *(next)*
-- Outsourcing list: what's out, what's overdue back, what's to send; the vendor page shows its records
+**7b – Outsourcing lists**
+- [x] Outsourcing page (Work menu): active records grouped into Overdue back, To send, At vendor, Back: to check;
+      each shows batch + job, vendor, work order, their reference, items, dates, a count mismatch, and opens the batch.
+      Search, a status filter (active, overdue, each status, all) and a vendor filter
+- [x] Vendor page: Outsourcing section, what's with them now (or everything sent before)
+- No new data or queries (7a's checks cover them)
 
 **7c – Vendor invoice and prices**
 - Vendor invoice and payment on the record (number, amount, paid date and method, optional photo)

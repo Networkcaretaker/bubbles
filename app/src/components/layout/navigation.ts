@@ -20,6 +20,7 @@ import {
   Users,
   Bubbles,
   Tag,
+  Truck,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -48,6 +49,7 @@ export const navigation: NavGroup[] = [
       { name: 'Work Orders', href: '/work-orders', icon: ClipboardList, pinned: true },
       { name: 'Batches', href: '/batches', icon: Layers, pinned: true  },
       { name: 'Machines', href: '/machines', icon: Gauge, pinned: true },
+      { name: 'Outsourcing', href: '/outsourcing', icon: Truck },
     ],
   },
   {

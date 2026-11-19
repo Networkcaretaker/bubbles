@@ -35,6 +35,7 @@ import SimpleMain from './views/simple/Main';
 import SimplePage from './views/simple/Page';
 import Batches from './views/batches/Main';
 import Machines from './views/machines/Main';
+import OutsourcingList from './views/outsourcing/Main';
 import Labels from './views/labels/Main';
 import LabelPage from './views/labels/Page';
 import BatchPage from './views/batches/Page';
@@ -90,6 +91,7 @@ function App() {
               <Route path="work-orders" element={<WorkOrders />} />
               <Route path="work-orders/:id" element={<WorkOrderPage />} />
               <Route path="machines" element={<Machines />} />
+              <Route path="outsourcing" element={<OutsourcingList />} />
               <Route path="labels" element={<Labels />} />
               <Route path="labels/:id" element={<LabelPage />} />
               <Route path="batches" element={<Batches />} />

@@ -19,6 +19,7 @@ import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 import { VendorArrangementsForm, VendorContactForm, VendorDetailsForm } from './Form';
 import { useSectionEditing } from '../../hooks/useSectionEditing';
+import VendorOutsourcingSection from '../outsourcing/VendorOutsourcingSection';
 
 type EditingSection = 'details' | 'contact' | 'arrangements';
 
@@ -197,6 +198,9 @@ export default function Page() {
       </Section>
 
       {/* Notes */}
+      {/* What's with them now, and everything sent before */}
+      <VendorOutsourcingSection vendorId={vendor.id} />
+
       <NotesSection collection="vendors" record={vendor} placeholder="e.g. Closed in August" />
 
       <RecordSection timestamp={vendor.timestamp} createdBy={vendor.createdBy} />
