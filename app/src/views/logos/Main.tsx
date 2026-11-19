@@ -185,7 +185,7 @@ function LogoRow({ logo }: { logo: Logo }) {
             </form>
           ) : (
             <>
-              <p className="truncate font-bold">{logo.name}</p>
+              <p className="truncate font-bold text-white">{logo.name}</p>
               <p className="text-xs text-muted-300">
                 {logo.image.widthPx} × {logo.image.heightPx} px
               </p>

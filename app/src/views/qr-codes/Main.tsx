@@ -132,7 +132,7 @@ function QrCodeRow({ qr }: { qr: QrCode }) {
           <img src={qr.image.url} alt={`QR code for ${qr.address}`} className="h-16 w-16" style={{ imageRendering: 'pixelated' }} />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate font-bold">{qr.name}</p>
+          <p className="truncate font-bold text-white">{qr.name}</p>
           <a href={qr.address} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-1 text-xs text-accent-300 hover:text-white">
             <span className="truncate">{shortAddress(qr.address)}</span>
             <ExternalLink className="h-3 w-3 shrink-0" />
