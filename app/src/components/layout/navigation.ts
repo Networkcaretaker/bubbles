@@ -20,6 +20,8 @@ import {
   Users,
   Bubbles,
   Tag,
+  Image as ImageIcon,
+  QrCode,
   Truck,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -77,6 +79,8 @@ export const navigation: NavGroup[] = [
       { name: 'Wash Recipes', href: '/wash-programs', icon: Droplets },
       { name: 'Vendors', href: '/vendors', icon: Handshake },
       { name: 'Labels', href: '/labels', icon: Tag },
+      { name: 'Logos', href: '/logos', icon: ImageIcon },
+      { name: 'QR Codes', href: '/qr-codes', icon: QrCode },
     ],
   },
   {

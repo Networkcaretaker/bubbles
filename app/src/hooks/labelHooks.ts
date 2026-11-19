@@ -20,7 +20,7 @@ export const labelHooks = {
   useCreate() {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationFn: (data: { name: string; kind: LabelKind } & Partial<Pick<LabelDesign, 'widthMm' | 'heightMm' | 'lines'>>) => labelService.create(data),
+      mutationFn: (data: { name: string; kind: LabelKind } & Partial<Pick<LabelDesign, 'widthMm' | 'heightMm' | 'lines' | 'logoId' | 'qrCodeId' | 'imageWidthMm'>>) => labelService.create(data),
       onSuccess: () => refresh(queryClient),
     });
   },

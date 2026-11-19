@@ -22,7 +22,8 @@ service cloud.firestore {
       allow read, write: if isStaff()
         && collection in ['clients', 'client-jobs', 'contacts', 'items', 'services', 'work-orders', 'counters',
                          'batches', 'quotes', 'invoices', 'templates', 'equipment',
-                         'products', 'wash-programs', 'vendors', 'process-steps', 'label-designs', 'packages', 'outsourcing'];
+                         'products', 'wash-programs', 'vendors', 'process-steps', 'label-designs', 'packages', 'outsourcing',
+                         'logos', 'qr-codes'];
     }
   }
 }

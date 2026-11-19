@@ -405,7 +405,20 @@ own collection (`packages`); a package line can be ticked "stain can't be remove
 - [x] Merged bags (James, 2026-11-18): a batch made from several bags lists all its items under its first bag ("Includes
       bag 2/4"); the other bags say where they are ("listed with Woods 1/4", tap to open it). Every item shows once and
       the bag totals add up to the count. Checks 7/7 (James's Woods example)
-- Next: printing (a print page sized to the label, from the batch and the work order) when the printer is known;
+- [x] Labels sized for the printer (James, 2026-11-19): Brother QL-810W, 62 × 29 mm; built-ins and the 3 saved
+      designs resized (backup in the scratchpad, `labels-resize/backup-before-resize.json`), margin 2 mm; the stain label
+      lost its batch line to fit. Red kept until checked. Labels checks 22/22
+- [x] Logos and QR codes on labels (James, 2026-11-19): a design can show an image on the left (width in mm, the lines
+      centred beside it; checked against the label height) and a Tiny text size (2.2 mm). Setup → Logos (upload PNG /
+      JPEG / WebP under 2 MB; rename, new image, delete) and Setup → QR Codes (made from a typed address, e.g.
+      lavafast.es → https://lavafast.es, saved as a 1024 px PNG; not linked to the app). Collections `logos` and
+      `qr-codes`, images in Storage (`storage.rules`, staff only; the Storage service account was given the Firestore
+      rules role so the rules can check /users). One in use by a design can't be deleted. Previews show images in black
+      and white. James's "Package with logo" designs use the uploaded Lavafast logo. Checks 26/26 and labels 26/26
+- [x] Marketing label (James, 2026-11-19): a fifth built-in kind for trying layouts with QR codes; fixed text and client
+      fields only, not printed from anything yet (linked to marketing features later). Labels checks 27/27
+- Next: printing (a print page sized 62 × 29 mm, one label per page, through the Brother driver; from a PC first,
+  then try phones), from the batch and the work order;
   partly packed (from 5d)
 - Partly packed (moved from 5d): complete sets packed while other items are away for treatment
 
@@ -547,8 +560,12 @@ steps (which time the machines and steps, not the people).
 ---
 
 ## Waiting on James
-- [ ] Label printer make, model and exact label size; does printing need to work from a phone or tablet?
-- [ ] Invoicing software name, what the gestor handles, VeriFactu
+- [x] Label printer (2026-11-19, notes on the Lavafast client): **Brother QL-810W**, labels **2.4 × 1.1 in = 62 × 29 mm**
+      (die-cut), made today in P-touch Editor. Print from a PC first, phones later
+- [ ] Red text: check whether your labels can print red (as far as we know only Brother's black/red continuous roll,
+      DK-22251, can; on the die-cut labels red would come out black)
+- [x] Invoicing software: **Express Invoice Plus** (2026-11-19)
+- [ ] What the gestor handles, VeriFactu
 
 ## Later
 - [ ] Production Firebase project (a completely new project). The current project stays as the dev environment,

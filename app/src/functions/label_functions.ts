@@ -9,6 +9,7 @@ export const LABEL_KIND_OPTIONS: (Option<LabelKind> & { description: string })[]
   { value: 'stain', label: 'Stain can’t be removed', description: 'For an item packed on its own because a stain couldn’t be removed' },
   { value: 'intake-bag', label: 'Intake bag label', description: 'One per bag when laundry arrives, e.g. "Villa Sol 1/3"' },
   { value: 'vendor', label: 'Vendor label', description: 'On laundry going out to a vendor (outsourcing)' },
+  { value: 'marketing', label: 'Marketing label', description: 'Our details and a QR code, e.g. to the website (linked to marketing features later)' },
 ];
 
 export const labelKindLabel = (kind?: LabelKind) => labelFrom(LABEL_KIND_OPTIONS, kind);
@@ -36,19 +37,62 @@ export const FIELDS_FOR_KIND: Record<LabelKind, LabelField[]> = {
   stain: ['client-and-job', 'client', 'client-job', 'batch', 'package', 'work-order', 'due-date', 'text'],
   'intake-bag': ['client-and-job', 'client', 'client-job', 'bag', 'work-order', 'due-date', 'text'],
   vendor: ['client-and-job', 'client', 'client-job', 'batch', 'vendor', 'work-order', 'due-date', 'text'],
+  // Not tied to an order: fixed text, and the client for labels made for one
+  marketing: ['text', 'client-and-job', 'client', 'client-job'],
 };
 
 export const LABEL_TEXT_SIZE_OPTIONS: Option<LabelTextSize>[] = [
+  { value: 'tiny', label: 'Tiny' },
   { value: 'small', label: 'Small' },
   { value: 'medium', label: 'Medium' },
   { value: 'large', label: 'Large' },
 ];
 
-// Text height in mm for each size (the preview and, later, the print page use the same)
-export const TEXT_SIZE_MM: Record<LabelTextSize, number> = { small: 3, medium: 4, large: 6 };
+// The printer and labels (James, 2026-11-19): Brother QL-810W, 62 × 29 mm die-cut labels (2.4 × 1.1 in)
+export const LABEL_WIDTH_MM = 62;
+export const LABEL_HEIGHT_MM = 29;
 
-// A space block's height in mm for each size
-export const SPACE_MM: Record<LabelTextSize, number> = { small: 2, medium: 4, large: 6 };
+// Blank edge round the label, in mm (the preview, the "may not fit" check and the print page use the same)
+export const LABEL_MARGIN_MM = 2;
+
+// Rounded corners of the die-cut labels, in mm (previews only; the printer doesn't print the edge)
+export const LABEL_CORNER_MM = 1.5;
+
+// Text height in mm for each size (the preview and, later, the print page use the same)
+export const TEXT_SIZE_MM: Record<LabelTextSize, number> = { tiny: 2.2, small: 3, medium: 4, large: 6 };
+
+// A space block's height in mm for each size (spaces are offered small / medium / large)
+export const SPACE_MM: Record<LabelTextSize, number> = { tiny: 1, small: 2, medium: 4, large: 6 };
+
+// ---------- Image on the left (a logo or QR code from Setup) ----------
+
+export type LabelImageSource = 'logo' | 'qr';
+
+export const DEFAULT_IMAGE_WIDTH_MM = 18;
+// Space between the image and the text
+export const IMAGE_GAP_MM = 2;
+
+// The design's image, if it has one
+export function labelImageOf(design: Pick<LabelDesign, 'logoId' | 'qrCodeId' | 'imageWidthMm'>): { source: LabelImageSource; id: string; widthMm: number } | null {
+  const widthMm = design.imageWidthMm ?? 0;
+  if (!(widthMm > 0)) return null;
+  if (design.logoId) return { source: 'logo', id: design.logoId, widthMm };
+  if (design.qrCodeId) return { source: 'qr', id: design.qrCodeId, widthMm };
+  return null;
+}
+
+// The design fields for an image (or none)
+export const labelImageFields = (image: { source: LabelImageSource; id: string; widthMm: number } | null) => ({
+  logoId: image?.source === 'logo' ? image.id : null,
+  qrCodeId: image?.source === 'qr' ? image.id : null,
+  imageWidthMm: image ? image.widthMm : null,
+});
+
+// Whether an image this wide fits the label's height inside the margin. `aspect` is height ÷ width (1 for a QR code).
+export const imageFits = (widthMm: number, aspect: number, heightMm: number) => widthMm * aspect + 2 * LABEL_MARGIN_MM <= heightMm + 0.01;
+
+// The widest an image can be on this label
+export const maxImageWidthMm = (aspect: number, heightMm: number) => Math.floor(((heightMm - 2 * LABEL_MARGIN_MM) / aspect) * 10) / 10;
 
 export const SPACE_SIZE_OPTIONS: Option<LabelTextSize>[] = [
   { value: 'small', label: 'Small (2 mm)' },
@@ -84,27 +128,44 @@ export const lineColour = (entry: LabelLine): LabelColour => entry.colour ?? 'bl
 const line = (field: LabelField, size: LabelTextSize, weight: LabelWeight = 'regular', colour: LabelColour = 'black', text?: string): LabelLine =>
   text ? { field, size, weight, colour, text } : { field, size, weight, colour };
 
-// 80 × 40 mm for now (exact size and printer to be confirmed). James, 2026-11-18: client (small bold), client job
-// (medium bold), batch (medium light), package (large bold), and on the stain label the warning (medium bold red).
+// 62 × 29 mm (the QL-810W's labels). James, 2026-11-18: client (small bold), client job (medium bold), batch
+// (medium light), package (large bold), and on the stain label the warning (medium bold red; red only prints on
+// Brother's black/red roll, to be checked). The stain label has no batch line, so it fits the smaller label.
 const PACKAGE_LINES: LabelLine[] = [line('client', 'small', 'bold'), line('client-job', 'medium', 'bold'), line('batch', 'medium', 'light'), line('package', 'large', 'bold')];
+const STAIN_LINES: LabelLine[] = [
+  line('client', 'small', 'bold'),
+  line('client-job', 'medium', 'bold'),
+  line('package', 'medium', 'bold'),
+  { field: 'space', size: 'small' },
+  line('text', 'medium', 'bold', 'red', 'STAIN CANNOT BE REMOVED'),
+];
 
 const builtIn = (kind: LabelKind, lines: LabelLine[]): Omit<LabelDesign, 'timestamp' | 'createdBy'> => ({
   id: kind,
   kind,
   name: labelKindLabel(kind),
   builtIn: true,
-  widthMm: 80,
-  heightMm: 40,
+  widthMm: LABEL_WIDTH_MM,
+  heightMm: LABEL_HEIGHT_MM,
   lines,
 });
 
 // The built-in designs as they are until someone edits them
 export const DEFAULT_LABEL_DESIGNS: Record<LabelKind, Omit<LabelDesign, 'timestamp' | 'createdBy'>> = {
   package: builtIn('package', PACKAGE_LINES),
-  stain: builtIn('stain', [...PACKAGE_LINES, line('text', 'medium', 'bold', 'red', 'STAIN CANNOT BE REMOVED')]),
+  stain: builtIn('stain', STAIN_LINES),
   'intake-bag': builtIn('intake-bag', [line('client', 'small', 'bold'), line('client-job', 'medium', 'bold'), line('bag', 'large', 'bold'), line('work-order', 'small', 'light')]),
   // Who it's from (our laundry) and the work order, as James's first vendor design
   vendor: builtIn('vendor', [line('text', 'large', 'bold', 'black', 'LAVAFAST'), line('work-order', 'large')]),
+  // Our name and details, like the label in use today. No image by default (logos and QR codes are chosen in the
+  // editor); a QR code on the left suits it.
+  marketing: builtIn('marketing', [
+    line('text', 'large', 'bold', 'black', 'LAVAFAST'),
+    line('text', 'small', 'regular', 'black', 'Scan to visit our website'),
+    { field: 'space', size: 'small' },
+    line('text', 'tiny', 'regular', 'black', 'TEL 646396735'),
+    line('text', 'tiny', 'regular', 'black', 'info@lavafast.es'),
+  ]),
 };
 
 export const isBuiltInId = (id: string): id is LabelKind => LABEL_KIND_OPTIONS.some((option) => option.value === id);
@@ -115,6 +176,7 @@ export const STARTER_LINE: Record<LabelKind, LabelLine> = {
   stain: line('text', 'medium', 'bold', 'red', 'STAIN CANNOT BE REMOVED'),
   'intake-bag': line('bag', 'large', 'bold'),
   vendor: line('vendor', 'large', 'bold'),
+  marketing: line('text', 'large', 'bold', 'black', 'LAVAFAST'),
 };
 
 // Every design: the built-ins (saved, or their defaults) first in kind order, each followed by your own designs of
@@ -196,6 +258,9 @@ export function labelLineText(entry: LabelLine, data: LabelData): string {
 
 // Roughly how much height the lines need (text height + a little spacing), to warn when they won't fit
 export const linesHeightMm = (lines: LabelLine[]) => lines.reduce((total, entry) => total + lineHeightMm(entry), 0);
+
+// Whether the lines fit the label's height, inside the margin top and bottom
+export const fitsLabel = (lines: LabelLine[], heightMm: number) => linesHeightMm(lines) + 2 * LABEL_MARGIN_MM <= heightMm + 0.01;
 
 // Sensible label sizes: 20–200 mm each way
 export const isValidLabelSize = (mm: number | null) => mm !== null && mm >= 20 && mm <= 200;

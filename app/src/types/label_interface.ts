@@ -5,14 +5,16 @@ import type { CreatedBy, Timestamp } from './shared_interface';
 //   stain       – a package with a stain that can't be removed, packed separately
 //   intake-bag  – one per bag at intake ("Villa Sol 1/3"), instead of handwritten ones
 //   vendor      – on laundry going out to a vendor (outsourcing, Phase 7); added by James, 2026-11-18
-export type LabelKind = 'package' | 'stain' | 'intake-bag' | 'vendor';
+//   marketing   – for marketing (James, 2026-11-19): fixed text and a QR code for now; linked to marketing features later
+export type LabelKind = 'package' | 'stain' | 'intake-bag' | 'vendor' | 'marketing';
 
 // What a line of the label shows. 'text' is fixed wording typed into the design (e.g. "STAIN CANNOT BE REMOVED").
 // 'space' is an empty gap between lines: small 2 mm, medium 4 mm, large 6 mm.
 // 'vendor' is the vendor's name (vendor labels).
 export type LabelField = 'client-and-job' | 'client' | 'client-job' | 'batch' | 'package' | 'bag' | 'vendor' | 'work-order' | 'due-date' | 'text' | 'space';
 
-export type LabelTextSize = 'small' | 'medium' | 'large';
+// 'tiny' for small print like a phone / email footer (James, 2026-11-19)
+export type LabelTextSize = 'tiny' | 'small' | 'medium' | 'large';
 
 export type LabelWeight = 'light' | 'regular' | 'bold';
 
@@ -45,6 +47,11 @@ export interface LabelDesign {
   widthMm: number;
   heightMm: number;
   lines: LabelLine[];
+  // An image on the left, this wide, with the lines centred beside it (James, 2026-11-19): a logo or a QR code from
+  // Setup (one or neither). Ids kept as plain fields so a logo or QR code in use can't be deleted.
+  logoId?: string | null;
+  qrCodeId?: string | null;
+  imageWidthMm?: number | null;
   timestamp?: Timestamp;
   createdBy?: CreatedBy;
 }

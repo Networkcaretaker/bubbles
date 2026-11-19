@@ -44,6 +44,12 @@ export const USED_BY: Record<string, UsageCheck[]> = {
     { collection: 'wash-programs', field: 'productIds', contains: true, label: 'wash recipe' },
     { collection: 'process-steps', field: 'productIds', contains: true, label: 'process step' },
   ],
+  logos: [
+    { collection: 'label-designs', field: 'logoId', label: 'label design' },
+  ],
+  'qr-codes': [
+    { collection: 'label-designs', field: 'qrCodeId', label: 'label design' },
+  ],
 };
 
 // Not listed because deleting them is fine:

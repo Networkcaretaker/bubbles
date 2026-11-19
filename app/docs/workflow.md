@@ -510,9 +510,10 @@ Superking Set                       ← package description
 - *(Built in Phase 6b, printing to come.)* Package lines are added in the batch's **Packing** section (stored in
   `packages`); a line can be marked *stain can't be removed* to use the stain label. The work order's **Labels**
   section shows every label for the order: intake bags, then packages batch by batch, and the total to hand over.
-- Label size is roughly **8 cm × 5 cm** (exact size and printer model to be confirmed).
-- The likely approach: a print page sized exactly to the label, sent through the printer's normal driver. Whether
-  printing works from a phone or tablet depends on the printer.
+- The printer is a **Brother QL-810W** with **62 × 29 mm** die-cut labels (2.4 × 1.1 in), made today in P-touch
+  Editor (James, 2026-11-19). Red only prints on Brother's black/red roll, to be checked.
+- The approach: a print page sized exactly to the label, one label per page, sent through the printer's normal
+  driver, from a PC first; printing from a phone or tablet depends on the phone's print service, to be tried.
 - Possible later uses of the same feature *(proposal)*: printed **intake bag labels** instead of handwritten ones
   ("Villa Sol 1/3"), and a **QR code** on labels for scanning at collection or delivery.
 
@@ -763,10 +764,9 @@ sorting → counted → washing → drying / hang drying → ironing → packing
 
 ## Still to discuss
 
-- **Invoicing software and gestor** (James to check on Monday): the name of the current invoicing program, what the
-  gestor handles, and VeriFactu. This decides whether the app issues invoices itself or passes them on.
-- **Label printer:** make, model and exact label size (James to check on Monday), and whether printing must work
-  from a phone or tablet.
+- **Invoicing:** the current program is **Express Invoice Plus** (James, 2026-11-19). Still to check: what the gestor
+  handles, and VeriFactu. This decides whether the app issues invoices itself or passes them on.
+- **Label printer:** settled (Brother QL-810W, 62 × 29 mm). Still to check: whether the labels can print red.
 - How a client's **fixed prices** are stored (their own price list, or always as a repeatable quote).
 - Delivery zones: confirm the proposal and whether zones combine price parts.
 - Proof of delivery (who received it, photo, signature): not needed now, maybe later.

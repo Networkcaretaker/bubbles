@@ -26,8 +26,15 @@ import {
   SAMPLE_LABEL_DATA,
   isDefaultDesign,
   isValidLabelSize,
-  linesHeightMm,
+  fitsLabel,
+  DEFAULT_IMAGE_WIDTH_MM,
+  imageFits,
+  labelImageFields,
+  labelImageOf,
+  maxImageWidthMm,
 } from '../../functions/label_functions';
+import type { LabelImageSource } from '../../functions/label_functions';
+import { useLabelImageChoices } from '../../hooks/labelImageHooks';
 import { numberToText, toPositiveNumber } from '../../functions/shared_functions';
 import { labelHooks } from '../../hooks/labelHooks';
 import { toast } from '../../stores/toastStore';
@@ -77,6 +84,11 @@ function DesignEditor({ design, isDefault, backButton }: { design: LabelDesign; 
   const [width, setWidth] = useState(numberToText(design.widthMm));
   const [height, setHeight] = useState(numberToText(design.heightMm));
   const [lines, setLines] = useState<LabelLine[]>(design.lines);
+  // The image as "logo:<id>" / "qr:<id>", or '' for none
+  const savedImage = labelImageOf(design);
+  const [imageKey, setImageKey] = useState(savedImage ? `${savedImage.source}:${savedImage.id}` : '');
+  const [imageWidth, setImageWidth] = useState(numberToText(savedImage?.widthMm ?? DEFAULT_IMAGE_WIDTH_MM));
+  const { choices: imageChoices, isLoading: imagesLoading } = useLabelImageChoices();
   const [error, setError] = useState<string>();
 
   const kind = LABEL_KIND_OPTIONS.find((option) => option.value === design.kind);
@@ -84,7 +96,13 @@ function DesignEditor({ design, isDefault, backButton }: { design: LabelDesign; 
   const widthMm = toPositiveNumber(width);
   const heightMm = toPositiveNumber(height);
   const previewSize = { widthMm: isValidLabelSize(widthMm) ? (widthMm as number) : design.widthMm, heightMm: isValidLabelSize(heightMm) ? (heightMm as number) : design.heightMm };
-  const tooTall = linesHeightMm(lines) + 6 > previewSize.heightMm; // 3 mm margin top and bottom
+  const tooTall = !fitsLabel(lines, previewSize.heightMm);
+  const imageOptions = imageChoices.map((choice) => ({ value: `${choice.source}:${choice.id}`, label: `${choice.source === 'logo' ? 'Logo' : 'QR code'}: ${choice.name}` }));
+  const [imageSource, imageId] = imageKey.split(':') as [LabelImageSource | '', string | undefined];
+  const chosenImage = imageChoices.find((choice) => choice.source === imageSource && choice.id === imageId);
+  const imageWidthMm = imageKey ? toPositiveNumber(imageWidth) : null;
+  const imageFields = labelImageFields(imageSource && imageId && imageWidthMm ? { source: imageSource, id: imageId, widthMm: imageWidthMm } : null);
+  const imageTooTall = Boolean(chosenImage && imageWidthMm && !imageFits(imageWidthMm, chosenImage.aspect, previewSize.heightMm));
 
   const update = (index: number, changes: Partial<LabelLine>) => setLines(lines.map((line, i) => (i === index ? { ...line, ...changes } : line)));
   const move = (index: number, by: -1 | 1) => {
@@ -99,9 +117,14 @@ function DesignEditor({ design, isDefault, backButton }: { design: LabelDesign; 
     if (!isValidLabelSize(widthMm) || !isValidLabelSize(heightMm)) return setError('The label size must be between 20 and 200 mm each way.');
     if (lines.every(isSpace)) return setError('Add at least one line of text.');
     if (lines.some((line) => line.field === 'text' && !line.text?.trim())) return setError('Type the wording for each fixed text line.');
+    if (imageKey && !imageWidthMm) return setError('Type the image width in mm, or choose None.');
+    if (imageTooTall) return setError('The image is too tall for the label. Make it narrower.');
     setError(undefined);
     try {
-      await saveDesign.mutateAsync({ id: design.id, changes: { name: design.builtIn ? undefined : name, widthMm: widthMm as number, heightMm: heightMm as number, lines } });
+      await saveDesign.mutateAsync({
+        id: design.id,
+        changes: { name: design.builtIn ? undefined : name, widthMm: widthMm as number, heightMm: heightMm as number, lines, ...imageFields },
+      });
     } catch {
       return; // The error message is shown automatically
     }
@@ -142,7 +165,14 @@ function DesignEditor({ design, isDefault, backButton }: { design: LabelDesign; 
   const handleClone = async () => {
     let created;
     try {
-      created = await createDesign.mutateAsync({ name: `${design.name} (copy)`, kind: design.kind, widthMm: design.widthMm, heightMm: design.heightMm, lines: design.lines });
+      created = await createDesign.mutateAsync({
+        name: `${design.name} (copy)`,
+        kind: design.kind,
+        widthMm: design.widthMm,
+        heightMm: design.heightMm,
+        lines: design.lines,
+        ...labelImageFields(labelImageOf(design)),
+      });
     } catch {
       return;
     }
@@ -188,9 +218,11 @@ function DesignEditor({ design, isDefault, backButton }: { design: LabelDesign; 
         </div>
         <p className="pb-2 text-xs text-accent-200">{kind?.description}. Preview with example data:</p>
         <div className="overflow-x-auto">
-          <LabelPreview design={{ ...previewSize, lines }} data={SAMPLE_LABEL_DATA} />
+          <LabelPreview design={{ ...previewSize, lines, ...imageFields }} data={SAMPLE_LABEL_DATA} />
         </div>
         {tooTall && <p className="pt-2 text-xs text-warning-300">The lines may not all fit: make the label taller, the text smaller, or remove a line.</p>}
+        {imageTooTall && <p className="pt-2 text-xs text-warning-300">The image is too tall for the label: make it narrower.</p>}
+        {imageKey && !imagesLoading && !chosenImage && <p className="pt-2 text-xs text-warning-300">The chosen image has been deleted: choose another, or None.</p>}
       </Panel>
 
       <Section title="Design">
@@ -207,6 +239,25 @@ function DesignEditor({ design, isDefault, backButton }: { design: LabelDesign; 
             <Field label="Height (mm)" required>
               <Input inputMode="decimal" value={height} onChange={(e) => setHeight(e.target.value)} />
             </Field>
+          </FieldRow>
+          {/* A logo or QR code on the left, the lines centred beside it */}
+          <FieldRow>
+            <Field
+              label="Image on the left"
+              hint={imageOptions.length === 0 && !imagesLoading ? 'Add logos and QR codes in Setup → Logos and Setup → QR Codes.' : undefined}
+            >
+              <Select
+                options={imageOptions}
+                placeholder="None"
+                value={imageKey}
+                onChange={(e) => setImageKey(e.target.value)}
+              />
+            </Field>
+            {imageKey && (
+              <Field label="Image width (mm)" required hint={chosenImage ? `At most ${maxImageWidthMm(chosenImage.aspect, previewSize.heightMm)} mm on this label` : undefined}>
+                <Input inputMode="decimal" value={imageWidth} onChange={(e) => setImageWidth(e.target.value)} />
+              </Field>
+            )}
           </FieldRow>
 
           <div className="space-y-2">

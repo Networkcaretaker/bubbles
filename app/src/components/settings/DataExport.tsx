@@ -23,6 +23,8 @@ const LABELS: Record<string, string> = {
   vendors: 'Vendors',
   'process-steps': 'Process Steps',
   'label-designs': 'Label Designs',
+  logos: 'Logos',
+  'qr-codes': 'QR Codes',
   packages: 'Packages',
   outsourcing: 'Outsourcing',
 };

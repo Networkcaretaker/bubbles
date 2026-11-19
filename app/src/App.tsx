@@ -38,6 +38,8 @@ import Machines from './views/machines/Main';
 import OutsourcingList from './views/outsourcing/Main';
 import Labels from './views/labels/Main';
 import LabelPage from './views/labels/Page';
+import Logos from './views/logos/Main';
+import QrCodes from './views/qr-codes/Main';
 import BatchPage from './views/batches/Page';
 import { invoicesSection, quotesSection, templatesSection } from './views/simple/sections';
 
@@ -94,6 +96,8 @@ function App() {
               <Route path="outsourcing" element={<OutsourcingList />} />
               <Route path="labels" element={<Labels />} />
               <Route path="labels/:id" element={<LabelPage />} />
+              <Route path="logos" element={<Logos />} />
+              <Route path="qr-codes" element={<QrCodes />} />
               <Route path="batches" element={<Batches />} />
               <Route path="batches/:id" element={<BatchPage />} />
               <Route path="jobs/*" element={<Navigate to="/work-orders" replace />} />

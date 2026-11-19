@@ -10,7 +10,7 @@ import { IconButton } from '../../components/ui/IconButton';
 import { Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { LabelPreview } from '../../components/labels/LabelPreview';
-import { LABEL_KIND_OPTIONS, SAMPLE_LABEL_DATA, isDefaultDesign, isSpace } from '../../functions/label_functions';
+import { LABEL_KIND_OPTIONS, SAMPLE_LABEL_DATA, isDefaultDesign, isSpace, labelImageFields, labelImageOf } from '../../functions/label_functions';
 import { labelHooks } from '../../hooks/labelHooks';
 import { toast } from '../../stores/toastStore';
 
@@ -28,7 +28,14 @@ export default function Main() {
   const clone = async (design: LabelDesign) => {
     let created;
     try {
-      created = await createDesign.mutateAsync({ name: `${design.name} (copy)`, kind: design.kind, widthMm: design.widthMm, heightMm: design.heightMm, lines: design.lines });
+      created = await createDesign.mutateAsync({
+        name: `${design.name} (copy)`,
+        kind: design.kind,
+        widthMm: design.widthMm,
+        heightMm: design.heightMm,
+        lines: design.lines,
+        ...labelImageFields(labelImageOf(design)),
+      });
     } catch {
       return;
     }
@@ -91,6 +98,7 @@ export default function Main() {
                       </p>
                       <p className="text-xs text-muted-300">
                         {design.widthMm} × {design.heightMm} mm · {textLines} {textLines === 1 ? 'line' : 'lines'}
+                        {{ logo: ' · logo', qr: ' · QR code', none: '' }[labelImageOf(design)?.source ?? 'none']}
                       </p>
                     </div>
                     {!isDefault && <IconButton icon={Star} label={`Make ${design.name} the default`} onClick={() => makeDefault(design)} disabled={setDefault.isPending} />}
@@ -138,7 +146,7 @@ function NewLabelForm({ onSubmit, onCancel, submitting }: { onSubmit: (values: {
           <Select options={LABEL_KIND_OPTIONS} value={kind} onChange={(e) => setKind(e.target.value as LabelKind)} />
         </Field>
       </FieldRow>
-      <p className="text-xs text-muted-300">It starts with one line at 80 × 40 mm. To start from an existing design, use Clone on it instead.</p>
+      <p className="text-xs text-muted-300">It starts with one line at 62 × 29 mm (the printer's labels). To start from an existing design, use Clone on it instead.</p>
       <FormActions onCancel={onCancel} submitting={submitting} submitLabel="Create label" />
     </form>
   );

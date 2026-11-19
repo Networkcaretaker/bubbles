@@ -1,14 +1,31 @@
 import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, writeBatch } from 'firebase/firestore';
 import { db } from './firebase/config';
 import { AppError, currentUserStamp, friendlyError } from './firebase/crud';
+import { logoService, qrCodeService } from './label_image_service';
 import type { LabelDesign, LabelKind, LabelLine } from '../types/label_interface';
-import { DEFAULT_LABEL_DESIGNS, STARTER_LINE, allDesigns, isBuiltInId, isValidLabelSize, labelKindLabel, lineColour, lineWeight } from '../functions/label_functions';
+import {
+  DEFAULT_LABEL_DESIGNS,
+  LABEL_HEIGHT_MM,
+  LABEL_WIDTH_MM,
+  STARTER_LINE,
+  allDesigns,
+  imageFits,
+  isBuiltInId,
+  isValidLabelSize,
+  labelImageFields,
+  labelImageOf,
+  labelKindLabel,
+  lineColour,
+  lineWeight,
+  maxImageWidthMm,
+} from '../functions/label_functions';
 
 // Label designs in 'label-designs'. Built-ins have the kind as their id (a built-in not saved yet = its default);
 // your own designs have their own ids. See LabelDesign.
 const ref = (id: string) => doc(db, 'label-designs', id);
 
-export type LabelDesignChanges = Pick<LabelDesign, 'widthMm' | 'heightMm' | 'lines'> & { name?: string };
+export type LabelDesignChanges = Pick<LabelDesign, 'widthMm' | 'heightMm' | 'lines'> &
+  Partial<Pick<LabelDesign, 'logoId' | 'qrCodeId' | 'imageWidthMm'>> & { name?: string };
 
 const notFound = () => new AppError('This label design doesn’t exist. It may have been deleted.', 'not-found');
 
@@ -27,6 +44,18 @@ function cleanLines(lines: LabelLine[]): LabelLine[] {
           ...(line.field === 'text' ? { text: line.text?.trim() ?? '' } : {}),
         },
   );
+}
+
+// The image fields to store (width to 0.1 mm), after checking the logo or QR code exists and fits the label's height
+async function checkedImage(changes: LabelDesignChanges) {
+  const image = labelImageOf(changes);
+  if (!image) return labelImageFields(null);
+  const record = image.source === 'logo' ? await logoService.getOne(image.id) : await qrCodeService.getOne(image.id);
+  const aspect = record.image.heightPx / record.image.widthPx;
+  if (!imageFits(image.widthMm, aspect, changes.heightMm)) {
+    throw new AppError(`The image is too tall for the label: make it ${maxImageWidthMm(aspect, changes.heightMm)} mm wide or less.`, 'invalid');
+  }
+  return labelImageFields({ ...image, widthMm: Math.round(image.widthMm * 10) / 10 });
 }
 
 function validate(changes: LabelDesignChanges, builtIn: boolean) {
@@ -63,15 +92,17 @@ export const labelService = {
     return { ...(snap.data() as LabelDesign), id, builtIn: false };
   },
 
-  // A new design of your own: from scratch (the kind's main field, 80 × 40 mm) or a clone (pass size and lines)
-  async create(data: { name: string; kind: LabelKind } & Partial<Pick<LabelDesign, 'widthMm' | 'heightMm' | 'lines'>>): Promise<LabelDesign> {
+  // A new design of your own: from scratch (the kind's main field, at the label size) or a clone (pass size and lines)
+  async create(data: { name: string; kind: LabelKind } & Partial<Pick<LabelDesign, 'widthMm' | 'heightMm' | 'lines' | 'logoId' | 'qrCodeId' | 'imageWidthMm'>>): Promise<LabelDesign> {
     const changes: LabelDesignChanges = {
       name: data.name,
-      widthMm: data.widthMm ?? 80,
-      heightMm: data.heightMm ?? 40,
+      widthMm: data.widthMm ?? LABEL_WIDTH_MM,
+      heightMm: data.heightMm ?? LABEL_HEIGHT_MM,
       lines: data.lines ?? [STARTER_LINE[data.kind]],
+      ...labelImageFields(labelImageOf(data)),
     };
     validate(changes, false);
+    const image = await checkedImage(changes);
     try {
       const newRef = doc(collection(db, 'label-designs'));
       const now = new Date().toISOString();
@@ -84,6 +115,7 @@ export const labelService = {
         widthMm: changes.widthMm,
         heightMm: changes.heightMm,
         lines: cleanLines(changes.lines),
+        ...image,
         timestamp: { createdAt: now, updatedAt: now },
         createdBy: await currentUserStamp(),
       };
@@ -98,6 +130,7 @@ export const labelService = {
   async save(id: string, changes: LabelDesignChanges): Promise<LabelDesign> {
     const builtIn = isBuiltInId(id);
     validate(changes, builtIn);
+    const image = await checkedImage(changes);
     try {
       const existing = await getDoc(ref(id));
       if (!builtIn && !existing.exists()) throw notFound();
@@ -112,6 +145,7 @@ export const labelService = {
         widthMm: changes.widthMm,
         heightMm: changes.heightMm,
         lines: cleanLines(changes.lines),
+        ...image,
         timestamp: { createdAt: previous?.timestamp?.createdAt ?? now, updatedAt: now },
         createdBy: previous?.createdBy ?? (await currentUserStamp()),
       };
