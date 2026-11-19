@@ -7,7 +7,7 @@ import { IconButton } from '../../components/ui/IconButton';
 import { Field, FieldRow, Input, Select } from '../../components/ui/Form';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
 import { matchesSearch } from '../../lib/search';
-import { OUTSOURCING_STATUS_OPTIONS, isOpenOutsourcing, isOverdueBack } from '../../functions/outsourcing_functions';
+import { OUTSOURCING_STATUS_OPTIONS, isOpenOutsourcing, isOverdueBack, isUnpaid } from '../../functions/outsourcing_functions';
 import { batchLabel } from '../../functions/batch_functions';
 import { workOrderName, workOrderNumber } from '../../functions/work_order_functions';
 import { outsourcingHooks } from '../../hooks/outsourcingHooks';
@@ -17,7 +17,12 @@ import { workOrderHooks } from '../../hooks/workOrderHooks';
 import { clientHooks, clientJobHooks } from '../../hooks/clientHooks';
 import { RecordRow } from './RecordRow';
 
-const FILTER_OPTIONS = [{ value: 'active', label: 'Active (not checked in)' }, { value: 'overdue', label: 'Overdue back' }, ...OUTSOURCING_STATUS_OPTIONS];
+const FILTER_OPTIONS = [
+  { value: 'active', label: 'Active (not checked in)' },
+  { value: 'overdue', label: 'Overdue back' },
+  { value: 'unpaid', label: 'Invoiced, not paid' },
+  ...OUTSOURCING_STATUS_OPTIONS,
+];
 
 // Everything sent to vendors: what's overdue back, to send, at the vendor, and back waiting to be checked.
 // Records are added and moved on from their batch; tapping one opens the batch.
@@ -55,6 +60,7 @@ export default function Main() {
       filter === '' ||
       (filter === 'active' && isOpenOutsourcing(record)) ||
       (filter === 'overdue' && isOverdueBack(record)) ||
+      (filter === 'unpaid' && isUnpaid(record)) ||
       record.status === filter;
     return statusOk && (!vendorFilter || record.vendorId === vendorFilter) && matchesSearch(search, title, subtitle);
   });

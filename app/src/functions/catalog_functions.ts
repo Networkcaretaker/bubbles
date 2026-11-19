@@ -94,6 +94,9 @@ export const unitHasNoPrice = (unit: PricingUnit) => unit === 'free' || unit ===
 
 const euro = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' });
 
+// "€12.50"
+export const formatEuro = (amount: number) => euro.format(amount);
+
 // "€7.50 per kg", "Free", "By quote"
 export function formatPrice(price: number | null | undefined, unit: PricingUnit): string {
   if (unit === 'free') return 'Free';

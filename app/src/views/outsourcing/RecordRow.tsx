@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import type { Outsourcing } from '../../types/outsourcing_interface';
 import { Badge } from '../../components/ui/Badge';
 import { plural } from '../../functions/shared_functions';
-import { OUTSOURCING_STATUS_TONES, countMismatch, isOverdueBack, outsourcingStatusLabel } from '../../functions/outsourcing_functions';
+import { OUTSOURCING_STATUS_TONES, countMismatch, isOverdueBack, isUnpaid, outsourcingStatusLabel } from '../../functions/outsourcing_functions';
 import { formatDueDate } from '../../functions/work_order_functions';
 
 interface RecordRowProps {
@@ -32,6 +32,7 @@ export function RecordRow({ record, title, subtitle }: RecordRowProps) {
         <span className={`block truncate text-xs ${overdue ? 'text-danger-300' : 'text-muted-300'}`}>
           {dates.join(' · ')}
           {countMismatch(record) && ' · count differs'}
+          {isUnpaid(record) && ' · invoice not paid'}
         </span>
       </span>
       <Badge tone={overdue ? 'danger' : OUTSOURCING_STATUS_TONES[record.status]}>{overdue ? 'Overdue back' : outsourcingStatusLabel(record.status)}</Badge>

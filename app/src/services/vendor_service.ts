@@ -1,6 +1,8 @@
 import { collection, doc, getDocs, orderBy, query, where, writeBatch } from 'firebase/firestore';
 import { db } from './firebase/config';
 import { createCrudService, friendlyError } from './firebase/crud';
+import type { NewRecord, RecordChanges } from './firebase/crud';
+import { priceServiceIdsOf } from '../functions/outsourcing_functions';
 import { assertNotInUse } from './firebase/usage';
 import { USED_BY } from './relationships';
 import type { Vendor } from '../types/vendor_interface';
@@ -10,8 +12,14 @@ const base = createCrudService<Vendor>('vendors', { label: 'vendor', sort: [orde
 export const vendorService = {
   ...base,
 
+  // Keeps priceServiceIds in step with the prices (for searching, and so a priced service can't be deleted)
+  create: (data: NewRecord<Vendor>) => base.create({ ...data, prices: data.prices ?? [], priceServiceIds: priceServiceIdsOf(data.prices) }),
+
+  update: (id: string, changes: RecordChanges<Vendor>) =>
+    base.update(id, changes.prices ? { ...changes, priceServiceIds: priceServiceIdsOf(changes.prices) } : changes),
+
   // Deletes the vendor and unlinks its contacts (contacts are kept), all in one go.
-  // Refused while services use the vendor as their default (outsourcing records will be added in Phase 7).
+  // Refused while services use the vendor as their default, or outsourcing records point at it.
   async remove(id: string): Promise<void> {
     const vendor = await base.getOne(id);
     await assertNotInUse(vendor.name, USED_BY.vendors, id, 'Choose another vendor on those services first, or set it to Inactive.');

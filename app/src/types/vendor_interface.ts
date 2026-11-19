@@ -1,5 +1,5 @@
 import type { Note } from './note_interface';
-import type { Address, CreatedBy, Timestamp } from './shared_interface';
+import type { Address, CreatedBy, PricingUnit, Timestamp } from './shared_interface';
 
 // Fixed in code; add new types here when needed
 export type VendorType = 'carpet-cleaner' | 'dry-cleaner' | 'alterations-repair' | 'specialist-cleaner' | 'supplier' | 'other';
@@ -12,6 +12,13 @@ export type VendorComingBack = 'vendor-delivers' | 'we-collect';
 
 // How we usually pay them (they invoice each job and we pay straight away)
 export type VendorPaymentMethod = 'cash' | 'card' | 'transfer';
+
+// What a vendor charges us for one service, e.g. Dry Cleaning · per item · €6 (James, 2026-11-19)
+export interface VendorPrice {
+  serviceId: string;
+  unit: PricingUnit;
+  cost: number;
+}
 
 // A company we send work to, e.g. a carpet cleaner. Stored in 'vendors'.
 export interface Vendor {
@@ -28,6 +35,8 @@ export interface Vendor {
   comingBack: VendorComingBack | null;
   turnaroundDays: number | null;
   paymentMethod: VendorPaymentMethod | null;
+  prices?: VendorPrice[]; // What they charge us; fills in the expected cost of what we send them
+  priceServiceIds?: string[]; // The services in `prices`, kept up to date automatically so they can be searched
   notes: Note[];
   timestamp?: Timestamp;
   createdBy?: CreatedBy;

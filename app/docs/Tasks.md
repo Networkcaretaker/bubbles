@@ -437,9 +437,20 @@ record per batch or sub-batch sent out; a new batch status At vendor while it's 
 - No new data or queries (7a's checks cover them)
 
 **7c – Vendor invoice and prices**
-- Vendor invoice and payment on the record (number, amount, paid date and method, optional photo)
-- Vendor prices (James, 2026-11-15): each vendor's costs per service (service, unit, cost), shown on the vendor page;
-  fills in the vendor's cost on the outsourcing record, and the margin in Phase 8
+Decisions (James, 2026-11-19): vendor prices on the vendor; the record shows the expected cost, then the invoiced
+amount; the invoice splits out IVA (base, rate, IVA, total) for the gestor.
+- [x] `Vendor.prices` (service, unit, cost) with `priceServiceIds` kept automatically; vendor page Prices section
+      (outsourced services listed first). A service a vendor has a price for, or that an outsourcing record uses,
+      can't be deleted
+- [x] Expected cost on the record: the vendor's price × the batch (per item = items with that service, else all;
+      per load = loads; per kg = weight; per batch / fixed = 1), each line shown; a missing vendor price or missing
+      loads / weight is flagged
+- [x] Their invoice: number, date, base, IVA % (21 / 10 / 4 / 0; amount and total worked out, changeable), with the
+      difference from the expected cost; base + IVA must make the total. Paid: today, how (the vendor's usual method
+      pre-selected). Photo of the invoice with Phase 12
+- [x] Outsourcing list: "Invoiced, not paid" filter and a "not paid" note on the rows
+- [x] Automated checks: 18/18 pass; 7a 21/21 and vendor checks 15/15 still pass
+- Phase 8: the margin (what we charge the client vs the vendor's cost)
 
 **7d – Vendor labels**
 - Vendor labels (6a's Vendor label kind) for what goes out, with the vendor's name filled in (printing with Phase 6)

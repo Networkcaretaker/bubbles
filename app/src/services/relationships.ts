@@ -14,6 +14,8 @@ export const USED_BY: Record<string, UsageCheck[]> = {
     { collection: 'items', field: 'defaultServiceIds', contains: true, label: 'item default process', labelPlural: 'item default processes' },
     { collection: 'work-orders', field: 'serviceIds', contains: true, label: 'work order' },
     { collection: 'batches', field: 'serviceIds', contains: true, label: 'batch', labelPlural: 'batches' },
+    { collection: 'vendors', field: 'priceServiceIds', contains: true, label: 'vendor price' },
+    { collection: 'outsourcing', field: 'serviceIds', contains: true, label: 'outsourcing record' },
   ],
   items: [
     { collection: 'batches', field: 'itemIds', contains: true, label: 'batch', labelPlural: 'batches' },

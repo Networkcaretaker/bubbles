@@ -14,14 +14,15 @@ import { formatAddress, plural } from '../../functions/shared_functions';
 import { comingBackLabel, goingOutLabel, vendorPaymentLabel, vendorTypeLabel } from '../../functions/vendor_functions';
 import { vendorHooks } from '../../hooks/vendorHooks';
 import { serviceHooks } from '../../hooks/catalogHooks';
-import { servicesForVendor } from '../../functions/catalog_functions';
+import { formatPrice, servicesForVendor } from '../../functions/catalog_functions';
+import { VendorPricesForm } from './PricesForm';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 import { VendorArrangementsForm, VendorContactForm, VendorDetailsForm } from './Form';
 import { useSectionEditing } from '../../hooks/useSectionEditing';
 import VendorOutsourcingSection from '../outsourcing/VendorOutsourcingSection';
 
-type EditingSection = 'details' | 'contact' | 'arrangements';
+type EditingSection = 'details' | 'contact' | 'arrangements' | 'prices';
 
 export default function Page() {
   const { id } = useParams<{ id: string }>();
@@ -197,7 +198,28 @@ export default function Page() {
         )}
       </Section>
 
-      {/* Notes */}
+      {/* What they charge us: fills in the expected cost of what we send */}
+      <Section title="Prices (what they charge us)" actions={editButton('prices', 'Edit prices')}>
+        {editing === 'prices' ? (
+          <VendorPricesForm
+            initial={vendor.prices ?? []}
+            services={services}
+            onSubmit={(prices) => save({ prices }, 'Prices saved')}
+            onCancel={() => setEditing(null)}
+            submitting={updateVendor.isPending}
+          />
+        ) : !(vendor.prices ?? []).length ? (
+          <p className="text-muted-300">No prices yet. With them, what we send here shows its expected cost.</p>
+        ) : (
+          (vendor.prices ?? []).map((price) => (
+            <div key={`${price.serviceId}|${price.unit}`} className="flex items-center justify-between gap-2 border-l-2 border-accent-400 pl-3">
+              <span className="min-w-0 truncate font-bold">{services.find((service) => service.id === price.serviceId)?.name ?? 'Deleted service'}</span>
+              <span className="shrink-0 text-accent-300">{formatPrice(price.cost, price.unit)}</span>
+            </div>
+          ))
+        )}
+      </Section>
+
       {/* What's with them now, and everything sent before */}
       <VendorOutsourcingSection vendorId={vendor.id} />
 

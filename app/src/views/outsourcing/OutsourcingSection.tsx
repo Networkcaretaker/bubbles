@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
+import { CostBlock } from './CostBlock';
 import { Link } from 'react-router-dom';
 import { Check, PackageCheck, Pencil, Send, Trash2, Truck, X } from 'lucide-react';
 import type { Batch } from '../../types/batch_interface';
@@ -119,6 +120,7 @@ export default function OutsourcingSection({ batch }: { batch: Batch }) {
           serviceNames={record.serviceIds.map((id) => serviceById.get(id)?.name ?? 'Deleted service')}
           onEdit={() => setForm(record.id)}
           onRemove={() => remove(record)}
+          cost={<CostBlock record={record} batch={batch} vendor={vendorById.get(record.vendorId)} services={serviceById} />}
         />
       ))}
 
@@ -129,7 +131,21 @@ export default function OutsourcingSection({ batch }: { batch: Batch }) {
 
 // ---------- One record: where it is, and the next step ----------
 
-function RecordCard({ record, vendorName, serviceNames, onEdit, onRemove }: { record: Outsourcing; vendorName: string; serviceNames: string[]; onEdit: () => void; onRemove: () => void }) {
+function RecordCard({
+  record,
+  vendorName,
+  serviceNames,
+  onEdit,
+  onRemove,
+  cost,
+}: {
+  record: Outsourcing;
+  vendorName: string;
+  serviceNames: string[];
+  onEdit: () => void;
+  onRemove: () => void;
+  cost: ReactNode;
+}) {
   const send = outsourcingHooks.useSend();
   const markReturned = outsourcingHooks.useMarkReturned();
   const check = outsourcingHooks.useCheck();
@@ -216,6 +232,7 @@ function RecordCard({ record, vendorName, serviceNames, onEdit, onRemove }: { re
           Checked: move the batch on
         </Button>
       )}
+      {cost}
       <NotesSection collection="outsourcing" record={record} placeholder="e.g. Vendor says the stain on the collar won't come out" />
     </div>
   );

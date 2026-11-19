@@ -2,7 +2,8 @@ import { orderBy } from 'firebase/firestore';
 import { AppError, createCrudService, listWhere } from './firebase/crud';
 import type { RecordChanges } from './firebase/crud';
 import { batchService } from './batch_service';
-import type { Outsourcing } from '../types/outsourcing_interface';
+import type { Outsourcing, VendorInvoice } from '../types/outsourcing_interface';
+import type { VendorPaymentMethod } from '../types/vendor_interface';
 import { itemCount } from '../functions/batch_functions';
 import { isOpenOutsourcing } from '../functions/outsourcing_functions';
 import { toDayString } from '../functions/work_order_functions';
@@ -70,6 +71,25 @@ export const outsourcingService = {
     const batch = await batchService.getOne(record.batchId);
     if (batch.status === 'at-vendor') await batchService.update(batch.id, { status: 'packing' });
     return saved;
+  },
+
+  // The vendor's invoice: base + IVA must make the total (to the cent). Pass null to remove it.
+  async setInvoice(id: string, invoice: VendorInvoice | null): Promise<Outsourcing> {
+    if (invoice) {
+      if (!invoice.number.trim()) throw new AppError('Enter the invoice number.', 'invalid');
+      if (!invoice.date) throw new AppError('Enter the invoice date.', 'invalid');
+      const amounts = [invoice.base, invoice.ivaRate, invoice.ivaAmount, invoice.total];
+      if (amounts.some((amount) => !Number.isFinite(amount) || amount < 0)) throw new AppError('Amounts must be numbers, 0 or more.', 'invalid');
+      if (Math.abs(invoice.base + invoice.ivaAmount - invoice.total) > 0.011) throw new AppError('Base + IVA must add up to the total.', 'invalid');
+    }
+    return base.update(id, { invoice: invoice ? { ...invoice, number: invoice.number.trim() } : null });
+  },
+
+  // Paid (they invoice each job and we pay straight away)
+  async markPaid(id: string, paymentMethod: VendorPaymentMethod | null, paidDate = toDayString(new Date())): Promise<Outsourcing> {
+    const record = await base.getOne(id);
+    if (!record.invoice) throw new AppError('Add their invoice first.', 'invalid');
+    return base.update(id, { invoice: { ...record.invoice, paidDate, paymentMethod } });
   },
 
   // Only before it's sent; after that it's the batch's history

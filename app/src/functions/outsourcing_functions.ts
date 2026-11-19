@@ -1,6 +1,7 @@
 import type { Outsourcing, OutsourcingStatus } from '../types/outsourcing_interface';
 import type { Batch } from '../types/batch_interface';
-import type { Service } from '../types/service_interface';
+import type { PricingUnit, Service } from '../types/service_interface';
+import type { VendorPrice } from '../types/vendor_interface';
 import type { BadgeTone } from '../components/ui/Badge';
 import { labelFrom } from './shared_functions';
 import type { Option } from './shared_functions';
@@ -55,6 +56,69 @@ export function suggestedVendorId(serviceIds: string[], services: Map<string, Pi
 
 // Expected back: the day it goes + the vendor's usual turnaround (nothing when there's no turnaround)
 export const expectedBackFor = (sentDay: string, turnaroundDays: number | null | undefined) => (turnaroundDays ? addDays(sentDay, turnaroundDays) : null);
+
+// ---------- Cost ----------
+
+export interface CostLine {
+  serviceId: string;
+  unit: PricingUnit;
+  cost: number; // Per unit
+  quantity: number | null; // null = can't be worked out (e.g. per sqm, or loads not entered)
+  amount: number | null;
+}
+
+// How many units of a service the vendor charges for, from the batch: per item = the items with that service (all
+// items when it's a batch service), per load = loads, per kg = weight, per batch / fixed = 1
+export function vendorQuantity(batch: Pick<Batch, 'itemLines' | 'services' | 'loads' | 'weightKg'>, serviceId: string, unit: PricingUnit): number | null {
+  if (unit === 'per_item') {
+    const onLines = (batch.itemLines ?? []).filter((line) => (line.serviceIds ?? []).includes(serviceId));
+    const lines = onLines.length ? onLines : (batch.itemLines ?? []);
+    return lines.reduce((total, line) => total + line.quantity, 0);
+  }
+  if (unit === 'per_load') return batch.loads ?? null;
+  if (unit === 'per_kg') return batch.weightKg ?? null;
+  if (unit === 'per_batch' || unit === 'fixed') return 1;
+  if (unit === 'free') return 0;
+  return null;
+}
+
+// The expected cost: the vendor's prices for the record's services × the batch. Services with no vendor price are
+// listed as missing.
+export function expectedCost(
+  record: Pick<Outsourcing, 'serviceIds'>,
+  batch: Pick<Batch, 'itemLines' | 'services' | 'loads' | 'weightKg'> | undefined,
+  prices: VendorPrice[],
+): { lines: CostLine[]; total: number | null; missing: string[] } {
+  const lines: CostLine[] = [];
+  const missing: string[] = [];
+  for (const serviceId of record.serviceIds) {
+    const price = prices.find((entry) => entry.serviceId === serviceId);
+    if (!price) {
+      missing.push(serviceId);
+      continue;
+    }
+    const quantity = batch ? vendorQuantity(batch, serviceId, price.unit) : null;
+    lines.push({ serviceId, unit: price.unit, cost: price.cost, quantity, amount: quantity === null ? null : Math.round(price.cost * quantity * 100) / 100 });
+  }
+  const complete = lines.length > 0 && lines.every((line) => line.amount !== null) && missing.length === 0;
+  return { lines, total: complete ? lines.reduce((sum, line) => sum + (line.amount ?? 0), 0) : null, missing };
+}
+
+// ---------- The vendor's invoice ----------
+
+export const IVA_RATE_OPTIONS = [21, 10, 4, 0];
+
+// IVA and total from the base and rate, to the cent
+export function ivaFrom(base: number, rate: number) {
+  const ivaAmount = Math.round(base * rate) / 100;
+  return { ivaAmount, total: Math.round((base + ivaAmount) * 100) / 100 };
+}
+
+// Invoiced but not paid yet
+export const isUnpaid = (record: Pick<Outsourcing, 'invoice'>) => Boolean(record.invoice) && !record.invoice?.paidDate;
+
+// The ids of the services in a vendor's prices (kept in step for searching and delete protection)
+export const priceServiceIdsOf = (prices: VendorPrice[] = []) => [...new Set(prices.map((entry) => entry.serviceId))];
 
 // Returned count differs from what went out
 export const countMismatch = (record: Pick<Outsourcing, 'sentCount' | 'returnedCount'>) =>

@@ -1,9 +1,22 @@
 import type { CreatedBy, Timestamp } from './shared_interface';
-import type { VendorComingBack, VendorGoingOut } from './vendor_interface';
+import type { VendorComingBack, VendorGoingOut, VendorPaymentMethod } from './vendor_interface';
 import type { Note } from './note_interface';
 
 // to send → sent → returned → checked
 export type OutsourcingStatus = 'to-send' | 'sent' | 'returned' | 'checked';
+
+// The vendor's invoice for the job (they invoice each job when it's done, and we pay straight away). Amounts in €,
+// with IVA split out for the gestor (James, 2026-11-19). A photo of it comes with Phase 12.
+export interface VendorInvoice {
+  number: string;
+  date: string; // "2026-11-21"
+  base: number; // Before IVA
+  ivaRate: number; // %, e.g. 21
+  ivaAmount: number;
+  total: number; // As on the invoice
+  paidDate: string | null;
+  paymentMethod: VendorPaymentMethod | null;
+}
 
 // A batch or sub-batch sent to a vendor (e.g. a suit for dry cleaning, a carpet job). Stored in 'outsourcing'.
 // One record per batch sent out (James, 2026-11-19). Sending it moves the batch to At vendor; checking it back in
@@ -25,6 +38,7 @@ export interface Outsourcing {
   vendorReference: string; // Their job number
   sentCount: number; // Items in the batch when it went out
   returnedCount: number | null; // Counted when it comes back
+  invoice?: VendorInvoice | null; // Their invoice and our payment (Phase 7c)
   notes: Note[];
   timestamp?: Timestamp;
   createdBy?: CreatedBy;
