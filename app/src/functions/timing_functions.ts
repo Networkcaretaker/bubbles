@@ -44,7 +44,7 @@ export function timingWarnings(
     warnings.push(`${plural(hangCount, 'item')} to hang dry, which takes 1–2 days; ${due}.`);
   }
 
-  const serviceIds = new Set(open.flatMap((batch) => [...(batch.services ?? []).map((s) => s.serviceId), ...(batch.itemLines ?? []).flatMap((l) => l.serviceIds ?? [])]));
+  const serviceIds = new Set(open.flatMap((batch) => [...(batch.services ?? []).map((s) => s.serviceId), ...(batch.itemLines ?? []).flatMap((l) => [...(l.serviceIds ?? []), ...(l.loadServiceIds ?? [])])]));
   for (const serviceId of serviceIds) {
     const service = services.get(serviceId);
     if (service?.provider !== 'outsourced') continue;

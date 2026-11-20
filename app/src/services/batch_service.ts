@@ -9,8 +9,8 @@ import {
   fullLines,
   itemIdsOf,
   totalsByItem,
-  mergeBatchServices,
   moveItems,
+  workedOutServices,
   serviceIdsOf,
   sortBatches,
   subBatchReasonLabel,
@@ -29,28 +29,29 @@ const base = createCrudService<Batch>('batches', {
 });
 
 // What staff fill in when adding a batch; the rest is set here
-export type NewBatch = Pick<Batch, 'workOrderId' | 'name' | 'colour' | 'bagNumbers' | 'loads' | 'weightKg' | 'tag'>;
+export type NewBatch = Pick<Batch, 'workOrderId' | 'name' | 'colour' | 'bagNumbers' | 'loads' | 'weightKg' | 'tag'> & Partial<Pick<Batch, 'chargeBy'>>;
 
 const newLineId = () => crypto.randomUUID();
 
 // The kept-in-step id lists for a batch's lines and services
 const idsFor = (lines: BatchItemLine[], services: BatchService[]) => ({ itemIds: itemIdsOf(lines), serviceIds: serviceIdsOf(services, lines) });
 
-// Reads the batch, lets `change` return its new lines and services, and saves them, all in one transaction,
-// so two people adding lines at the same moment don't overwrite each other
-async function changeLines(
-  batchId: string,
-  action: string,
-  change: (lines: BatchItemLine[], services: BatchService[]) => { lines: BatchItemLine[]; services: BatchService[] },
-) {
+// A batch's lines with its worked-out services and the id lists (Phase 8b: services always follow the lines)
+function linesAndServices(batch: Pick<Batch, 'chargeBy' | 'extraServices' | 'parentBatchId'>, lines: BatchItemLine[]) {
+  const services = workedOutServices({ ...batch, itemLines: lines });
+  return { itemLines: lines, services, ...idsFor(lines, services) };
+}
+
+// Reads the batch, lets `change` return its new lines, and saves them with the services worked out again, all in
+// one transaction, so two people adding lines at the same moment don't overwrite each other
+async function changeLines(batchId: string, action: string, change: (lines: BatchItemLine[]) => BatchItemLine[]) {
   try {
     await runTransaction(db, async (transaction) => {
       const ref = doc(db, 'batches', batchId);
       const snap = await transaction.get(ref);
       if (!snap.exists()) throw new AppError('This batch no longer exists. It may have been deleted.', 'not-found');
       const batch = snap.data() as Batch;
-      const { lines, services } = change(batch.itemLines ?? [], batch.services ?? []);
-      transaction.update(ref, { itemLines: lines, services, ...idsFor(lines, services), 'timestamp.updatedAt': new Date().toISOString() });
+      transaction.update(ref, { ...linesAndServices(batch, change(batch.itemLines ?? [])), 'timestamp.updatedAt': new Date().toISOString() });
     });
   } catch (error) {
     throw friendlyError(action, error);
@@ -96,7 +97,7 @@ export const batchService = {
         let number = order.lastBatchNumber ?? 0;
         const created: Batch[] = mains.map((source) => {
           const lines = fullLines(source, sourceBatches).map((line) => ({ ...line, id: newLineId() }));
-          const services = source.services ?? [];
+          const charging = { chargeBy: source.chargeBy ?? 'load', extraServices: source.extraServices ?? [] } as const;
           const ref = doc(collection(db, 'batches'));
           number += 1;
           const batch: Batch = {
@@ -112,9 +113,8 @@ export const batchService = {
             loads: source.loads ?? null,
             weightKg: null, // Weighed each time
             tag: '',
-            itemLines: lines,
-            services,
-            ...idsFor(lines, services),
+            ...charging,
+            ...linesAndServices(charging, lines),
             notes: [],
             timestamp: { createdAt: now, updatedAt: now },
             createdBy,
@@ -172,16 +172,15 @@ export const batchService = {
           loads: null,
           weightKg: null,
           tag: '',
-          itemLines: result.to,
-          services: [],
-          ...idsFor(result.to, []),
+          chargeBy: source.chargeBy ?? 'load',
+          extraServices: [],
+          ...linesAndServices({ parentBatchId: mainRef.id }, result.to),
           notes: [],
           timestamp: { createdAt: now, updatedAt: now },
           createdBy,
         };
         transaction.set(ref, sub);
-        const sourceServices = source.services ?? [];
-        transaction.update(sourceRef, { itemLines: result.from, ...idsFor(result.from, sourceServices), 'timestamp.updatedAt': now });
+        transaction.update(sourceRef, { ...linesAndServices(source, result.from), 'timestamp.updatedAt': now });
         transaction.update(mainRef, { lastSubNumber: subNumber, 'timestamp.updatedAt': now });
         return sub;
       });
@@ -213,12 +212,11 @@ export const batchService = {
         const now = new Date().toISOString();
         const empty = result.from.length === 0;
         transaction.update(subRef, {
-          itemLines: result.from,
-          ...idsFor(result.from, sub.services ?? []),
+          ...linesAndServices(sub, result.from),
           ...(empty ? { status: 'rejoined' } : {}),
           'timestamp.updatedAt': now,
         });
-        transaction.update(mainRef, { itemLines: result.to, ...idsFor(result.to, main.services ?? []), 'timestamp.updatedAt': now });
+        transaction.update(mainRef, { ...linesAndServices(main, result.to), 'timestamp.updatedAt': now });
       });
     } catch (error) {
       throw friendlyError('return the items', error);
@@ -253,6 +251,8 @@ export const batchService = {
           number,
           status: 'sorting',
           itemLines: [],
+          chargeBy: data.chargeBy ?? 'load',
+          extraServices: [],
           services: [],
           itemIds: [],
           serviceIds: [],
@@ -272,12 +272,15 @@ export const batchService = {
     }
   },
 
-  // Keeps the id lists in step, and the work order's status when the batch's status changes
+  // Keeps the services worked out and the id lists in step (services themselves can't be set directly), and the work
+  // order's status when the batch's status changes
   async update(id: string, changes: RecordChanges<Batch>): Promise<Batch> {
-    let saved = changes;
-    if (changes.itemLines || changes.services) {
+    const { services: _ignored, ...rest } = changes;
+    void _ignored;
+    let saved: RecordChanges<Batch> = rest;
+    if (rest.itemLines || rest.chargeBy || rest.extraServices) {
       const current = await base.getOne(id);
-      saved = { ...changes, ...idsFor(changes.itemLines ?? current.itemLines, changes.services ?? current.services) };
+      saved = { ...rest, ...linesAndServices({ ...current, ...rest }, rest.itemLines ?? current.itemLines ?? []) };
     }
     const batch = await base.update(id, saved);
     if (changes.status) await batchService.syncWorkOrder(batch.workOrderId);
@@ -315,23 +318,24 @@ export const batchService = {
 
   // ---------- Item lines ----------
 
-  // Adds a line, and any batch services from the item's default process the batch doesn't have yet
-  addItemLine: (batchId: string, line: Omit<BatchItemLine, 'id'>, batchServices: BatchService[] = []) =>
-    changeLines(batchId, 'add the item line', (lines, services) => ({
-      lines: [...lines, { ...line, group: line.group?.trim() ?? '', id: newLineId() }],
-      services: mergeBatchServices(services, batchServices),
-    })),
+  // Adds a line; the batch's services follow (e.g. its first towel brings Wash & Dry in the load)
+  addItemLine: (batchId: string, line: Omit<BatchItemLine, 'id'>) =>
+    changeLines(batchId, 'add the item line', (lines) => [
+      ...lines,
+      { ...line, loadServiceIds: line.loadServiceIds ?? [], group: line.group?.trim() ?? '', id: newLineId() },
+    ]),
 
   updateItemLine: (batchId: string, lineId: string, changes: Partial<Omit<BatchItemLine, 'id'>>) =>
-    changeLines(batchId, 'save the item line', (lines, services) => {
+    changeLines(batchId, 'save the item line', (lines) => {
       if (!lines.some((line) => line.id === lineId)) throw lineNotFound();
       const group = changes.group !== undefined ? { group: changes.group.trim() } : {};
-      return { lines: lines.map((line) => (line.id === lineId ? { ...line, ...changes, ...group } : line)), services };
+      return lines.map((line) => (line.id === lineId ? { ...line, ...changes, ...group } : line));
     }),
 
+  // Removing the last line that needs a service removes it from the batch too
   removeItemLine: (batchId: string, lineId: string) =>
-    changeLines(batchId, 'remove the item line', (lines, services) => {
+    changeLines(batchId, 'remove the item line', (lines) => {
       if (!lines.some((line) => line.id === lineId)) throw lineNotFound();
-      return { lines: lines.filter((line) => line.id !== lineId), services };
+      return lines.filter((line) => line.id !== lineId);
     }),
 };

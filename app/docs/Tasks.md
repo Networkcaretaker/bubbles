@@ -520,9 +520,21 @@ item is chosen by the person entering the batch. Services → process steps and 
       `phase8a/items-backup.json`). Duvet's default *Wash, Dry & Fold* had no price row, so it wasn't ticked
 - [x] Checks: catalogue 20/20, batches 35/35
 
-**8b – Batch charges from item lines** *(next)*
-- Each line keeps how each service is charged; the batch's in-the-load services are worked out from its lines;
-  "Charge by: load / kg / per item" switch; extras on the batch; missing loads / kg flagged
+**8b – Batch charges from item lines**
+- [x] Each item line has its per-item services (`serviceIds`) and its **in-the-load** services (`loadServiceIds`,
+      e.g. Wash & Dry), filled in from the item's usual rows; the item line form shows both, each limited to what
+      the item lists
+- [x] The batch's `services` are **worked out** every time its lines or charging change (never edited directly): the
+      lines' in-the-load services, then the **extras** added by hand (e.g. a per-batch charge). Removing the last line
+      that needs a service drops it
+- [x] **Charge by** on the batch: by load (× loads), by weight (× kg), or **per item** (each in-the-load service charged
+      on each item, e.g. Goldrush's B5 Crew; no load charge on the batch)
+- [x] Sub-batches charge no in-the-load services: their items are washed in the main batch's loads. Their lines keep
+      the services so they go back with them
+- [x] Missing loads / weight flagged on the batch ("Size and charging") and on the work order's batch list
+- [x] Migration: all 24 batches got charge by, extras and per-line in-the-load services; every batch's services came
+      out the same (backup in the scratchpad, `phase8b/batches-backup.json`)
+- [x] Checks: batches 43/43 (10 new)
 
 **8c – Price states and the batch price preview**
 - Price / free / on quote / not set (no more 0 for "not set"); a preview on the batch of each charge, its price and

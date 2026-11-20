@@ -12,7 +12,7 @@ import { Button } from '../../components/ui/Button';
 import { IconButton } from '../../components/ui/IconButton';
 import { ErrorState, Spinner } from '../../components/ui/States';
 import { plural } from '../../functions/shared_functions';
-import { BATCH_STATUS_TONES, batchCategories, batchLabel, batchStatusLabel, formatBatchSize, formatBags, formatCategories, formatWaiting, itemCount, subBatchReasonLabel, waitingFor } from '../../functions/batch_functions';
+import { BATCH_STATUS_TONES, batchCategories, batchLabel, batchStatusLabel, formatBatchSize, formatBags, formatCategories, formatWaiting, itemCount, missingSize, missingSizeText, subBatchReasonLabel, waitingFor } from '../../functions/batch_functions';
 import { WaitingBadge } from '../batches/WaitingBadge';
 import { batchHooks } from '../../hooks/batchHooks';
 import { itemHooks } from '../../hooks/catalogHooks';
@@ -141,7 +141,7 @@ export default function BatchesSection({ order, clientJob, name }: BatchesSectio
         const details = [
           batch.reason ? subBatchReasonLabel(batch.reason) : '',
           plural(itemCount(lines), 'item'),
-          formatBatchSize(batch),
+          missingSize(batch).length ? `⚠ ${missingSizeText(missingSize(batch)).toLowerCase()}` : formatBatchSize(batch),
           formatCategories(batchCategories(lines, itemById)),
           batch.bagNumbers?.length ? `bags ${formatBags(batch.bagNumbers, order.bagsCount)}` : '',
         ].filter(Boolean);

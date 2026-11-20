@@ -27,7 +27,7 @@ import {
   isSubBatch,
   subBatchReasonLabel,
   batchStatusLabel,
-  formatBatchService,
+  chargeByOf,
   formatBatchSize,
   formatBags,
   formatCategories,
@@ -47,6 +47,7 @@ import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 import { StandingInstructionsView } from '../client-jobs/StandingInstructions';
 import { BatchDetailsForm, BatchStatusForm, ItemLineForm, MoveItemsForm, SizeForm } from './Form';
+import { ChargingSummary } from './ChargingSummary';
 import type { ItemLineValues, MoveItemsValues } from './Form';
 import HistorySection from '../process-steps/HistorySection';
 import { TimingWarnings } from '../work-orders/TimingWarnings';
@@ -133,9 +134,9 @@ export default function Page() {
   const currentIndex = BATCH_STATUS_OPTIONS.findIndex((option) => option.value === batch.status);
   const next = nextBatchStatus(batch.status);
 
-  const saveLine = async ({ batchServices, ...line }: ItemLineValues) => {
+  const saveLine = async (line: ItemLineValues) => {
     try {
-      if (lineEditing === 'new') await addLine.mutateAsync({ batchId: batch.id, line, batchServices });
+      if (lineEditing === 'new') await addLine.mutateAsync({ batchId: batch.id, line });
       else if (lineEditing) await updateLine.mutateAsync({ batchId: batch.id, lineId: lineEditing, changes: line });
     } catch {
       return;
@@ -426,32 +427,18 @@ export default function Page() {
         )}
       </Section>
 
-      {/* Size and batch services */}
-      <Section title="Size and batch services" actions={editButton('size', 'Edit size and batch services')}>
+      {/* Size and how it's charged (Phase 8b: the services come from the item lines) */}
+      <Section title="Size and charging" actions={editButton('size', 'Edit size and charging')}>
         {editing === 'size' ? (
           <SizeForm
-            initial={{ loads: batch.loads ?? null, weightKg: batch.weightKg ?? null, services: batch.services ?? [] }}
+            initial={{ loads: batch.loads ?? null, weightKg: batch.weightKg ?? null, chargeBy: chargeByOf(batch), extraServices: batch.extraServices ?? [] }}
             services={services}
-            onSubmit={(values) => save(values, 'Size and services saved')}
+            onSubmit={(values) => save(values, 'Size and charging saved')}
             onCancel={() => setEditing(null)}
             submitting={updateBatch.isPending}
           />
         ) : (
-          <>
-            <p>
-              <span className="text-muted-300">Size:</span> {size || <NotSet>Loads and weight not entered</NotSet>}
-            </p>
-            {(batch.services ?? []).length === 0 ? (
-              <p className="text-muted-300">No batch services yet. They're added from the items' default processes.</p>
-            ) : (
-              batch.services.map((entry) => (
-                <div key={entry.serviceId} className="flex items-center justify-between gap-2 border-l-2 border-accent-400 pl-3">
-                  <span className="min-w-0 truncate font-bold">{serviceById.get(entry.serviceId)?.name ?? 'Deleted service'}</span>
-                  <span className="shrink-0 text-accent-300">{formatBatchService(batch, entry)}</span>
-                </div>
-              ))
-            )}
-          </>
+          <ChargingSummary batch={batch} serviceById={serviceById} size={size} />
         )}
       </Section>
 
@@ -471,7 +458,18 @@ export default function Page() {
           <div className="rounded-lg border border-accent-500/30 bg-brand-900/30 p-3">
             <ItemLineForm
               key={lineEditing}
-              initial={editingLine ? { itemId: editingLine.itemId, size: editingLine.size ?? null, quantity: editingLine.quantity, group: editingLine.group ?? '', serviceIds: editingLine.serviceIds ?? [] } : null}
+              initial={
+                editingLine
+                  ? {
+                      itemId: editingLine.itemId,
+                      size: editingLine.size ?? null,
+                      quantity: editingLine.quantity,
+                      group: editingLine.group ?? '',
+                      serviceIds: editingLine.serviceIds ?? [],
+                      loadServiceIds: editingLine.loadServiceIds ?? [],
+                    }
+                  : null
+              }
               items={items}
               services={services}
               groups={groupNames(lines)}
@@ -503,8 +501,13 @@ export default function Page() {
                     <p className="truncate">
                       <span className="font-bold">{lineName}</span> <span className="text-accent-300">× {line.quantity}</span>
                     </p>
-                    {line.serviceIds?.length > 0 && (
-                      <p className="truncate text-xs text-muted-300">{line.serviceIds.map((sid) => serviceById.get(sid)?.name ?? 'Deleted service').join(' → ')}</p>
+                    {(line.loadServiceIds?.length ?? 0) + (line.serviceIds?.length ?? 0) > 0 && (
+                      <p className="truncate text-xs text-muted-300">
+                        {[
+                          ...(line.loadServiceIds ?? []).map((sid) => `${serviceById.get(sid)?.name ?? 'Deleted service'}${chargeByOf(batch) === 'item' ? '' : ' (in the load)'}`),
+                          ...(line.serviceIds ?? []).map((sid) => serviceById.get(sid)?.name ?? 'Deleted service'),
+                        ].join(' → ')}
+                      </p>
                     )}
                   </div>
                   <IconButton icon={Pencil} label={`Edit ${lineName}`} onClick={() => setLineEditing(line.id)} />

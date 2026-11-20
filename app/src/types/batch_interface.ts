@@ -21,6 +21,9 @@ export interface BatchItemLine {
   quantity: number;
   group?: string; // e.g. "Master Bedroom"; lines with the same group are shown together
   serviceIds: string[]; // Per-item services for this line (ironing, stain treatment…), charged on the quantity
+  // Services this line gets that are charged with the load (e.g. Wash & Dry): the batch charges them on its loads or
+  // kg, or per item when the batch is charged per item (Phase 8b, 2026-11-20). Not set on lines added before.
+  loadServiceIds?: string[];
 }
 
 // A service charged on the whole batch. The quantity follows the batch: per load → loads, per kg → weight,
@@ -29,6 +32,10 @@ export interface BatchService {
   serviceId: string;
   unit: PricingUnit;
 }
+
+// How the batch's in-the-load services are charged (Phase 8b): on its loads, its weight, or per item (e.g. a crew's
+// laundry), chosen by the person entering the batch
+export type BatchChargeBy = 'load' | 'kg' | 'item';
 
 // How a work order's laundry is processed: "B2 Twin Bedroom". Stored in 'batches'. Bags are how laundry arrives,
 // batches how it's processed (they may or may not match one to one).
@@ -55,6 +62,10 @@ export interface Batch {
   weightKg?: number | null; // For per-kg services
   tag?: string; // Net or tag number when it shares a machine with other batches
   itemLines: BatchItemLine[];
+  chargeBy?: BatchChargeBy; // Not set = by load
+  extraServices?: BatchService[]; // Added to the batch by hand (e.g. a per-batch charge), not from its items
+  // Worked out, never edited directly (Phase 8b): the lines' in-the-load services charged per load or kg (none when
+  // charged per item, or on a sub-batch, whose items are washed in the main batch's loads), then the extras
   services: BatchService[];
   itemIds: string[]; // The items in `itemLines`, kept up to date automatically so they can be searched
   serviceIds: string[]; // Every service in `services` and on the item lines, kept up to date automatically

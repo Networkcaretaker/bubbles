@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import { createCrudHooks } from './createCrudHooks';
 import { batchService } from '../services/batch_service';
-import type { BatchItemLine, BatchService, SubBatchReason } from '../types/batch_interface';
+import type { BatchItemLine, SubBatchReason } from '../types/batch_interface';
 import type { LineMove } from '../functions/batch_functions';
 
 const crud = createCrudHooks('batches', batchService);
@@ -83,8 +83,8 @@ export const batchHooks = {
   useAddItemLine() {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationFn: ({ batchId, line, batchServices }: { batchId: string; line: Omit<BatchItemLine, 'id'>; batchServices?: BatchService[] }) =>
-        batchService.addItemLine(batchId, line, batchServices),
+      mutationFn: ({ batchId, line }: { batchId: string; line: Omit<BatchItemLine, 'id'> }) =>
+        batchService.addItemLine(batchId, line),
       onSuccess: () => queryClient.invalidateQueries({ queryKey: ['batches'] }),
     });
   },

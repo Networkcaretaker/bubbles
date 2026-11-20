@@ -38,7 +38,7 @@ export const isOverdueBack = (record: Pick<Outsourcing, 'status' | 'expectedBack
 
 // The batch's outsourced services: on the batch and on its item lines (e.g. Dry Cleaning on one suit)
 export function outsourcedServiceIds(batch: Pick<Batch, 'services' | 'itemLines'>, services: Map<string, Pick<Service, 'provider'>>): string[] {
-  const ids = [...(batch.services ?? []).map((entry) => entry.serviceId), ...(batch.itemLines ?? []).flatMap((line) => line.serviceIds ?? [])];
+  const ids = [...(batch.services ?? []).map((entry) => entry.serviceId), ...(batch.itemLines ?? []).flatMap((line) => [...(line.serviceIds ?? []), ...(line.loadServiceIds ?? [])])];
   return [...new Set(ids)].filter((id) => {
     const service = services.get(id);
     return service ? serviceProvider(service) === 'outsourced' : false;

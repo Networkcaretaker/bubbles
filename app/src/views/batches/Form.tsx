@@ -1,10 +1,10 @@
 import { useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
-import type { BatchColour, BatchItemLine, BatchService, BatchStatus, SubBatchReason } from '../../types/batch_interface';
+import type { BatchChargeBy, BatchColour, BatchItemLine, BatchService, BatchStatus, SubBatchReason } from '../../types/batch_interface';
 import type { CatalogItem, ItemSize } from '../../types/item_interface';
 import type { PricingUnit, Service } from '../../types/service_interface';
-import { CheckChip, Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
+import { CheckChip, Choice, Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
 import { toggleIn } from '../../functions/shared_functions';
 import type { SectionFormProps } from '../../components/ui/Form';
 import { Button } from '../../components/ui/Button';
@@ -16,11 +16,13 @@ import {
   BATCH_NAME_SUGGESTIONS,
   BATCH_SERVICE_UNITS,
   BATCH_STATUS_OPTIONS,
+  CHARGE_BY_OPTIONS,
   SUB_BATCH_REASON_OPTIONS,
   batchUnitFor,
   groupItemLines,
   itemLineName,
   lineServiceIdsFor,
+  loadServiceIdsFor,
   splitDefaultServices,
   subBatchReasonLabel,
 } from '../../functions/batch_functions';
@@ -238,18 +240,22 @@ export function MoveItemsForm({ mode, lines, items, onSubmit, onCancel, submitti
   );
 }
 
-// ---------- Size and batch services ----------
+// ---------- Size and charging: loads, weight, charge by, extra batch services ----------
 
 export interface SizeValues {
   loads: number | null;
   weightKg: number | null;
-  services: BatchService[];
+  chargeBy: BatchChargeBy;
+  extraServices: BatchService[];
 }
 
+// The batch's in-the-load services come from its item lines (Phase 8b); here staff enter the size, choose how those
+// are charged, and add any extra service the items don't bring (e.g. a per-batch charge)
 export function SizeForm({ initial, onSubmit, onCancel, submitting, services }: SectionFormProps<SizeValues> & { services: Service[] }) {
   const [loads, setLoads] = useState(numberToText(initial.loads));
   const [weight, setWeight] = useState(numberToText(initial.weightKg));
-  const [rows, setRows] = useState(initial.services);
+  const [chargeBy, setChargeBy] = useState<BatchChargeBy>(initial.chargeBy);
+  const [rows, setRows] = useState(initial.extraServices);
   const [errors, setErrors] = useState<{ loads?: string; weight?: string; services?: string }>({});
 
   // Active services, plus any inactive ones already on the batch
@@ -267,23 +273,25 @@ export function SizeForm({ initial, onSubmit, onCancel, submitting, services }: 
     if (new Set(chosen.map((row) => row.serviceId)).size !== chosen.length) next.services = 'Each service only once';
     setErrors(next);
     if (Object.keys(next).length) return;
-    await onSubmit({ loads: loadsValue, weightKg: weightValue, services: chosen });
+    await onSubmit({ loads: loadsValue, weightKg: weightValue, chargeBy, extraServices: chosen });
   };
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-3">
       <FieldRow>
-        <Field label="Loads" error={errors.loads} hint="For per-load services and choosing machines">
+        <Field label="Loads" error={errors.loads} hint="For charging by load and choosing machines">
           <Input type="number" min={1} inputMode="numeric" value={loads} onChange={(e) => setLoads(e.target.value)} aria-invalid={Boolean(errors.loads)} />
         </Field>
-        <Field label="Weight (kg)" error={errors.weight} hint="For per-kg services">
+        <Field label="Weight (kg)" error={errors.weight} hint="For charging by weight">
           <Input type="number" min={0} step="0.1" inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} aria-invalid={Boolean(errors.weight)} />
         </Field>
       </FieldRow>
 
+      <Choice label="Charge in-the-load services" options={CHARGE_BY_OPTIONS} value={chargeBy} onChange={setChargeBy} hint={CHARGE_BY_OPTIONS.find((o) => o.value === chargeBy)?.hint} />
+
       <div className="space-y-2">
-        <p className="text-xs font-medium text-accent-400">Batch services (charged per load, per kg or per batch)</p>
-        {rows.length === 0 && <p className="text-xs text-muted-300">None yet. They're added from the items' default processes.</p>}
+        <p className="text-xs font-medium text-accent-400">Extra batch services (added by hand, not from the items)</p>
+        {rows.length === 0 && <p className="text-xs text-muted-300">None. Most batches don't need any: their services come from the items.</p>}
         {rows.map((row, index) => (
           <div key={index} className="flex items-center gap-2">
             <Select
@@ -309,8 +317,8 @@ export function SizeForm({ initial, onSubmit, onCancel, submitting, services }: 
           </div>
         ))}
         {errors.services && <p className="text-xs text-danger-300">{errors.services}</p>}
-        <Button variant="secondary" onClick={() => setRows([...rows, { serviceId: '', unit: 'per_load' }])}>
-          <Plus className="h-4 w-4" /> Add batch service
+        <Button variant="secondary" onClick={() => setRows([...rows, { serviceId: '', unit: 'per_batch' }])}>
+          <Plus className="h-4 w-4" /> Add extra service
         </Button>
       </div>
 
@@ -321,7 +329,7 @@ export function SizeForm({ initial, onSubmit, onCancel, submitting, services }: 
 
 // ---------- Item line: item, size, quantity, group, per-item services ----------
 
-export type ItemLineValues = Omit<BatchItemLine, 'id'> & { batchServices: BatchService[] };
+export type ItemLineValues = Omit<BatchItemLine, 'id'>;
 
 interface ItemLineFormProps {
   initial: Omit<BatchItemLine, 'id'> | null; // null = a new line
@@ -341,6 +349,7 @@ export function ItemLineForm({ initial, onSubmit, onCancel, submitting, submitLa
   const [quantity, setQuantity] = useState(numberToText(initial?.quantity));
   const [group, setGroup] = useState(initial?.group ?? '');
   const [serviceIds, setServiceIds] = useState<string[]>(initial?.serviceIds ?? []);
+  const [loadServiceIds, setLoadServiceIds] = useState<string[]>(initial?.loadServiceIds ?? []);
   const [errors, setErrors] = useState<{ item?: string; quantity?: string }>({});
   const groupListId = useId();
 
@@ -352,13 +361,20 @@ export function ItemLineForm({ initial, onSubmit, onCancel, submitting, submitLa
   // Per-item services: the ones the item lists per item (Phase 8a), plus any already ticked
   const offered = lineServiceIdsFor(item);
   const lineServices = services.filter((service) => serviceIds.includes(service.id) || (service.status !== 'inactive' && offered.includes(service.id)));
+  // In-the-load services (Phase 8b): the ones the item lists per load / kg, plus any already ticked
+  const offeredInLoad = loadServiceIdsFor(item);
+  const loadServices = services.filter((service) => loadServiceIds.includes(service.id) || (service.status !== 'inactive' && offeredInLoad.includes(service.id)));
 
   const chooseItem = (id: string) => {
     setItemId(id);
     const chosen = items.find((i) => i.id === id);
     setSize(chosen?.sizes.length === 1 ? chosen.sizes[0] : '');
-    // A new line starts with the item's usual per-item services
-    if (isNew) setServiceIds(splitDefaultServices(chosen).lineServiceIds);
+    // A new line starts with the item's usual services, split by how the item says they're charged
+    if (isNew) {
+      const usual = splitDefaultServices(chosen);
+      setServiceIds(usual.lineServiceIds);
+      setLoadServiceIds(usual.loadServiceIds);
+    }
   };
 
   const handleSubmit = async (event: FormEvent) => {
@@ -375,8 +391,7 @@ export function ItemLineForm({ initial, onSubmit, onCancel, submitting, submitLa
       quantity: count,
       group: group.trim(),
       serviceIds,
-      // Only a new line adds the item's batch services (Wash & Dry…) to the batch
-      batchServices: isNew ? splitDefaultServices(item).batchServices : [],
+      loadServiceIds,
     });
   };
 
@@ -415,6 +430,18 @@ export function ItemLineForm({ initial, onSubmit, onCancel, submitting, submitLa
           </datalist>
         </Field>
       </FieldRow>
+      {loadServices.length > 0 && (
+        <fieldset>
+          <legend className="mb-1 block text-xs font-medium text-accent-400">In the load (charged on the batch)</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {loadServices.map((service) => (
+              <CheckChip key={service.id} checked={loadServiceIds.includes(service.id)} onChange={() => setLoadServiceIds(toggleIn(loadServiceIds, service.id))}>
+                {service.name}
+              </CheckChip>
+            ))}
+          </div>
+        </fieldset>
+      )}
       <fieldset>
         <legend className="mb-1 block text-xs font-medium text-accent-400">Per-item services</legend>
         {lineServices.length === 0 ? (

@@ -1,4 +1,4 @@
-import type { Batch, BatchColour, BatchItemLine, BatchService, BatchStatus, SubBatchReason } from '../types/batch_interface';
+import type { Batch, BatchChargeBy, BatchColour, BatchItemLine, BatchService, BatchStatus, SubBatchReason } from '../types/batch_interface';
 import type { CatalogItem, ItemCategory, ItemSize } from '../types/item_interface';
 import type { PricingUnit, Service } from '../types/service_interface';
 import type { ExpectedItem, WorkOrderStatus } from '../types/work_order_interface';
@@ -229,16 +229,16 @@ export function batchUnitFor(service: Pick<Service, 'prices'> | undefined): Pric
   return null; // Per item, or no default prices yet
 }
 
-// For a new item line: the item's usual services split by how the item says they're charged (Phase 8a). Per load,
-// per kg or per batch → the batch's services (added if it doesn't have them yet); anything else (per item) → the line.
+// For a new item line: the item's usual services split by how the item says they're charged (Phase 8a/8b). Per load,
+// per kg or per batch → in the load (charged on the batch); anything else (per item) → per item on the line.
 export function splitDefaultServices(item: Pick<CatalogItem, 'prices'> | undefined) {
   const lineServiceIds: string[] = [];
-  const batchServices: BatchService[] = [];
+  const loadServiceIds: string[] = [];
   for (const entry of usualServices(item)) {
-    if (chargedInLoad(entry.unit)) batchServices.push({ serviceId: entry.serviceId, unit: entry.unit });
+    if (chargedInLoad(entry.unit)) loadServiceIds.push(entry.serviceId);
     else lineServiceIds.push(entry.serviceId);
   }
-  return { lineServiceIds, batchServices };
+  return { lineServiceIds, loadServiceIds };
 }
 
 // The per-item services an item offers (for the item line form): its price rows that aren't charged in the load
@@ -246,19 +246,56 @@ export const lineServiceIdsFor = (item: Pick<CatalogItem, 'prices'> | undefined)
   ...new Set((item?.prices ?? []).filter((entry) => !chargedInLoad(entry.unit)).map((entry) => entry.serviceId)),
 ];
 
-// Adds the services the batch doesn't have yet, keeping the existing ones (and their units) as they are
-export function mergeBatchServices(current: BatchService[], added: BatchService[]): BatchService[] {
-  const result = [...current];
-  for (const service of added) {
-    if (!result.some((existing) => existing.serviceId === service.serviceId)) result.push(service);
-  }
-  return result;
+// The in-the-load services an item offers: its price rows charged per load / kg / batch
+export const loadServiceIdsFor = (item: Pick<CatalogItem, 'prices'> | undefined) => [
+  ...new Set((item?.prices ?? []).filter((entry) => chargedInLoad(entry.unit)).map((entry) => entry.serviceId)),
+];
+
+// ---------- How the batch is charged (Phase 8b) ----------
+
+export const CHARGE_BY_OPTIONS: (Option<BatchChargeBy> & { hint: string })[] = [
+  { value: 'load', label: 'By load', hint: 'In-the-load services × the batch’s loads' },
+  { value: 'kg', label: 'By weight', hint: 'In-the-load services × the batch’s kg' },
+  { value: 'item', label: 'Per item', hint: 'Every service charged on each item (e.g. a crew’s laundry)' },
+];
+
+export const chargeByOf = (batch: Pick<Batch, 'chargeBy'>): BatchChargeBy => batch.chargeBy ?? 'load';
+export const chargeByLabel = (batch: Pick<Batch, 'chargeBy'>) => labelFrom(CHARGE_BY_OPTIONS, chargeByOf(batch));
+
+// The in-the-load services the batch's lines need, in the order they first appear
+export const loadServiceIdsOf = (lines: BatchItemLine[]) => [...new Set(lines.flatMap((line) => line.loadServiceIds ?? []))];
+
+// The batch's services, worked out (never edited directly): its lines' in-the-load services charged per load or per
+// kg, then the extras added by hand. None from the lines when it's charged per item (they go on each item instead) or
+// on a sub-batch (its items are washed in the main batch's loads, so they'd be charged twice).
+export function workedOutServices(batch: Pick<Batch, 'itemLines' | 'chargeBy' | 'extraServices' | 'parentBatchId'>): BatchService[] {
+  const extras = batch.extraServices ?? [];
+  const chargeBy = chargeByOf(batch);
+  if (batch.parentBatchId || chargeBy === 'item') return extras;
+  const unit: PricingUnit = chargeBy === 'kg' ? 'per_kg' : 'per_load';
+  const fromLines = loadServiceIdsOf(batch.itemLines ?? [])
+    .filter((serviceId) => !extras.some((extra) => extra.serviceId === serviceId))
+    .map((serviceId) => ({ serviceId, unit }));
+  return [...fromLines, ...extras];
 }
+
+// What's missing for the batch's charges: loads for per-load services, the weight for per-kg ones
+export function missingSize(batch: Pick<Batch, 'loads' | 'weightKg' | 'services'>): ('loads' | 'weight')[] {
+  const units = (batch.services ?? []).map((service) => service.unit);
+  const missing: ('loads' | 'weight')[] = [];
+  if (units.includes('per_load') && !batch.loads) missing.push('loads');
+  if (units.includes('per_kg') && !batch.weightKg) missing.push('weight');
+  return missing;
+}
+
+// "Loads not entered" / "Weight not entered" / both
+export const missingSizeText = (missing: ('loads' | 'weight')[]) =>
+  missing.length === 2 ? 'Loads and weight not entered' : missing[0] === 'loads' ? 'Loads not entered' : 'Weight not entered';
 
 // The ids kept in step for searching and delete protection
 export const itemIdsOf = (lines: BatchItemLine[]) => [...new Set(lines.map((line) => line.itemId))];
 export const serviceIdsOf = (services: BatchService[], lines: BatchItemLine[]) => [
-  ...new Set([...services.map((service) => service.serviceId), ...lines.flatMap((line) => line.serviceIds)]),
+  ...new Set([...services.map((service) => service.serviceId), ...lines.flatMap((line) => [...line.serviceIds, ...(line.loadServiceIds ?? [])])]),
 ];
 
 export const itemCount = (lines: BatchItemLine[]) => lines.reduce((total, line) => total + line.quantity, 0);
