@@ -167,7 +167,7 @@ export function itemPrice(
   if (sizePrice !== undefined && sizePrice !== null) return { price: sizePrice, source: 'size' };
   if (itemPriceEntry.price !== undefined && itemPriceEntry.price !== null) return { price: itemPriceEntry.price, source: 'item' };
   const fallback = service?.prices.find((entry) => entry.unit === itemPriceEntry.unit)?.price;
-  if (fallback !== undefined) return { price: fallback, source: 'service' };
+  if (fallback !== undefined && fallback !== null) return { price: fallback, source: 'service' };
   return { price: null, source: 'none' };
 }
 

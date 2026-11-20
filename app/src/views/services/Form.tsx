@@ -75,7 +75,7 @@ interface PriceRow {
 }
 
 export function ServicePricesForm({ initial, onSubmit, onCancel, submitting }: SectionFormProps<ServicePrice[]>) {
-  const [rows, setRows] = useState<PriceRow[]>(initial.map((p) => ({ unit: p.unit, price: String(p.price) })));
+  const [rows, setRows] = useState<PriceRow[]>(initial.map((p) => ({ unit: p.unit, price: p.price === null || p.price === undefined ? '' : String(p.price) })));
   const [error, setError] = useState<string>();
 
   const update = (index: number, changes: Partial<PriceRow>) =>
@@ -96,9 +96,11 @@ export function ServicePricesForm({ initial, onSubmit, onCancel, submitting }: S
     }
     const prices: ServicePrice[] = [];
     for (const row of rows) {
-      const price = unitHasNoPrice(row.unit) ? 0 : toPrice(row.price);
-      if (price === null) {
-        setError('Enter a price for every unit (0 or more), or remove the row');
+      // Blank = not set yet (flagged in price previews); 0 = €0 (Phase 8c)
+      const blank = !row.price.trim();
+      const price = unitHasNoPrice(row.unit) ? 0 : blank ? null : toPrice(row.price);
+      if (!unitHasNoPrice(row.unit) && !blank && price === null) {
+        setError('Prices must be numbers, 0 or more (or leave blank if not set yet)');
         return;
       }
       prices.push({ unit: row.unit, price });
@@ -119,7 +121,7 @@ export function ServicePricesForm({ initial, onSubmit, onCancel, submitting }: S
             <Input
               type="text"
               inputMode="decimal"
-              placeholder={unitHasNoPrice(row.unit) ? '—' : '0.00'}
+              placeholder={unitHasNoPrice(row.unit) ? '—' : 'Not set'}
               value={unitHasNoPrice(row.unit) ? '' : row.price}
               onChange={(e) => update(index, { price: e.target.value })}
               disabled={unitHasNoPrice(row.unit)}

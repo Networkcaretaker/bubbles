@@ -48,6 +48,7 @@ import { confirmDialog } from '../../stores/confirmStore';
 import { StandingInstructionsView } from '../client-jobs/StandingInstructions';
 import { BatchDetailsForm, BatchStatusForm, ItemLineForm, MoveItemsForm, SizeForm } from './Form';
 import { ChargingSummary } from './ChargingSummary';
+import { ChargesSection } from './ChargesSection';
 import type { ItemLineValues, MoveItemsValues } from './Form';
 import HistorySection from '../process-steps/HistorySection';
 import { TimingWarnings } from '../work-orders/TimingWarnings';
@@ -518,6 +519,9 @@ export default function Page() {
           </div>
         ))}
       </Section>
+
+      {/* Price preview from the catalogue (Phase 8c) */}
+      <ChargesSection batch={batch} itemById={itemById} serviceById={serviceById} />
 
       {/* Sent to a vendor and back (only shown when it applies) */}
       {batch.status !== 'rejoined' && <OutsourcingSection batch={batch} order={order} clientJob={clientJob} clientName={client?.name} />}

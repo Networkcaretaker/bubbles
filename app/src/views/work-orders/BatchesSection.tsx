@@ -15,7 +15,9 @@ import { plural } from '../../functions/shared_functions';
 import { BATCH_STATUS_TONES, batchCategories, batchLabel, batchStatusLabel, formatBatchSize, formatBags, formatCategories, formatWaiting, itemCount, missingSize, missingSizeText, subBatchReasonLabel, waitingFor } from '../../functions/batch_functions';
 import { WaitingBadge } from '../batches/WaitingBadge';
 import { batchHooks } from '../../hooks/batchHooks';
-import { itemHooks } from '../../hooks/catalogHooks';
+import { itemHooks, serviceHooks } from '../../hooks/catalogHooks';
+import { IVA_RATE, batchCharges, chargesTotal } from '../../functions/pricing_functions';
+import { formatEuro } from '../../functions/catalog_functions';
 import { toast } from '../../stores/toastStore';
 import { BatchDetailsForm } from '../batches/Form';
 import type { BatchDetailsValues } from '../batches/Form';
@@ -36,8 +38,13 @@ export default function BatchesSection({ order, clientJob, name }: BatchesSectio
   const [adding, setAdding] = useState(false);
   const [makingPerBag, setMakingPerBag] = useState(false);
 
+  const { data: services = [] } = serviceHooks.useList();
   const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
+  const serviceById = useMemo(() => new Map(services.map((service) => [service.id, service])), [services]);
   const batches = linked.data ?? []; // B1 first, each followed by its sub-batches
+  // Price preview (Phase 8c): each batch's charges from the catalogue, and the order's total
+  const chargesByBatch = new Map(batches.map((batch) => [batch.id, batchCharges(batch, itemById, serviceById)]));
+  const orderTotal = chargesTotal([...chargesByBatch.values()].flat());
   const mainCount = batches.filter((batch) => !batch.parentBatchId).length;
   const bagsCount = order.bagsCount ?? 0;
   const handedOver = order.status === 'collected' || order.status === 'delivered';
@@ -147,6 +154,8 @@ export default function BatchesSection({ order, clientJob, name }: BatchesSectio
         ].filter(Boolean);
         // Sub-batches sit indented under their main batch; rejoined ones are faded (history)
         const sub = Boolean(batch.parentBatchId);
+        const batchCharge = chargesByBatch.get(batch.id) ?? [];
+        const batchTotal = batchCharge.length ? chargesTotal(batchCharge) : null;
         return (
           <Link
             key={batch.id}
@@ -160,10 +169,37 @@ export default function BatchesSection({ order, clientJob, name }: BatchesSectio
             <span className="flex shrink-0 flex-col items-end gap-1">
               <Badge tone={BATCH_STATUS_TONES[batch.status]}>{batchStatusLabel(batch.status)}</Badge>
               {!sub && <WaitingBadge text={formatWaiting(waitingFor(batch, batches))} short />}
+              {batchTotal && (batchTotal.net > 0 || batchTotal.unpriced > 0) && (
+                <span className={`text-xs ${batchTotal.unpriced ? 'text-warning-300' : 'text-accent-200'}`}>
+                  {formatEuro(batchTotal.net)}
+                  {batchTotal.unpriced > 0 && ' ⚠'}
+                </span>
+              )}
             </span>
           </Link>
         );
       })}
+
+      {/* The order's total from the batches' price previews: without IVA, IVA 21%, total */}
+      {(orderTotal.net > 0 || orderTotal.unpriced > 0) && (
+        <div className="space-y-0.5 border-t border-accent-500/30 pt-2 text-sm">
+          <p className="flex justify-between gap-2">
+            <span className="text-muted-300">Total without IVA (preview)</span>
+            <span className="font-bold">{formatEuro(orderTotal.net)}</span>
+          </p>
+          <p className="flex justify-between gap-2">
+            <span className="text-muted-300">IVA {Math.round(IVA_RATE * 100)}%</span>
+            <span>{formatEuro(orderTotal.iva)}</span>
+          </p>
+          <p className="flex justify-between gap-2">
+            <span className="text-muted-300">Total</span>
+            <span className="text-base font-bold text-white">{formatEuro(orderTotal.total)}</span>
+          </p>
+          {orderTotal.unpriced > 0 && (
+            <p className="text-xs text-warning-300">⚠ {plural(orderTotal.unpriced, 'charge')} not priced yet (no price, loads or weight missing): open the batches marked ⚠</p>
+          )}
+        </div>
+      )}
     </Section>
   );
 }

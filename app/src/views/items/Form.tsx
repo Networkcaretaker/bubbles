@@ -219,8 +219,8 @@ export function ItemPricesForm({ initial, services, sizes, onSubmit, onCancel, s
       {rows.length === 0 && <p className="text-sm text-muted-300">No services yet.</p>}
       {rows.map((row, index) => {
         const service = serviceById.get(row.serviceId);
-        const fallback = service?.prices.find((p) => p.unit === row.unit)?.price;
-        const fallbackText = fallback !== undefined ? `Default ${formatPrice(fallback, 'fixed')}` : 'No default';
+        const fallback = service?.prices.find((p) => p.unit === row.unit)?.price ?? undefined;
+        const fallbackText = fallback !== undefined ? `Default ${formatPrice(fallback, 'fixed')}` : 'no default set';
         const noPrice = unitHasNoPrice(row.unit);
         return (
           <div key={index} className="space-y-2 rounded-lg border border-accent-500/30 bg-brand-900/30 p-2">

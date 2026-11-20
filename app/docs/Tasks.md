@@ -536,9 +536,18 @@ item is chosen by the person entering the batch. Services → process steps and 
       out the same (backup in the scratchpad, `phase8b/batches-backup.json`)
 - [x] Checks: batches 43/43 (10 new)
 
-**8c – Price states and the batch price preview**
-- Price / free / on quote / not set (no more 0 for "not set"); a preview on the batch of each charge, its price and
-  where the price came from
+**8c – Price states and the price preview**
+- [x] A service's default price can be left **blank = not set** (flagged); 0 now means €0. Free and By quote stay as
+      units (James, 2026-11-20). Hand Ironing, Roller Ironing, Dry Cleaning and Waterproof Apparel's per-item 0 became
+      blank (backup in the scratchpad, `phase8c/services-backup.json`)
+- [x] **Charges (preview)** on the batch: each batch service (loads / kg / per batch, extras marked) and each item
+      line's per-item services (and the in-the-load ones when charged per item), with quantity × price, where the price
+      came from (size price → item price → service default; a load price from the items when they all agree), and
+      what stops a charge being priced (no price set, loads / weight not entered, on quote, not listed on the item).
+      Batch total without IVA
+- [x] Work order's batch list: each batch's net total (⚠ when something isn't priced) and the order's total without
+      IVA, IVA 21% and total
+- [x] Checks: pricing 14/14 (plus a read-only preview of every real work order)
 
 **8d – Charge lines on the work order** · **8e – Quotes** · **8f – Work order from a quote** (outline below)
 
