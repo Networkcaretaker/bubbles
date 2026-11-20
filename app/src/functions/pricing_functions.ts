@@ -1,5 +1,5 @@
 import type { Batch, BatchItemLine } from '../types/batch_interface';
-import type { CatalogItem, ItemServicePrice } from '../types/item_interface';
+import type { CatalogItem, ItemServicePrice, ItemSize } from '../types/item_interface';
 import type { PricingUnit, Service } from '../types/service_interface';
 import { batchServiceQuantity, chargeByOf, itemLineName } from './batch_functions';
 import { chargedInLoad, itemPrice, pricingUnitLabel } from './catalog_functions';
@@ -25,6 +25,9 @@ export const PRICE_SOURCE_LABELS: Record<PriceSource, string> = {
 
 export interface ChargePreview {
   key: string;
+  batchId: string;
+  itemId: string | null; // The item line's item; null for a batch service
+  size: ItemSize | null;
   serviceId: string;
   service: string; // Its name
   detail: string; // What it's charged on: "2 loads", "Super King Duvet Cover"
@@ -58,7 +61,7 @@ function batchServiceCharge(batch: Batch, serviceId: string, unit: PricingUnit, 
   const extra = (batch.extraServices ?? []).some((entry) => entry.serviceId === serviceId);
   const quantity = batchServiceQuantity(batch, unit);
   const detail = unit === 'per_load' ? (batch.loads ? plural(batch.loads, 'load') : 'loads') : unit === 'per_kg' ? (batch.weightKg ? `${batch.weightKg} kg` : 'weight') : pricingUnitLabel(unit).toLowerCase();
-  const base = { key: `batch-${serviceId}`, serviceId, service: service?.name ?? 'Deleted service', detail: extra ? `${detail} (extra)` : detail, unit, quantity };
+  const base = { key: `batch-${serviceId}`, batchId: batch.id, itemId: null, size: null, serviceId, service: service?.name ?? 'Deleted service', detail: extra ? `${detail} (extra)` : detail, unit, quantity };
   const state = stateOf(unit);
   if (state) return finish({ ...base, price: null, source: state });
 
@@ -88,10 +91,10 @@ const perItemRow = (item: CatalogItem | undefined, serviceId: string): ItemServi
   item?.prices?.find((entry) => entry.serviceId === serviceId && !chargedInLoad(entry.unit));
 
 // One service on one item line, charged on its quantity
-function lineCharge(line: BatchItemLine, serviceId: string, itemById: Map<string, CatalogItem>, service: Service | undefined): ChargePreview {
+function lineCharge(batchId: string, line: BatchItemLine, serviceId: string, itemById: Map<string, CatalogItem>, service: Service | undefined): ChargePreview {
   const item = itemById.get(line.itemId);
   const row = perItemRow(item, serviceId);
-  const base = { key: `${line.id}-${serviceId}`, serviceId, service: service?.name ?? 'Deleted service', detail: itemLineName(line, itemById), quantity: line.quantity };
+  const base = { key: `${line.id}-${serviceId}`, batchId, itemId: line.itemId, size: line.size ?? null, serviceId, service: service?.name ?? 'Deleted service', detail: itemLineName(line, itemById), quantity: line.quantity };
   if (row) {
     const state = stateOf(row.unit);
     if (state) return finish({ ...base, unit: row.unit, price: null, source: state });
@@ -117,7 +120,7 @@ export function batchCharges(batch: Batch, itemById: Map<string, CatalogItem>, s
   const perItemLoad = chargeByOf(batch) === 'item';
   for (const line of batch.itemLines ?? []) {
     const ids = [...(perItemLoad ? (line.loadServiceIds ?? []) : []), ...(line.serviceIds ?? [])];
-    for (const serviceId of [...new Set(ids)]) charges.push(lineCharge(line, serviceId, itemById, serviceById.get(serviceId)));
+    for (const serviceId of [...new Set(ids)]) charges.push(lineCharge(batch.id, line, serviceId, itemById, serviceById.get(serviceId)));
   }
   return charges;
 }

@@ -26,6 +26,7 @@ import {
 } from '../../functions/work_order_functions';
 import { DueBadge } from './DueBadge';
 import BatchesSection from './BatchesSection';
+import ChargesSection from './ChargesSection';
 import ExpectedSection from './ExpectedSection';
 import LabelsSection from './LabelsSection';
 import { BagsView } from './BagsView';
@@ -280,6 +281,9 @@ export default function Page() {
 
       {/* Batches: how the laundry is processed */}
       <BatchesSection order={order} clientJob={clientJob} name={name} />
+
+      {/* What the order charges (Phase 8d): suggested from the batches, then confirmed */}
+      <ChargesSection order={order} batches={orderBatches} />
 
       {/* Expected (from a copy, later a quote) against what the batches counted */}
       <ExpectedSection order={order} />

@@ -1,8 +1,10 @@
 import { collection, doc, orderBy, runTransaction } from 'firebase/firestore';
 import { db } from './firebase/config';
-import { createCrudService, currentUserStamp, friendlyError, listWhere } from './firebase/crud';
+import { AppError, createCrudService, currentUserStamp, friendlyError, listWhere } from './firebase/crud';
 import type { NewRecord } from './firebase/crud';
-import type { WorkOrder } from '../types/work_order_interface';
+import type { ChargeLine, WorkOrder } from '../types/work_order_interface';
+import { lineAmount } from '../functions/charge_functions';
+import { IVA_RATE } from '../functions/pricing_functions';
 import { assertNotInUse } from './firebase/usage';
 import { USED_BY } from './relationships';
 import { workOrderNumber } from '../functions/work_order_functions';
@@ -43,6 +45,27 @@ export const workOrderService = {
     const order = await base.getOne(id);
     await assertNotInUse(workOrderNumber(order), USED_BY['work-orders'], id, 'Delete its batches first.');
     await base.remove(id);
+  },
+
+  // Stores the work order's charge lines (Phase 8d): the first save confirms them (who and when). Every line needs a
+  // description, a quantity above 0 and a price of 0 or more; amounts are worked out here. Locked once invoiced
+  // (Phase 10).
+  async saveCharges(id: string, lines: ChargeLine[]): Promise<WorkOrder> {
+    const clean = lines.map((line) => {
+      const description = line.description.trim();
+      if (!description) throw new AppError('Every charge line needs a description.', 'invalid');
+      if (!(Number.isFinite(line.quantity) && line.quantity > 0)) throw new AppError(`${description}: the quantity must be more than 0.`, 'invalid');
+      if (!(Number.isFinite(line.unitPrice) && line.unitPrice >= 0)) throw new AppError(`${description}: the price must be 0 or more.`, 'invalid');
+      const quantity = Math.round(line.quantity * 100) / 100;
+      const unitPrice = Math.round(line.unitPrice * 100) / 100;
+      return { ...line, description, quantity, unitPrice, ivaRate: line.ivaRate ?? IVA_RATE, amount: lineAmount(quantity, unitPrice), changedBy: line.changedBy ?? null };
+    });
+    if (new Set(clean.map((line) => line.id)).size !== clean.length) throw new AppError('Two charge lines have the same id.', 'invalid');
+    const order = await base.getOne(id);
+    // Who's saving: the confirmation (first save) and lines changed by hand now (marked with an empty uid)
+    const now = { ...((await currentUserStamp()) ?? { uid: '', name: 'Unknown' }), at: new Date().toISOString() };
+    const stamped = clean.map((line) => (line.changedBy && !line.changedBy.uid ? { ...line, changedBy: now } : line));
+    return base.update(id, { charges: stamped, chargesConfirmed: order.chargesConfirmed ?? now });
   },
 
   getForClient: (clientId: string) => listForField('clientId', clientId, "load the client's work orders"),

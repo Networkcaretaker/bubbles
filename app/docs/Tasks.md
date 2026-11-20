@@ -549,7 +549,26 @@ item is chosen by the person entering the batch. Services → process steps and 
       IVA, IVA 21% and total
 - [x] Checks: pricing 14/14 (plus a read-only preview of every real work order)
 
-**8d – Charge lines on the work order** · **8e – Quotes** · **8f – Work order from a quote** (outline below)
+**8d – Charge lines on the work order** *(the basis for invoices, Phase 10)*
+Decided (James, 2026-11-20): stored when confirmed, then updated on request; grouped by service + item; staff can
+change a price or quantity and add manual lines (no removing or discount lines for now); every line must be priced
+before confirming.
+- [x] `WorkOrder.charges` (charge lines) and `chargesConfirmed` (who, when). Each line: service, item, size,
+      description, unit, quantity, unit price, IVA rate (21%), amount without IVA, where the price came from, the
+      batches it came from, and who changed it by hand
+- [x] Suggested from the batches' price previews, grouped across batches by service + item + size + unit + price
+      ("Roller Ironing · King Duvet Cover × 10 @ €1.50", "Wash, Dry & Fold × 7 loads")
+- [x] Charges section on the work order: before confirming, the suggestion with totals and what isn't priced;
+      **Review and confirm**: a form to change quantities / prices (marked "changed by hand" with who and when), type
+      in what couldn't be priced, add manual lines (description, optional service, unit, quantity, price); saving is
+      blocked until every line is priced. After: the stored lines, totals (without IVA, IVA 21%, total), who confirmed
+- [x] When the batches change after confirming: a warning listing the differences (new, changed, gone, hand-changed
+      lines whose count changed) and **Update from batches** (manual and hand-changed lines kept)
+- [x] The work order's batch list keeps each batch's preview total; the order total moved to Charges
+- [x] Checks: charges 20/20; pricing 14/14 and work orders 27/27 still pass
+- Later: locked once invoiced (Phase 10); quotes as a price source (8e)
+
+**8e – Quotes** · **8f – Work order from a quote** (outline below)
 
 ### Phase 8 outline (from the workflow)
 - Charge lines on the work order, suggested from batches and item lines, each storing its own price and source:

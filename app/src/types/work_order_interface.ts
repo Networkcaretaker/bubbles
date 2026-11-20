@@ -1,5 +1,30 @@
-import type { CreatedBy, Timestamp } from './shared_interface';
+import type { CreatedBy, PricingUnit, Timestamp } from './shared_interface';
 import type { ItemSize } from './item_interface';
+
+// Where a charge line's price came from: the item's size price, the item's price, the service's default, free, typed
+// in by hand, or a manual line
+export type ChargeSource = 'size' | 'item' | 'service' | 'free' | 'hand' | 'manual';
+
+// One line of what the work order charges, and what its invoice will list (Phase 8d, 2026-11-20). Suggested from the
+// batches grouped by service + item + size + unit + price ("Roller Ironing · Super King Duvet Cover × 10 @ €1.50",
+// "Wash, Dry & Fold × 7 loads"), or added by hand. Each stores its own price, so catalogue changes never alter it.
+// Amounts are without IVA.
+export interface ChargeLine {
+  id: string;
+  key: string | null; // Grouping key of a suggested line (service|item|size|unit|price); null for a manual line
+  serviceId: string | null; // null on a manual line not linked to a service
+  itemId: string | null;
+  size: ItemSize | null;
+  description: string; // "Roller Ironing · Super King Duvet Cover"
+  unit: PricingUnit;
+  quantity: number;
+  unitPrice: number;
+  ivaRate: number; // 0.21
+  amount: number; // quantity × unit price, rounded to cents, without IVA
+  source: ChargeSource;
+  batchIds: string[]; // The batches it came from (none for a manual line)
+  changedBy?: (CreatedBy & { at: string }) | null; // Set when its price or quantity was changed by hand
+}
 
 // What we expect to receive (from a copy now, from a quote in Phase 8), compared with what the batches count
 export interface ExpectedItem {
@@ -42,6 +67,10 @@ export interface WorkOrder {
   copiedFromId?: string | null; // The previous work order its batches and expected items were copied from
   itemsCount?: number | null; // Kept until batches count items (Phase 4)
   serviceIds: string[]; // Kept until batches and charge lines replace it (Phases 4 and 8)
+  // Charge lines (Phase 8d): stored when someone confirms them; until then the work order shows the batches' preview.
+  // Locked once invoiced (Phase 10).
+  charges?: ChargeLine[];
+  chargesConfirmed?: (CreatedBy & { at: string }) | null;
   timestamp?: Timestamp;
   createdBy?: CreatedBy;
 }

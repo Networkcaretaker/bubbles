@@ -16,7 +16,7 @@ import { BATCH_STATUS_TONES, batchCategories, batchLabel, batchStatusLabel, form
 import { WaitingBadge } from '../batches/WaitingBadge';
 import { batchHooks } from '../../hooks/batchHooks';
 import { itemHooks, serviceHooks } from '../../hooks/catalogHooks';
-import { IVA_RATE, batchCharges, chargesTotal } from '../../functions/pricing_functions';
+import { batchCharges, chargesTotal } from '../../functions/pricing_functions';
 import { formatEuro } from '../../functions/catalog_functions';
 import { toast } from '../../stores/toastStore';
 import { BatchDetailsForm } from '../batches/Form';
@@ -42,9 +42,8 @@ export default function BatchesSection({ order, clientJob, name }: BatchesSectio
   const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const serviceById = useMemo(() => new Map(services.map((service) => [service.id, service])), [services]);
   const batches = linked.data ?? []; // B1 first, each followed by its sub-batches
-  // Price preview (Phase 8c): each batch's charges from the catalogue, and the order's total
+  // Price preview (Phase 8c): each batch's charges from the catalogue (the order's charges are in its Charges section)
   const chargesByBatch = new Map(batches.map((batch) => [batch.id, batchCharges(batch, itemById, serviceById)]));
-  const orderTotal = chargesTotal([...chargesByBatch.values()].flat());
   const mainCount = batches.filter((batch) => !batch.parentBatchId).length;
   const bagsCount = order.bagsCount ?? 0;
   const handedOver = order.status === 'collected' || order.status === 'delivered';
@@ -180,26 +179,6 @@ export default function BatchesSection({ order, clientJob, name }: BatchesSectio
         );
       })}
 
-      {/* The order's total from the batches' price previews: without IVA, IVA 21%, total */}
-      {(orderTotal.net > 0 || orderTotal.unpriced > 0) && (
-        <div className="space-y-0.5 border-t border-accent-500/30 pt-2 text-sm">
-          <p className="flex justify-between gap-2">
-            <span className="text-muted-300">Total without IVA (preview)</span>
-            <span className="font-bold">{formatEuro(orderTotal.net)}</span>
-          </p>
-          <p className="flex justify-between gap-2">
-            <span className="text-muted-300">IVA {Math.round(IVA_RATE * 100)}%</span>
-            <span>{formatEuro(orderTotal.iva)}</span>
-          </p>
-          <p className="flex justify-between gap-2">
-            <span className="text-muted-300">Total</span>
-            <span className="text-base font-bold text-white">{formatEuro(orderTotal.total)}</span>
-          </p>
-          {orderTotal.unpriced > 0 && (
-            <p className="text-xs text-warning-300">⚠ {plural(orderTotal.unpriced, 'charge')} not priced yet (no price, loads or weight missing): open the batches marked ⚠</p>
-          )}
-        </div>
-      )}
     </Section>
   );
 }
