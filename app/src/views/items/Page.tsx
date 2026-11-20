@@ -15,18 +15,19 @@ import {
   itemCategoryLabel,
   itemPrice,
   itemSizeLabel,
-  pricingUnitLabel,
+  chargedLabel,
+  formatProcess,
+  usualServices,
   unitHasNoPrice,
 } from '../../functions/catalog_functions';
 import { itemHooks, serviceHooks } from '../../hooks/catalogHooks';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 import { ItemDetailsForm, ItemPricesForm, ItemSizesForm } from './Form';
-import { ItemProcessForm } from './ProcessForm';
 import type { ItemDetailsValues } from './Form';
 import { useSectionEditing } from '../../hooks/useSectionEditing';
 
-type EditingSection = 'details' | 'process' | 'sizes' | 'prices';
+type EditingSection = 'details' | 'sizes' | 'prices';
 
 // One line per size (or one line when there are no sizes). Prices taken from the service default are marked.
 function PriceLines({ entry, service, sizes }: { entry: ItemServicePrice; service?: Service; sizes: ItemSize[] }) {
@@ -79,7 +80,7 @@ export default function Page() {
 
   const sizes = item.sizes ?? [];
   const prices = item.prices ?? [];
-  const process = item.defaultServiceIds ?? [];
+  const usual = usualServices(item);
 
   // Saves one section's changes and closes its form
   const save = async (changes: Partial<Omit<CatalogItem, 'id' | 'timestamp' | 'createdBy'>>, message: string) => {
@@ -122,11 +123,11 @@ export default function Page() {
     navigate('/items');
   };
 
-  // Copy: a new item with these details (editable) plus the same sizes, prices and default process
+  // Copy: a new item with these details (editable) plus the same sizes and services
   const handleCopy = async (details: ItemDetailsValues) => {
     let created;
     try {
-      created = await createItem.mutateAsync({ ...details, sizes, prices, defaultServiceIds: process, drying: item.drying });
+      created = await createItem.mutateAsync({ ...details, sizes, prices });
     } catch {
       return; // The error message is shown automatically; keep the form open
     }
@@ -147,10 +148,11 @@ export default function Page() {
           <div className="space-y-3">
             <p className="text-lg font-bold text-white">New item</p>
             <p className="text-xs text-accent-200">
-              Copies the default process, sizes and {prices.length} service price{prices.length === 1 ? '' : 's'} from {item.name}. You can change them on the new item afterwards.
+              Copies the sizes and {prices.length} service{prices.length === 1 ? '' : 's'} (with their prices and which are usual) from {item.name}. You can
+              change them on the new item afterwards.
             </p>
             <ItemDetailsForm
-              initial={{ name: `${item.name} (copy)`, category: item.category, status: item.status }}
+              initial={{ name: `${item.name} (copy)`, category: item.category, status: item.status, drying: item.drying ?? 'tumble' }}
               onSubmit={handleCopy}
               onCancel={() => setCopying(false)}
               submitLabel="Create copy"
@@ -192,7 +194,7 @@ export default function Page() {
       <Section title="Details" actions={editButton('details', 'Edit details')}>
         {editing === 'details' ? (
           <ItemDetailsForm
-            initial={{ name: item.name, category: item.category, status: item.status }}
+            initial={{ name: item.name, category: item.category, status: item.status, drying: item.drying ?? 'tumble' }}
             onSubmit={(values) => save(values, 'Details saved')}
             onCancel={() => setEditing(null)}
             submitting={updateItem.isPending}
@@ -205,47 +207,9 @@ export default function Page() {
             <p>
               <span className="text-muted-300">Status:</span> {active ? 'Active' : 'Inactive'}
             </p>
-          </>
-        )}
-      </Section>
-
-      {/* Default process */}
-      <Section title="Default process" actions={editButton('process', 'Edit default process')}>
-        {editing === 'process' ? (
-          <ItemProcessForm
-            initial={{ defaultServiceIds: process, drying: item.drying ?? 'tumble' }}
-            services={services}
-            onSubmit={(values) => save(values, 'Default process saved')}
-            onCancel={() => setEditing(null)}
-            submitting={updateItem.isPending}
-          />
-        ) : (
-          <>
-            {process.length === 0 ? (
-              <p className="text-muted-300">No default services yet. Use the pencil to add them.</p>
-            ) : (
-              <ol className="space-y-0.5">
-                {process.map((serviceId, index) => {
-                  const service = serviceById.get(serviceId);
-                  return (
-                    <li key={serviceId} className="flex gap-2">
-                      <span className="w-4 text-right text-accent-300">{index + 1}.</span>
-                      {service ? (
-                        <Link to={`/services/${service.id}`} className="font-bold hover:text-accent-300">
-                          {service.name}
-                        </Link>
-                      ) : (
-                        <span className="font-bold text-danger-300">Deleted service</span>
-                      )}
-                    </li>
-                  );
-                })}
-              </ol>
-            )}
             <p>
               <span className="text-muted-300">Drying:</span> {item.drying ? dryingLabel(item.drying) : <NotSet />}
             </p>
-            <p className="pt-1 text-muted-300">Batches with this item fill in these services. Staff only change the exceptions.</p>
           </>
         )}
       </Section>
@@ -265,41 +229,49 @@ export default function Page() {
         )}
       </Section>
 
-      {/* Prices per service */}
-      <Section title={`Prices${prices.length ? ` (${prices.length})` : ''}`} actions={editButton('prices', 'Edit prices')}>
+      {/* Services for this item: how each is charged, its price, and the usual ones (the default process) */}
+      <Section title={`Services${prices.length ? ` (${prices.length})` : ''}`} actions={editButton('prices', 'Edit services')}>
         {editing === 'prices' ? (
           <ItemPricesForm
             initial={prices}
             services={services}
             sizes={sizes}
-            onSubmit={(newPrices) => save({ prices: newPrices }, 'Prices saved')}
+            onSubmit={(newPrices) => save({ prices: newPrices }, 'Services saved')}
             onCancel={() => setEditing(null)}
             submitting={updateItem.isPending}
           />
         ) : prices.length === 0 ? (
-          <p className="text-muted-300">No prices yet. Use the pencil to add what each service costs for this item.</p>
+          <p className="text-muted-300">No services yet. Use the pencil to add what this item gets, how it's charged and its price.</p>
         ) : (
           <div className="space-y-3">
+            <p>
+              <span className="text-muted-300">Usual:</span>{' '}
+              {usual.length ? <span className="font-bold">{formatProcess(usual, serviceById)}</span> : <NotSet>None: batches won't fill any in</NotSet>}
+            </p>
             {prices.map((entry) => {
               const service = serviceById.get(entry.serviceId);
               return (
                 <div key={`${entry.serviceId}-${entry.unit}`} className="space-y-1 border-l-2 border-accent-400 pl-3">
-                  <p className="flex justify-between gap-2">
-                    {service ? (
-                      <Link to={`/services/${service.id}`} className="font-bold hover:text-accent-300">
-                        {service.name}
-                      </Link>
-                    ) : (
-                      <span className="font-bold text-danger-300">Deleted service</span>
-                    )}
-                    <span className="text-accent-400">{pricingUnitLabel(entry.unit)}</span>
+                  <p className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="flex items-center gap-2">
+                      {service ? (
+                        <Link to={`/services/${service.id}`} className="font-bold hover:text-accent-300">
+                          {service.name}
+                        </Link>
+                      ) : (
+                        <span className="font-bold text-danger-300">Deleted service</span>
+                      )}
+                      {entry.usual && <Badge tone="success">Usual</Badge>}
+                    </span>
+                    <span className="text-accent-400">{chargedLabel(entry.unit)}</span>
                   </p>
                   <PriceLines entry={entry} service={service} sizes={sizes} />
                 </div>
               );
             })}
             <p className="text-muted-300">
-              <span className="italic text-accent-300">(default)</span> means the service's default price is used.
+              <span className="italic text-accent-300">(default)</span> means the service's default price is used. Usual services are filled in when the
+              item is added to a batch: in the load on the batch, per item on the item line.
             </p>
           </div>
         )}

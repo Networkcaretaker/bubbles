@@ -10,8 +10,7 @@ export const USED_BY: Record<string, UsageCheck[]> = {
     { collection: 'work-orders', field: 'clientJobId', label: 'work order' },
   ],
   services: [
-    { collection: 'items', field: 'serviceIds', contains: true, label: 'item price', labelPlural: 'item prices' },
-    { collection: 'items', field: 'defaultServiceIds', contains: true, label: 'item default process', labelPlural: 'item default processes' },
+    { collection: 'items', field: 'serviceIds', contains: true, label: 'item' },
     { collection: 'work-orders', field: 'serviceIds', contains: true, label: 'work order' },
     { collection: 'batches', field: 'serviceIds', contains: true, label: 'batch', labelPlural: 'batches' },
     { collection: 'vendors', field: 'priceServiceIds', contains: true, label: 'vendor price' },

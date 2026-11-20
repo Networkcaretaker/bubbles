@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Plus, Search, Shirt } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { AlertTriangle, ChevronDown, Plus, Search, Shirt } from 'lucide-react';
 import { Page } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { Panel } from '../../components/ui/Card';
@@ -8,12 +8,43 @@ import { DataList } from '../../components/ui/DataList';
 import { EmptyState } from '../../components/ui/States';
 import { Field, FieldRow, Input, Select } from '../../components/ui/Form';
 import { matchesSearch } from '../../lib/search';
-import { ITEM_CATEGORY_OPTIONS, STATUS_OPTIONS, itemCategoryLabel } from '../../functions/catalog_functions';
+import { ITEM_CATEGORY_OPTIONS, STATUS_OPTIONS, catalogueIssues, itemCategoryLabel } from '../../functions/catalog_functions';
+import type { CatalogItem } from '../../types/item_interface';
+import type { Service } from '../../types/service_interface';
 import { itemHooks, serviceHooks } from '../../hooks/catalogHooks';
 import { toast } from '../../stores/toastStore';
 import Card from './Card';
 import { ItemDetailsForm } from './Form';
 import type { ItemDetailsValues } from './Form';
+
+// Things to tidy in the catalogue (Phase 8a), collapsed to one line until opened
+function CatalogueCheck({ items, services }: { items: CatalogItem[]; services: Service[] }) {
+  const [open, setOpen] = useState(false);
+  const issues = catalogueIssues(items, services);
+  if (issues.length === 0) return null;
+  return (
+    <Panel>
+      <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center gap-2 text-left text-sm text-warning-300">
+        <AlertTriangle className="h-4 w-4 shrink-0" />
+        <span className="flex-1">
+          Catalogue check: {issues.length} {issues.length === 1 ? 'thing' : 'things'} to look at
+        </span>
+        <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <ul className="mt-2 space-y-1 text-sm">
+          {issues.map((issue, index) => (
+            <li key={index}>
+              <Link to={issue.itemId ? `/items/${issue.itemId}` : `/services/${issue.serviceId}`} className="text-accent-100 hover:text-white">
+                {issue.message}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  );
+}
 
 export default function Main() {
   const navigate = useNavigate();
@@ -44,7 +75,7 @@ export default function Main() {
   const handleAdd = async (details: ItemDetailsValues) => {
     let created;
     try {
-      created = await createItem.mutateAsync({ ...details, sizes: [], prices: [], defaultServiceIds: [], drying: 'tumble' });
+      created = await createItem.mutateAsync({ ...details, sizes: [], prices: [] });
     } catch {
       return; // The error message is shown automatically; keep the form open
     }
@@ -68,7 +99,7 @@ export default function Main() {
           <div className="space-y-3">
             <p className="text-lg font-bold text-white">New item</p>
             <ItemDetailsForm
-              initial={{ name: '', category: 'bed-linen', status: 'active' }}
+              initial={{ name: '', category: 'bed-linen', status: 'active', drying: 'tumble' }}
               onSubmit={handleAdd}
               onCancel={() => setAdding(false)}
               submitLabel="Add item"
@@ -77,6 +108,8 @@ export default function Main() {
           </div>
         </Panel>
       )}
+
+      {!adding && items.data && services.length > 0 && <CatalogueCheck items={items.data} services={services} />}
 
       {/* While adding, only the form is shown */}
       {!adding && showFilter && (

@@ -77,13 +77,56 @@ export const dryingLabel = (value?: ItemDrying) => labelFrom(DRYING_OPTIONS, val
 export const serviceProvider = (service: Pick<Service, 'provider'>): ServiceProvider => service.provider ?? 'in-house';
 export const providerLabel = (service: Pick<Service, 'provider'>) => labelFrom(PROVIDER_OPTIONS, serviceProvider(service));
 
-// "Wash & Dry → Roller Ironing", or '' when there are none
-export const formatProcess = (serviceIds: string[] | undefined, services: Map<string, Pick<Service, 'name'>>) =>
-  (serviceIds ?? []).map((id) => services.get(id)?.name ?? 'Deleted service').join(' → ');
+// The item's usual services (its default process), in order
+export const usualServices = (item: Pick<CatalogItem, 'prices'> | undefined): ItemServicePrice[] => (item?.prices ?? []).filter((entry) => entry.usual);
 
-// Items that have this service in their default process
+// "Wash & Dry → Roller Ironing", or '' when there are none
+export const formatProcess = (entries: Pick<ItemServicePrice, 'serviceId'>[], services: Map<string, Pick<Service, 'name'>>) =>
+  entries.map((entry) => services.get(entry.serviceId)?.name ?? 'Deleted service').join(' → ');
+
+// How a row is charged: per item, or with the load (on the batch's loads, kg or the batch)
+export const chargedInLoad = (unit: PricingUnit) => unit === 'per_load' || unit === 'per_kg' || unit === 'per_batch';
+export const chargedLabel = (unit: PricingUnit) => (unit === 'per_item' ? 'per item' : chargedInLoad(unit) ? `in the load (${pricingUnitLabel(unit).toLowerCase()})` : pricingUnitLabel(unit).toLowerCase());
+
+// Items that have this service as usual
 export const itemsWithDefaultService = (items: CatalogItem[], serviceId: string) =>
-  items.filter((item) => item.defaultServiceIds?.includes(serviceId));
+  items.filter((item) => usualServices(item).some((entry) => entry.serviceId === serviceId));
+
+// ---------- Catalogue check ----------
+
+export interface CatalogueIssue {
+  itemId?: string;
+  serviceId?: string;
+  message: string;
+}
+
+// Things to tidy in the catalogue: active items with no usual services, usual services without a price, items using
+// a deleted or inactive service, and active services no item lists
+export function catalogueIssues(items: CatalogItem[], services: Service[]): CatalogueIssue[] {
+  const serviceById = new Map(services.map((service) => [service.id, service]));
+  const issues: CatalogueIssue[] = [];
+  for (const item of items.filter((entry) => entry.status !== 'inactive')) {
+    if (usualServices(item).length === 0) issues.push({ itemId: item.id, message: `${item.name}: no usual services, so batches won't fill any in` });
+    for (const entry of item.prices ?? []) {
+      const service = serviceById.get(entry.serviceId);
+      if (!service) {
+        issues.push({ itemId: item.id, message: `${item.name}: lists a deleted service` });
+        continue;
+      }
+      if (service.status === 'inactive') issues.push({ itemId: item.id, message: `${item.name}: ${service.name} is inactive` });
+      if (entry.usual && !unitHasNoPrice(entry.unit) && itemPrice(entry, service).price === null && !(entry.sizePrices ?? []).length) {
+        issues.push({ itemId: item.id, message: `${item.name}: ${service.name} ${pricingUnitLabel(entry.unit).toLowerCase()} is usual but has no price` });
+      }
+    }
+  }
+  for (const service of services.filter((entry) => entry.status !== 'inactive')) {
+    const logistics = service.category === 'logistics-and-storage';
+    if (!logistics && !items.some((item) => (item.prices ?? []).some((entry) => entry.serviceId === service.id))) {
+      issues.push({ serviceId: service.id, message: `${service.name}: no item lists it` });
+    }
+  }
+  return issues;
+}
 
 // Services normally sent to this vendor
 export const servicesForVendor = (services: Service[], vendorId: string) =>

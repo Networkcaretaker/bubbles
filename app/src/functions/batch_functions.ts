@@ -5,7 +5,7 @@ import type { ExpectedItem, WorkOrderStatus } from '../types/work_order_interfac
 import type { BadgeTone } from '../components/ui/Badge';
 import { labelFrom, plural } from './shared_functions';
 import type { Option } from './shared_functions';
-import { itemCategoryLabel, itemSizeLabel, pricingUnitLabel } from './catalog_functions';
+import { chargedInLoad, itemCategoryLabel, itemSizeLabel, pricingUnitLabel, usualServices } from './catalog_functions';
 
 // ---------- Status ----------
 
@@ -229,18 +229,22 @@ export function batchUnitFor(service: Pick<Service, 'prices'> | undefined): Pric
   return null; // Per item, or no default prices yet
 }
 
-// For a new item line: the item's default process split into its per-item services (for the line) and its batch
-// services (added to the batch if it doesn't have them yet)
-export function splitDefaultServices(item: Pick<CatalogItem, 'defaultServiceIds'> | undefined, services: Map<string, Service>) {
+// For a new item line: the item's usual services split by how the item says they're charged (Phase 8a). Per load,
+// per kg or per batch → the batch's services (added if it doesn't have them yet); anything else (per item) → the line.
+export function splitDefaultServices(item: Pick<CatalogItem, 'prices'> | undefined) {
   const lineServiceIds: string[] = [];
   const batchServices: BatchService[] = [];
-  for (const serviceId of item?.defaultServiceIds ?? []) {
-    const unit = batchUnitFor(services.get(serviceId));
-    if (unit) batchServices.push({ serviceId, unit });
-    else lineServiceIds.push(serviceId);
+  for (const entry of usualServices(item)) {
+    if (chargedInLoad(entry.unit)) batchServices.push({ serviceId: entry.serviceId, unit: entry.unit });
+    else lineServiceIds.push(entry.serviceId);
   }
   return { lineServiceIds, batchServices };
 }
+
+// The per-item services an item offers (for the item line form): its price rows that aren't charged in the load
+export const lineServiceIdsFor = (item: Pick<CatalogItem, 'prices'> | undefined) => [
+  ...new Set((item?.prices ?? []).filter((entry) => !chargedInLoad(entry.unit)).map((entry) => entry.serviceId)),
+];
 
 // Adds the services the batch doesn't have yet, keeping the existing ones (and their units) as they are
 export function mergeBatchServices(current: BatchService[], added: BatchService[]): BatchService[] {

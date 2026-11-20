@@ -32,13 +32,18 @@ export interface ItemSizePrice {
   price: number;
 }
 
-// What one service costs for this item, e.g. Pillow → Hand Ironing → €5 (Large €8).
+// One service for this item and how it's charged, e.g. Pillow → Hand Ironing → per item €5 (Large €8).
+// The unit says how: per item = charged on each item; per load / per kg = washed in the load and charged on the batch.
+// The same service can be listed with two units (e.g. Wash & Dry per load and per item); only one can be usual.
 // The price for a size is: its size price, else `price`, else the service's default for this unit.
+// `usual` rows, in list order, are the item's default process: batches fill in their services from them
+// (Phase 8a, 2026-11-20; before, a separate `defaultServiceIds` list could disagree with the prices).
 export interface ItemServicePrice {
   serviceId: string;
   unit: PricingUnit;
   price?: number | null; // Applies to every size unless a size has its own price
   sizePrices?: ItemSizePrice[];
+  usual?: boolean;
 }
 
 // A type of thing that gets laundered, e.g. "Pillow" or "Bath Towel". Stored in 'items'.
@@ -48,11 +53,8 @@ export interface CatalogItem {
   category: ItemCategory;
   status: ItemStatus;
   sizes: ItemSize[];
-  prices: ItemServicePrice[];
+  prices: ItemServicePrice[]; // "Services for this item", in the order they happen
   serviceIds?: string[]; // The services in `prices`, kept up to date automatically so they can be searched
-  // Default process: the services it usually gets, in the order they happen, e.g. Wash & Dry → Roller Ironing.
-  // Batches fill in their services from these. Not set on items added before 2026-11-15.
-  defaultServiceIds?: string[];
   drying?: ItemDrying;
   timestamp?: Timestamp;
   createdBy?: CreatedBy;

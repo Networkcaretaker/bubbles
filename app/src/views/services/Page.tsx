@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Copy, Handshake, Shirt, Tag, Trash2, WashingMachine, Workflow, X } from 'lucide-react';
+import { ArrowLeft, Copy, Handshake, Shirt, Tag, Trash2, WashingMachine, X } from 'lucide-react';
 import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { DetailRow, Panel, Section } from '../../components/ui/Card';
@@ -229,29 +229,16 @@ export default function Page() {
         <p className="pt-1 text-muted-300">Items can set their own price for this service. These are used when they don't.</p>
       </Section>
 
-      {/* Items that have this service in their default process */}
-      <Section title={`In default process${defaultFor.length ? ` (${defaultFor.length})` : ''}`}>
-        {defaultFor.length === 0 ? (
-          <p className="text-muted-300">No item has this service in its default process. Set it on an item's page.</p>
-        ) : (
-          defaultFor.map((item) => (
-            <Link key={item.id} to={`/items/${item.id}`} className="flex items-center gap-2 font-bold hover:text-accent-300">
-              <Workflow className="h-3 w-3 shrink-0" />
-              {item.name}
-            </Link>
-          ))
-        )}
-      </Section>
-
-      {/* Items priced for this service */}
-      <Section title={`Item prices${usedBy.length ? ` (${usedBy.length})` : ''}`}>
+      {/* Items that list this service (Phase 8a: one list per item, usual ones marked) */}
+      <Section title={`Items${usedBy.length ? ` (${usedBy.length})` : ''}`}>
         {usedBy.length === 0 ? (
-          <p className="text-muted-300">No items have a price for this service yet. Add one from an item's page.</p>
+          <p className="text-muted-300">No item lists this service yet. Add it from an item's page (Services).</p>
         ) : (
           usedBy.map((item) => (
             <Link key={item.id} to={`/items/${item.id}`} className="flex items-center gap-2 font-bold hover:text-accent-300">
               <Shirt className="h-3 w-3 shrink-0" />
               {item.name}
+              {defaultFor.some((entry) => entry.id === item.id) && <Badge tone="success">Usual</Badge>}
             </Link>
           ))
         )}

@@ -1,29 +1,32 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
-import type { ItemCategory, ItemServicePrice, ItemSize, ItemStatus } from '../../types/item_interface';
+import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
+import type { ItemCategory, ItemDrying, ItemServicePrice, ItemSize, ItemStatus } from '../../types/item_interface';
 import type { PricingUnit, Service } from '../../types/service_interface';
-import { Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
+import { CheckChip, Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
 import { Button } from '../../components/ui/Button';
 import { IconButton } from '../../components/ui/IconButton';
 import type { SectionFormProps } from '../../components/ui/Form';
 import {
+  DRYING_OPTIONS,
   ITEM_CATEGORY_OPTIONS,
   ITEM_SIZE_OPTIONS,
   PRICING_UNIT_OPTIONS,
   STATUS_OPTIONS,
+  chargedInLoad,
   formatPrice,
   pricingUnitLabel,
   toPrice,
   unitHasNoPrice,
 } from '../../functions/catalog_functions';
 
-// ---------- Details: name, category, status (also used to add an item) ----------
+// ---------- Details: name, category, status, drying (also used to add an item) ----------
 
 export interface ItemDetailsValues {
   name: string;
   category: ItemCategory;
   status: ItemStatus;
+  drying: ItemDrying;
 }
 
 export function ItemDetailsForm({ initial, onSubmit, onCancel, submitLabel = 'Save', submitting }: SectionFormProps<ItemDetailsValues>) {
@@ -56,6 +59,9 @@ export function ItemDetailsForm({ initial, onSubmit, onCancel, submitLabel = 'Sa
           <Select options={STATUS_OPTIONS} value={values.status} onChange={(e) => setValues({ ...values, status: e.target.value as ItemStatus })} />
         </Field>
       </FieldRow>
+      <Field label="Drying" hint="How it's usually dried">
+        <Select options={DRYING_OPTIONS} value={values.drying} onChange={(e) => setValues({ ...values, drying: e.target.value as ItemDrying })} />
+      </Field>
       <FormActions onCancel={onCancel} submitting={submitting} submitLabel={submitLabel} />
     </form>
   );
@@ -94,13 +100,14 @@ export function ItemSizesForm({ initial, onSubmit, onCancel, submitting }: Secti
   );
 }
 
-// ---------- Prices: what each service costs for this item ----------
+// ---------- Services for this item: how each is charged, its price, and which are usual ----------
 
 interface PriceRow {
   serviceId: string;
   unit: PricingUnit;
   price: string; // For every size, unless a size has its own
   sizePrices: Partial<Record<ItemSize, string>>;
+  usual: boolean;
 }
 
 interface ItemPricesFormProps extends SectionFormProps<ItemServicePrice[]> {
@@ -108,6 +115,8 @@ interface ItemPricesFormProps extends SectionFormProps<ItemServicePrice[]> {
   sizes: ItemSize[];
 }
 
+// One list (Phase 8a): each row is a service, how it's charged (its unit), its price, and whether it's usual. Usual
+// rows, top to bottom, are the item's default process.
 export function ItemPricesForm({ initial, services, sizes, onSubmit, onCancel, submitting }: ItemPricesFormProps) {
   const [rows, setRows] = useState<PriceRow[]>(
     initial.map((entry) => ({
@@ -115,6 +124,7 @@ export function ItemPricesForm({ initial, services, sizes, onSubmit, onCancel, s
       unit: entry.unit,
       price: entry.price === null || entry.price === undefined ? '' : String(entry.price),
       sizePrices: Object.fromEntries((entry.sizePrices ?? []).map((sp) => [sp.size, String(sp.price)])),
+      usual: Boolean(entry.usual),
     })),
   );
   const [error, setError] = useState<string>();
@@ -123,6 +133,14 @@ export function ItemPricesForm({ initial, services, sizes, onSubmit, onCancel, s
 
   const update = (index: number, changes: Partial<PriceRow>) =>
     setRows((current) => current.map((row, i) => (i === index ? { ...row, ...changes } : row)));
+
+  // Swap a row with the one above or below (the order is the order things happen)
+  const move = (index: number, by: -1 | 1) =>
+    setRows((current) => {
+      const next = [...current];
+      [next[index], next[index + by]] = [next[index + by], next[index]];
+      return next;
+    });
 
   // Units the chosen service has prices for; all units if it has none
   const unitOptionsFor = (serviceId: string) => {
@@ -134,6 +152,16 @@ export function ItemPricesForm({ initial, services, sizes, onSubmit, onCancel, s
     const preferred = unitOptionsFor(serviceId).find((o) => o.value === 'per_item') ?? unitOptionsFor(serviceId)[0];
     update(index, { serviceId, unit: preferred.value });
   };
+
+  // Ticking a row as usual unticks the same service's other row (a service is usual one way only)
+  const toggleUsual = (index: number) =>
+    setRows((current) => {
+      const ticking = !current[index].usual;
+      return current.map((row, i) => {
+        if (i === index) return { ...row, usual: ticking };
+        return ticking && row.serviceId === current[index].serviceId ? { ...row, usual: false } : row;
+      });
+    });
 
   // Active services, plus any inactive ones this item already uses
   const serviceOptions = services
@@ -149,6 +177,11 @@ export function ItemPricesForm({ initial, services, sizes, onSubmit, onCancel, s
     const keys = rows.map((row) => `${row.serviceId}|${row.unit}`);
     if (new Set(keys).size !== keys.length) {
       setError('Each service and unit can only appear once');
+      return;
+    }
+    const usualIds = rows.filter((row) => row.usual).map((row) => row.serviceId);
+    if (new Set(usualIds).size !== usualIds.length) {
+      setError('A service can only be usual one way (per load or per item, not both)');
       return;
     }
 
@@ -171,7 +204,7 @@ export function ItemPricesForm({ initial, services, sizes, onSubmit, onCancel, s
         }
         sizePrices.push({ size, price: sizePrice });
       }
-      result.push({ serviceId: row.serviceId, unit: row.unit, price, sizePrices });
+      result.push({ serviceId: row.serviceId, unit: row.unit, price, sizePrices, usual: row.usual });
     }
     setError(undefined);
     await onSubmit(result);
@@ -179,7 +212,11 @@ export function ItemPricesForm({ initial, services, sizes, onSubmit, onCancel, s
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-3">
-      {rows.length === 0 && <p className="text-sm text-muted-300">No prices yet.</p>}
+      <p className="text-xs text-muted-300">
+        In the order they happen. <span className="font-bold">Usual</span> services are filled in when the item is added to a batch: charged in the load
+        (per load / kg) on the batch, per item on the item line.
+      </p>
+      {rows.length === 0 && <p className="text-sm text-muted-300">No services yet.</p>}
       {rows.map((row, index) => {
         const service = serviceById.get(row.serviceId);
         const fallback = service?.prices.find((p) => p.unit === row.unit)?.price;
@@ -187,22 +224,30 @@ export function ItemPricesForm({ initial, services, sizes, onSubmit, onCancel, s
         const noPrice = unitHasNoPrice(row.unit);
         return (
           <div key={index} className="space-y-2 rounded-lg border border-accent-500/30 bg-brand-900/30 p-2">
-            <div className="flex items-end gap-2">
+            <div className="flex items-end gap-1">
               <div className="grid flex-1 gap-2 sm:grid-cols-2">
                 <Field label="Service">
                   <Select placeholder="Choose…" options={serviceOptions} value={row.serviceId} onChange={(e) => chooseService(index, e.target.value)} />
                 </Field>
-                <Field label="Unit">
+                <Field label="Charged">
                   <Select
-                    options={unitOptionsFor(row.serviceId)}
+                    options={unitOptionsFor(row.serviceId).map((o) => ({ value: o.value, label: chargedInLoad(o.value) ? `In the load (${o.label.toLowerCase()})` : o.label }))}
                     value={row.unit}
                     onChange={(e) => update(index, { unit: e.target.value as PricingUnit })}
                     disabled={!row.serviceId}
                   />
                 </Field>
               </div>
-              <IconButton icon={Trash2} label="Remove price" onClick={() => setRows((current) => current.filter((_, i) => i !== index))} />
+              <IconButton icon={ArrowUp} label="Move up" onClick={() => move(index, -1)} disabled={index === 0} />
+              <IconButton icon={ArrowDown} label="Move down" onClick={() => move(index, 1)} disabled={index === rows.length - 1} />
+              <IconButton icon={Trash2} label="Remove service" onClick={() => setRows((current) => current.filter((_, i) => i !== index))} />
             </div>
+
+            {row.serviceId && (
+              <CheckChip checked={row.usual} onChange={() => toggleUsual(index)}>
+                Usual
+              </CheckChip>
+            )}
 
             {!noPrice && row.serviceId && (
               <>
@@ -237,8 +282,8 @@ export function ItemPricesForm({ initial, services, sizes, onSubmit, onCancel, s
         );
       })}
       {error && <p className="text-xs text-danger-300">{error}</p>}
-      <Button variant="secondary" icon={Plus} onClick={() => setRows((current) => [...current, { serviceId: '', unit: 'per_item', price: '', sizePrices: {} }])}>
-        Add service price
+      <Button variant="secondary" icon={Plus} onClick={() => setRows((current) => [...current, { serviceId: '', unit: 'per_item', price: '', sizePrices: {}, usual: true }])}>
+        Add service
       </Button>
       <FormActions onCancel={onCancel} submitting={submitting} />
     </form>

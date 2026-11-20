@@ -473,7 +473,7 @@ amount; the invoice splits out IVA (base, rate, IVA, total) for the gestor.
 
 Phase 7 done (2026-11-19), apart from printing (Phase 6), the invoice photo (Phase 12) and the margin (Phase 8).
 
-## Before Phase 8 – Services and pricing review *(James, 2026-11-19; to do after a few more phases)*
+## Before Phase 8 – Services and pricing review *(James, 2026-11-19; now part of Phase 8, parts 8a–8c)*
 Found in the Goldrush order (WO-46): the catalogue already says how each item is charged (Duvet and Mattress
 Protector: Wash & Dry per item; linen: Wash & Dry per load + Roller Ironing per item), but a batch decides per load
 or per item from the service's own prices, so everything goes into the load. B1 Twin Cabin has 1 load for the linen
@@ -499,7 +499,38 @@ can't be set on a batch (and Duvet Cover has no per-item wash price).
 - Per-item services: only the ones the item has prices for, its default process ticked (fits the pricing review)
 - "Add and next": saves the line and keeps the form open with category, size and group remembered
 
-## Phase 8 – Pricing and quotes *(outline)*
+## Phase 8 – Pricing and quotes *(started 2026-11-20; includes the services review, see `docs/servicesThoughts.md`)*
+Decided (James, 2026-11-20): parts 8a → 8f below; a batch can mix lines charged per item and in the load; prices are
+**without IVA**, which is added at 21%; quotes give both a % discount and specific item + service prices; catalogue
+prices are the same for every client unless a quote says otherwise; loads are always entered by staff; per load or per
+item is chosen by the person entering the batch. Services → process steps and quicker counting come after Phase 8.
+
+**8a – Services for this item**
+- [x] One list per item: each price row (service + unit + price + size prices) gets a **Usual** tick; usual rows, in
+      list order, are the default process (`defaultServiceIds` removed). The unit says how it's charged: per item, or
+      in the load (per load / kg / batch). A service can be listed both ways, usual one way only
+- [x] New batch lines take their charge from the item's usual rows (`splitDefaultServices`), not from the service's
+      units: a duvet with Wash & Dry *per item* usual goes on the line, not into the load
+- [x] The item line form only offers the item's own per-item services (plus any already ticked)
+- [x] Item page: one Services section (usual ones marked, "Usual: Wash & Dry → Roller Ironing"); drying moved to
+      Details; the service page lists its items with Usual marked
+- [x] Catalogue check on the Items page: items with no usual services, usual services with no price, deleted or
+      inactive services, services no item lists
+- [x] Migration: the 9 items with a default process got usual ticks (backup in the scratchpad,
+      `phase8a/items-backup.json`). Duvet's default *Wash, Dry & Fold* had no price row, so it wasn't ticked
+- [x] Checks: catalogue 20/20, batches 35/35
+
+**8b – Batch charges from item lines** *(next)*
+- Each line keeps how each service is charged; the batch's in-the-load services are worked out from its lines;
+  "Charge by: load / kg / per item" switch; extras on the batch; missing loads / kg flagged
+
+**8c – Price states and the batch price preview**
+- Price / free / on quote / not set (no more 0 for "not set"); a preview on the batch of each charge, its price and
+  where the price came from
+
+**8d – Charge lines on the work order** · **8e – Quotes** · **8f – Work order from a quote** (outline below)
+
+### Phase 8 outline (from the workflow)
 - Charge lines on the work order, suggested from batches and item lines, each storing its own price and source:
   one line per batch service (loads/kg × price) and one per item service (counted quantity × item price)
 - Price lookup order: work order quote → Client Job quote → client quote → fixed prices → catalogue

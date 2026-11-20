@@ -20,6 +20,7 @@ import {
   batchUnitFor,
   groupItemLines,
   itemLineName,
+  lineServiceIdsFor,
   splitDefaultServices,
   subBatchReasonLabel,
 } from '../../functions/batch_functions';
@@ -343,23 +344,21 @@ export function ItemLineForm({ initial, onSubmit, onCancel, submitting, submitLa
   const [errors, setErrors] = useState<{ item?: string; quantity?: string }>({});
   const groupListId = useId();
 
-  const serviceById = new Map(services.map((service) => [service.id, service]));
   const item = items.find((i) => i.id === itemId);
   const sizes = item?.sizes ?? [];
 
   // Active items, plus the line's own item if it has since been set to inactive
   const choosableItems = items.filter((i) => i.status !== 'inactive' || i.id === initial?.itemId);
-  // Per-item services: active ones not charged on the batch, plus any already ticked
-  const lineServices = services.filter(
-    (service) => serviceIds.includes(service.id) || (service.status !== 'inactive' && batchUnitFor(service) === null),
-  );
+  // Per-item services: the ones the item lists per item (Phase 8a), plus any already ticked
+  const offered = lineServiceIdsFor(item);
+  const lineServices = services.filter((service) => serviceIds.includes(service.id) || (service.status !== 'inactive' && offered.includes(service.id)));
 
   const chooseItem = (id: string) => {
     setItemId(id);
     const chosen = items.find((i) => i.id === id);
     setSize(chosen?.sizes.length === 1 ? chosen.sizes[0] : '');
-    // A new line starts with the item's per-item default services
-    if (isNew) setServiceIds(splitDefaultServices(chosen, serviceById).lineServiceIds);
+    // A new line starts with the item's usual per-item services
+    if (isNew) setServiceIds(splitDefaultServices(chosen).lineServiceIds);
   };
 
   const handleSubmit = async (event: FormEvent) => {
@@ -377,7 +376,7 @@ export function ItemLineForm({ initial, onSubmit, onCancel, submitting, submitLa
       group: group.trim(),
       serviceIds,
       // Only a new line adds the item's batch services (Wash & Dry…) to the batch
-      batchServices: isNew ? splitDefaultServices(item, serviceById).batchServices : [],
+      batchServices: isNew ? splitDefaultServices(item).batchServices : [],
     });
   };
 
@@ -419,7 +418,9 @@ export function ItemLineForm({ initial, onSubmit, onCancel, submitting, submitLa
       <fieldset>
         <legend className="mb-1 block text-xs font-medium text-accent-400">Per-item services</legend>
         {lineServices.length === 0 ? (
-          <p className="text-xs text-muted-300">No per-item services in the catalogue.</p>
+          <p className="text-xs text-muted-300">
+            {item ? `${item.name} has no per-item services. Add them on the item (Setup → Items).` : 'Choose an item to see its per-item services.'}
+          </p>
         ) : (
           <div className="grid gap-2 sm:grid-cols-2">
             {lineServices.map((service) => (
