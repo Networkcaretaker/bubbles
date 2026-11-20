@@ -5,9 +5,11 @@ import type { UsageCheck } from './firebase/usage';
 export const USED_BY: Record<string, UsageCheck[]> = {
   clients: [
     { collection: 'work-orders', field: 'clientId', label: 'work order' },
+    { collection: 'quotes', field: 'clientId', label: 'quote' },
   ],
   'client-jobs': [
     { collection: 'work-orders', field: 'clientJobId', label: 'work order' },
+    { collection: 'quotes', field: 'clientJobId', label: 'quote' },
   ],
   services: [
     { collection: 'items', field: 'serviceIds', contains: true, label: 'item' },
@@ -15,12 +17,15 @@ export const USED_BY: Record<string, UsageCheck[]> = {
     { collection: 'batches', field: 'serviceIds', contains: true, label: 'batch', labelPlural: 'batches' },
     { collection: 'vendors', field: 'priceServiceIds', contains: true, label: 'vendor price' },
     { collection: 'outsourcing', field: 'serviceIds', contains: true, label: 'outsourcing record' },
+    { collection: 'quotes', field: 'serviceIds', contains: true, label: 'quote' },
   ],
   items: [
     { collection: 'batches', field: 'itemIds', contains: true, label: 'batch', labelPlural: 'batches' },
+    { collection: 'quotes', field: 'itemIds', contains: true, label: 'quote' },
   ],
   'work-orders': [
     { collection: 'batches', field: 'workOrderId', label: 'batch', labelPlural: 'batches' },
+    { collection: 'quotes', field: 'workOrderId', label: 'quote' },
   ],
   batches: [
     { collection: 'batches', field: 'parentBatchId', label: 'sub-batch', labelPlural: 'sub-batches' },

@@ -41,10 +41,12 @@ import LabelPage from './views/labels/Page';
 import Logos from './views/logos/Main';
 import QrCodes from './views/qr-codes/Main';
 import BatchPage from './views/batches/Page';
-import { invoicesSection, quotesSection, templatesSection } from './views/simple/sections';
+import { invoicesSection, templatesSection } from './views/simple/sections';
+import Quotes from './views/quotes/Main';
+import QuotePage from './views/quotes/Page';
 
 // Basic named collections share one list page and one detail page
-const simpleSections = [quotesSection, invoicesSection, templatesSection];
+const simpleSections = [invoicesSection, templatesSection];
 
 
 function App() {
@@ -94,6 +96,8 @@ function App() {
               <Route path="work-orders/:id" element={<WorkOrderPage />} />
               <Route path="machines" element={<Machines />} />
               <Route path="outsourcing" element={<OutsourcingList />} />
+              <Route path="quotes" element={<Quotes />} />
+              <Route path="quotes/:id" element={<QuotePage />} />
               <Route path="labels" element={<Labels />} />
               <Route path="labels/:id" element={<LabelPage />} />
               <Route path="logos" element={<Logos />} />

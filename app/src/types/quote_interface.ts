@@ -1,105 +1,43 @@
-export type QuoteStatus = 
-  | 'draft'
-  | 'sent'
-  | 'viewed'
-  | 'approved'
-  | 'declined'
-  | 'expired'
-  | 'revised';
+import type { CreatedBy, PricingUnit, Timestamp } from './shared_interface';
+import type { ItemSize } from './item_interface';
 
-export interface QuoteLineItem {
-  id: string;
-  serviceId?: string;
-  itemTemplateId?: string;
-  
-  description: string;
-  quantity: number;
-  unit: 'item' | 'kg' | 'load' | 'sqm' | 'hour';
-  
-  unitPrice: number;
-  discount?: number;
-  discountType?: 'percentage' | 'fixed';
-  
-  subtotal: number;
-  notes?: string;
+// Quotes (Phase 8e, James 2026-11-20). A quote offers a client prices below (or instead of) the catalogue:
+//  - attached to a client (all its jobs), one Client Job, or one work order (one-off)
+//  - a % discount off the catalogue for anything it doesn't price itself
+//  - specific prices: for an item + service (optionally one size), or for a service alone (e.g. per load)
+//  - on a work order only: a fixed total that replaces the calculated charges ("As quoted")
+// Only Accepted quotes that haven't expired are used, most specific first: work order → Client Job → client (8f).
+
+// draft → sent → accepted / declined
+export type QuoteStatus = 'draft' | 'sent' | 'accepted' | 'declined';
+
+// One specific price. itemId null = the service for any item (e.g. Wash, Dry & Fold per load); size null = any size.
+export interface QuotePrice {
+  serviceId: string;
+  itemId: string | null;
+  size: ItemSize | null;
+  unit: PricingUnit;
+  price: number; // Without IVA
 }
 
+// Stored in 'quotes'
 export interface Quote {
   id: string;
-  quoteNumber: string; // e.g., "QUO-2024-001"
-  
-  // Relationships
+  number?: number; // Sequential, shown as QU-0001; set when created
+  name: string; // e.g. "Villa Sol rates 2027"
   clientId: string;
-  contactId?: string;
-  serviceLocationId?: string;
-  jobId?: string; // If converted to job
-  
-  // Status & Versioning
+  clientJobId: string | null; // Set = only this Client Job
+  workOrderId: string | null; // Set = only this work order (one-off)
   status: QuoteStatus;
-  version: number;
-  previousQuoteId?: string; // If this is a revision
-  
-  // Dates
-  createdAt: string;
-  updatedAt: string;
-  createdBy: string;
-  
-  sentDate?: string;
-  viewedDate?: string;
-  approvedDate?: string;
-  declinedDate?: string;
-  expiryDate?: string;
-  
-  // Quote Details
-  title?: string;
-  description?: string;
-  lineItems: QuoteLineItem[];
-  
-  // Financial
-  subtotal: number;
-  taxRate: number;
-  taxAmount: number;
-  discountAmount?: number;
-  discountReason?: string;
-  total: number;
-  currency: string;
-  
-  // Terms & Conditions
-  paymentTerms?: string;
-  validityPeriod?: number; // days
-  termsAndConditions?: string;
-  notes?: string;
-  internalNotes?: string;
-  
-  // Estimated Timeline
-  estimatedCollectionDate?: string;
-  estimatedDeliveryDate?: string;
-  estimatedDuration?: number; // in hours
-  
-  // Approval
-  approvedBy?: string; // Contact ID
-  declineReason?: string;
-  
-  // Communication
-  emailSent: boolean;
-  emailSentTo?: string[];
-  lastReminderSent?: string;
-  
-  // Attachments
-  attachments?: string[];
-  
-  // Conversion
-  convertedToJob: boolean;
-  conversionDate?: string;
-}
-
-export interface QuoteTemplate {
-  id: string;
-  name: string;
-  description?: string;
-  defaultLineItems: Omit<QuoteLineItem, 'id' | 'subtotal'>[];
-  defaultTerms?: string;
-  defaultValidityPeriod: number;
-  category?: string;
-  isActive: boolean;
+  sentAt?: string | null; // Day it was sent, "2026-11-20"
+  decidedAt?: string | null; // Day it was accepted or declined
+  validUntil: string | null; // Last day it applies, "2027-06-30"; null = no expiry
+  discountPercent: number | null; // Off the catalogue for anything not priced below, e.g. 10
+  prices: QuotePrice[];
+  fixedPrice: number | null; // Work order quotes only: the whole order for this (without IVA)
+  notes: string; // Terms or anything else agreed
+  serviceIds: string[]; // The services in `prices`, kept in step (delete protection)
+  itemIds: string[]; // The items in `prices`, kept in step
+  timestamp?: Timestamp;
+  createdBy?: CreatedBy;
 }

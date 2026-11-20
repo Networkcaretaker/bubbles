@@ -568,7 +568,28 @@ before confirming.
 - [x] Checks: charges 20/20; pricing 14/14 and work orders 27/27 still pass
 - Later: locked once invoiced (Phase 10); quotes as a price source (8e)
 
-**8e – Quotes** · **8f – Work order from a quote** (outline below)
+Decided for quotes (James, 2026-11-20): specific prices for an item + service (any size or one size) and for a service
+alone (e.g. per load); a % discount for anything not priced; only **Accepted** quotes that haven't expired apply, most
+specific first (work order → Client Job → client); the one-off fixed price is part of it; quotes are numbered (QU-0001),
+printing / emailing later. Split into 8e (the quotes), 8f (quotes in the prices), 8g (work order from a quote).
+
+**8e – Quotes**
+- [x] `quotes` collection: number (QU-0001, counters/quotes), name, client, optional Client Job, optional work order,
+      status Draft → Sent → Accepted / Declined (sent and decided dates; back to Draft to change it), valid until,
+      discount %, specific prices (service, item or any, size or any, unit, price), fixed price (work order quotes
+      only), notes. Service and item ids kept in step
+- [x] Billing → Quotes: list (newest first, status filter, what each is for and offers, Expired badge), New quote, and
+      a quote page (status steps, details, prices with the catalogue price shown for comparison, delete). Replaces the
+      placeholder Quotes section (the old unused quote type is gone)
+- [x] Delete protection: a client, Client Job, work order, service or item used by a quote can't be deleted
+- [x] Checks: quotes 24/24
+
+**8f – Quotes in the prices** *(next)*
+- The price lookup uses the applying quotes (work order → Client Job → client): a specific price, else the discount off
+  the catalogue; "quote" as a price source on the preview and charge lines; the fixed price as one "As quoted" charge
+  line; the work order shows which quotes apply
+
+**8g – Work order from a quote** (the outline's "From a quote" wizard start)
 
 ### Phase 8 outline (from the workflow)
 - Charge lines on the work order, suggested from batches and item lines, each storing its own price and source:
