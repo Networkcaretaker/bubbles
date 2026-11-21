@@ -50,8 +50,10 @@ in the app under **Setup → Users**.
 app/
 ├── docs/
 │   ├── workflow.md          How the laundry works and how the app models it (the spec for the workflow phases)
-│   ├── Tasks.md             Workflow checklist, decisions and notes
-│   └── ReworkTasks.md       The finished rework checklist
+│   ├── Tasks.md             Master list of phases, plus waiting on James and later
+│   ├── ReworkTasks.md       The finished rework checklist
+│   ├── WorkflowTasks.md     The workflow checklist, decisions and notes (Phases 0–10, incl. VeriFactu)
+│   └── FeatureTasks.md      The next phases (Dashboard, issues, time tracking)
 ├── firebase.json            Hosting, Firestore rules and Functions config
 ├── firestore.rules          Security rules (deployed)
 ├── functions/               Cloud Functions: createUser, updateUser, deleteUser
@@ -214,7 +216,7 @@ firebase deploy --only functions                  # Cloud Functions (europe-west
 - Two test logins (an owner and a manager) are kept in `app/.env.test.local` (git-ignored) so automated checks can
   sign in and exercise the services and Cloud Functions against the live project. Test records are named
   "… (test)".
-- There's no separate test database yet; see "Safe test setup" in Tasks.md.
+- There's no separate test database yet; see "Safe test setup" in ReworkTasks.md.
 
 ## Device settings
 

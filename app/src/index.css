@@ -17,6 +17,14 @@ body {
   background-color: #172554;
 }
 
+/* While the app shell shows, the page itself never scrolls: only the content area inside it does. Otherwise a phone
+   carries the end of a scroll on to the page and the header and bottom navigation move with it. */
+html.shell-locked,
+html.shell-locked body {
+  height: 100%;
+  overflow: hidden;
+}
+
 /* Scrolls with the mouse wheel, touch or keyboard, but without the grey scrollbar (e.g. the sidebar menu) */
 .no-scrollbar {
   scrollbar-width: none; /* Firefox */
@@ -63,5 +71,11 @@ body {
     }
     body {
         background: white !important;
+    }
+    /* The screen lock would cut a long invoice off after the first page */
+    html.shell-locked,
+    html.shell-locked body {
+        height: auto;
+        overflow: visible;
     }
 }

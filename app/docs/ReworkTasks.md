@@ -179,7 +179,7 @@ Invoices and Templates start as basic named documents. Dashboard and Settings co
 - [x] Dashboard design with sample data (marked "Sample data"): greeting, headline "work orders in progress" with stages, 4 KPI tiles with sparklines, quick links, items processed chart, due soon, top clients, service mix, recent activity
   - Charts: one colour (accent-600) + grey, validated on the brand-950 chart surface; hover/tap values; table view on each chart
   - Overdue shown with icon + word, never colour alone
-- [ ] Connect each dashboard widget to real data as its section is finished (sample data lives in `views/dashboard/sampleData.ts`) → moved to Tasks.md, Phase 11 – Dashboard
+- [ ] Connect each dashboard widget to real data as its section is finished (sample data lives in `views/dashboard/sampleData.ts`) → moved to FeatureTasks.md, Phase 1 – Dashboard
 - [ ] Later: real user activity log (who changed what, when)
 
 ## Finish the initial rework

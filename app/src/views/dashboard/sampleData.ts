@@ -1,5 +1,5 @@
 // FAKE DATA for the dashboard design. Each block will be replaced with real data
-// as its section is finished (see docs/Tasks.md → Dashboard).
+// as its section is finished (see docs/FeatureTasks.md → Phase 1 – Dashboard).
 
 export const sample = {
   inProgress: {

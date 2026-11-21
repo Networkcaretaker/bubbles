@@ -7,7 +7,8 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // 'prompt': a new deploy waits until someone taps Update (UpdateBanner), so nothing reloads mid-form
+      registerType: 'prompt',
       // We set manifest to false because we will create a manual file in /public
       // This gives us more control over the file structure
       manifest: false, 
