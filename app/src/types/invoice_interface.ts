@@ -1,120 +1,83 @@
-export type InvoiceStatus = 
-  | 'draft'
-  | 'sent'
-  | 'viewed'
-  | 'partial_payment'
-  | 'paid'
-  | 'overdue'
-  | 'cancelled'
-  | 'refunded';
+import type { Address, CreatedBy, PricingUnit, Timestamp } from './shared_interface';
 
-export interface InvoiceLineItem {
-  id: string;
-  
-  // Reference
-  batchId?: string;
-  itemId?: string;
-  serviceId?: string;
-  
-  description: string;
-  quantity: number;
-  unit: 'item' | 'kg' | 'load' | 'sqm' | 'hour';
-  
-  unitPrice: number;
-  discount?: number;
-  discountType?: 'percentage' | 'fixed';
-  
-  subtotal: number;
-  taxable: boolean;
-  notes?: string;
+// Phase 10a (James, 2026-11-21). Invoices are made the VeriFactu way: numbered with no gaps in each series, never
+// edited or deleted once issued, and fixed with a corrective invoice. A VeriFactu provider is connected in 10c.
+
+// full = factura completa (client's name, tax number, address); simplified = factura simplificada / ticket
+// (lavanderías: up to €3,000 incl. IVA)
+export type InvoiceKind = 'full' | 'simplified';
+
+// F = full, T = simplified (ticket), R = corrective (rectificativa). Each series numbers on its own, restarting each
+// year: F2026-0001, T2026-0001, R2026-0001.
+export type InvoiceSeries = 'F' | 'T' | 'R';
+
+// issued; corrected = cancelled in full by a corrective invoice (still kept, never deleted)
+export type InvoiceStatus = 'issued' | 'corrected';
+
+// Who issues or receives the invoice, copied when it's issued so later changes don't alter it
+export interface InvoiceParty {
+  name: string;
+  taxId: string; // NIF / CIF / VAT number ('' allowed only for a simplified invoice's customer)
+  address: Address;
 }
 
+// One line, copied from the work order's confirmed charge lines (negative on a corrective invoice)
+export interface InvoiceLine {
+  description: string;
+  unit: PricingUnit;
+  quantity: number;
+  unitPrice: number;
+  ivaRate: number; // 0.21
+  amount: number; // quantity × unit price, without IVA
+}
+
+// The IVA for one rate: base and tax
+export interface IvaLine {
+  rate: number;
+  base: number;
+  iva: number;
+}
+
+// Stored in 'invoices'
 export interface Invoice {
   id: string;
-  invoiceNumber: string; // e.g., "INV-2024-001"
-  
-  // Relationships
-  clientId: string;
-  contactId?: string;
-  jobId: string;
-  quoteId?: string;
-  
-  // Status
+  series: InvoiceSeries;
+  year: number; // The issue date's year (the series restarts each year)
+  number: number; // 1, 2, 3… within series + year
+  code: string; // "F2026-0001"
+  kind: InvoiceKind;
   status: InvoiceStatus;
-  
-  // Dates
-  createdAt: string;
-  updatedAt: string;
-  createdBy: string;
-  
-  invoiceDate: string;
-  dueDate: string;
-  sentDate?: string;
-  viewedDate?: string;
-  paidDate?: string;
-  
-  // Line Items
-  lineItems: InvoiceLineItem[];
-  
-  // Financial
-  subtotal: number;
-  taxRate: number;
-  taxAmount: number;
-  discountAmount?: number;
-  discountReason?: string;
+  issueDate: string; // "2026-11-21"
+  workOrderId: string;
+  clientId: string;
+  clientJobId: string;
+  issuer: InvoiceParty; // The laundry (Settings → Invoicing)
+  customer: InvoiceParty; // On a simplified invoice the tax number and address may be empty
+  lines: InvoiceLine[];
+  ivaLines: IvaLine[];
+  net: number;
+  iva: number;
   total: number;
-  amountPaid: number;
-  amountDue: number;
-  currency: string;
-  
-  // Payment Information
-  paymentTerms?: string;
-  paymentInstructions?: string;
-  paymentIds: string[]; // Reference to Payment records
-  
-  // Additional Charges
-  collectionFee?: number;
-  deliveryFee?: number;
-  expressServiceFee?: number;
-  additionalCharges?: {
-    description: string;
-    amount: number;
-  }[];
-  
-  // Notes
-  notes?: string;
-  internalNotes?: string;
-  termsAndConditions?: string;
-  
-  // Communication
-  emailSent: boolean;
-  emailSentTo?: string[];
-  remindersSent: number;
-  lastReminderSent?: string;
-  
-  // Attachments
-  attachments?: string[];
-  
-  // Credit Note
-  isCreditNote: boolean;
-  originalInvoiceId?: string;
-  creditReason?: string;
+  footer: string; // Payment details etc. from Settings, as they were when issued
+  // Corrective invoices: the invoice they cancel, and why
+  correctsId?: string | null;
+  correctsCode?: string | null;
+  correctionReason?: string | null;
+  // On a corrected invoice: the corrective invoice that cancelled it
+  correctedById?: string | null;
+  correctedByCode?: string | null;
+  timestamp?: Timestamp;
+  createdBy?: CreatedBy; // Who issued it
 }
 
-export interface InvoiceSettings {
-  companyName: string;
-  companyAddress: string;
-  taxId: string;
-  bankDetails?: {
-    bankName: string;
-    accountName: string;
-    accountNumber: string;
-    swiftCode?: string;
-    iban?: string;
-  };
-  defaultPaymentTerms: string;
-  defaultTaxRate: number;
-  invoicePrefix: string;
-  invoiceFooter?: string;
-  logo?: string;
+// The laundry's own invoice details (Settings → Invoicing), stored in 'settings/invoicing'
+export interface InvoicingSettings {
+  legalName: string; // e.g. "Lavafast S.L."
+  tradeName: string; // Shown above it if different, e.g. "Bubbles Laundry"
+  taxId: string; // NIF / CIF
+  address: Address;
+  email: string;
+  phone: string;
+  iban: string; // For transfers
+  footer: string; // Printed at the bottom, e.g. "Payment by transfer within 30 days"
 }

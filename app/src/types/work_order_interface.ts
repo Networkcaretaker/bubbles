@@ -76,6 +76,9 @@ export interface WorkOrder {
   charges?: ChargeLine[];
   chargesConfirmed?: (CreatedBy & { at: string }) | null;
   quoteIds?: string[]; // The quotes its charge lines' prices came from, kept in step when they're saved (delete protection)
+  // Its current invoice (Phase 10a): set when issued, cleared when that invoice is corrected. While set, the charges are locked.
+  invoiceId?: string | null;
+  invoiceCode?: string | null; // "F2026-0001"
   timestamp?: Timestamp;
   createdBy?: CreatedBy;
 }

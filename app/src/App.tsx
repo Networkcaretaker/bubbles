@@ -27,6 +27,8 @@ import ProductPage from './views/products/Page';
 import WashPrograms from './views/wash-programs/Main';
 import WashProgramPage from './views/wash-programs/Page';
 import Trips from './views/trips/Main';
+import Invoices from './views/invoices/Main';
+import InvoicePage from './views/invoices/Page';
 import DeliveryZones from './views/delivery-zones/Main';
 import DeliveryZonePage from './views/delivery-zones/Page';
 import Vendors from './views/vendors/Main';
@@ -44,12 +46,12 @@ import LabelPage from './views/labels/Page';
 import Logos from './views/logos/Main';
 import QrCodes from './views/qr-codes/Main';
 import BatchPage from './views/batches/Page';
-import { invoicesSection, templatesSection } from './views/simple/sections';
+import { templatesSection } from './views/simple/sections';
 import Quotes from './views/quotes/Main';
 import QuotePage from './views/quotes/Page';
 
 // Basic named collections share one list page and one detail page
-const simpleSections = [invoicesSection, templatesSection];
+const simpleSections = [templatesSection];
 
 
 function App() {
@@ -102,6 +104,8 @@ function App() {
               <Route path="machines" element={<Machines />} />
               <Route path="outsourcing" element={<OutsourcingList />} />
               <Route path="trips" element={<Trips />} />
+              <Route path="invoices" element={<Invoices />} />
+              <Route path="invoices/:id" element={<InvoicePage />} />
               <Route path="quotes" element={<Quotes />} />
               <Route path="quotes/:id" element={<QuotePage />} />
               <Route path="labels" element={<Labels />} />

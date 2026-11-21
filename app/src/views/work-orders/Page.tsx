@@ -38,6 +38,7 @@ import { confirmDialog } from '../../stores/confirmStore';
 import { JobIcon } from '../client-jobs/Card';
 import { DatesForm, QuantitiesForm, ServicesForm, StatusForm } from './Form';
 import TripsSection from './TripsSection';
+import InvoiceSection from './InvoiceSection';
 import { useSectionEditing } from '../../hooks/useSectionEditing';
 
 type EditingSection = 'status' | 'dates' | 'quantities' | 'services';
@@ -269,6 +270,9 @@ export default function Page() {
 
       {/* What the order charges (Phase 8d): suggested from the batches, then confirmed */}
       <ChargesSection order={order} batches={orderBatches} />
+
+      {/* Its invoice (Phase 10a), issued from the confirmed charges */}
+      <InvoiceSection order={order} />
 
       {/* Expected (from a copy, later a quote) against what the batches counted */}
       <ExpectedSection order={order} />

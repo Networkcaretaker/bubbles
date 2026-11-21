@@ -8,12 +8,14 @@ import { isValidEmail } from '../../functions/shared_functions';
 
 // ---------- Billing: payment terms, payment day, invoice email ----------
 
-export type BillingValues = Required<Pick<Client, 'paymentTerms' | 'paymentDay' | 'invoiceEmail'>>;
+export type BillingValues = Required<Pick<Client, 'paymentTerms' | 'paymentDay' | 'invoiceEmail' | 'taxId' | 'invoiceName'>>;
 
 export function BillingForm({ initial, onSubmit, onCancel, submitting, fallbackHint }: SectionFormProps<BillingValues> & { fallbackHint: string }) {
   const [paymentTerms, setPaymentTerms] = useState<PaymentTerms>(initial.paymentTerms);
   const [paymentDay, setPaymentDay] = useState(initial.paymentDay === null ? '' : String(initial.paymentDay));
   const [invoiceEmail, setInvoiceEmail] = useState(initial.invoiceEmail);
+  const [taxId, setTaxId] = useState(initial.taxId);
+  const [invoiceName, setInvoiceName] = useState(initial.invoiceName);
   const [errors, setErrors] = useState<{ day?: string; email?: string }>({});
 
   const handleSubmit = async (event: FormEvent) => {
@@ -29,6 +31,8 @@ export function BillingForm({ initial, onSubmit, onCancel, submitting, fallbackH
       // The day only applies to fixed-date clients
       paymentDay: paymentTerms === 'fixed-date' ? paymentDayFromText(paymentDay) : null,
       invoiceEmail: email,
+      taxId: taxId.trim().toUpperCase().replace(/\s+/g, ''),
+      invoiceName: invoiceName.trim(),
     });
   };
 
@@ -43,6 +47,14 @@ export function BillingForm({ initial, onSubmit, onCancel, submitting, fallbackH
             <Select placeholder="Choose…" options={PAYMENT_DAY_OPTIONS} value={paymentDay} onChange={(e) => setPaymentDay(e.target.value)} aria-invalid={Boolean(errors.day)} />
           </Field>
         )}
+      </FieldRow>
+      <FieldRow>
+        <Field label="Tax number (NIF / CIF / VAT)" hint="Needed for a full invoice">
+          <Input value={taxId} onChange={(e) => setTaxId(e.target.value)} placeholder="e.g. B12345678" />
+        </Field>
+        <Field label="Name on invoices" hint="The legal name, if different from the client’s name">
+          <Input value={invoiceName} onChange={(e) => setInvoiceName(e.target.value)} />
+        </Field>
       </FieldRow>
       <Field label="Invoice email" error={errors.email} hint={fallbackHint}>
         <Input type="email" value={invoiceEmail} onChange={(e) => setInvoiceEmail(e.target.value)} aria-invalid={Boolean(errors.email)} />

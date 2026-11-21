@@ -121,7 +121,7 @@ export default function ChargesSection({ order, batches }: { order: WorkOrder; b
 
   const actions = mode ? (
     <IconButton icon={X} label="Cancel" active onClick={() => setMode(null)} />
-  ) : confirmed ? (
+  ) : confirmed && !order.invoiceId ? (
     <IconButton icon={Pencil} label="Edit charges" onClick={() => setMode('edit')} />
   ) : undefined;
 
@@ -209,7 +209,8 @@ export default function ChargesSection({ order, batches }: { order: WorkOrder; b
           Confirmed by {order.chargesConfirmed.name}, {formatDate(order.chargesConfirmed.at)}. Prices are kept as they are if the catalogue changes.
         </p>
       )}
-      {differences.length > 0 && (
+      {/* Invoiced (Phase 10a): locked, so no update offered */}
+      {differences.length > 0 && !order.invoiceId && (
         <div className="space-y-1 rounded-lg border border-warning-400/60 p-2">
           <p className="flex items-center gap-1 text-sm text-warning-300">
             <AlertTriangle className="h-4 w-4 shrink-0" /> The batches, trips or prices have changed since the charges were confirmed:

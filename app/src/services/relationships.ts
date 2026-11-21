@@ -4,6 +4,7 @@ import type { UsageCheck } from './firebase/usage';
 // Add a line here whenever a new collection links to an existing one.
 export const USED_BY: Record<string, UsageCheck[]> = {
   clients: [
+    { collection: 'invoices', field: 'clientId', label: 'invoice' },
     { collection: 'work-orders', field: 'clientId', label: 'work order' },
     { collection: 'quotes', field: 'clientId', label: 'quote' },
   ],
@@ -24,6 +25,7 @@ export const USED_BY: Record<string, UsageCheck[]> = {
     { collection: 'quotes', field: 'itemIds', contains: true, label: 'quote' },
   ],
   'work-orders': [
+    { collection: 'invoices', field: 'workOrderId', label: 'invoice' },
     { collection: 'batches', field: 'workOrderId', label: 'batch', labelPlural: 'batches' },
     { collection: 'quotes', field: 'workOrderId', label: 'quote' },
   ],

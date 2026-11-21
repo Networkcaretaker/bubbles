@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, CalendarClock, CheckCircle2, Euro, MapPin, Package, Phone, RotateCcw, StickyNote } from 'lucide-react';
+import { AlertTriangle, CalendarClock, CheckCircle2, Euro, MapPin, Package, Phone, Receipt, RotateCcw, StickyNote } from 'lucide-react';
 import type { Trip, TripPaymentMethod } from '../../types/trip_interface';
 import type { WorkOrder } from '../../types/work_order_interface';
 import type { Client } from '../../types/client_interface';
@@ -70,6 +70,12 @@ export function TripRow({ trip, order, client, name, packages, showDay }: TripRo
         </DetailRow>
       )}
       {trip.kind === 'delivery' && <DetailRow icon={Package}>{packages ? plural(packages, 'package') : 'No packages packed yet'}</DetailRow>}
+      {trip.kind === 'delivery' && !done && order && !order.invoiceId && (
+        <p className="flex items-center gap-1 text-xs text-warning-300">
+          <AlertTriangle className="h-3 w-3 shrink-0" /> Not invoiced yet: every delivery takes its invoice
+        </p>
+      )}
+      {order?.invoiceCode && trip.kind === 'delivery' && <DetailRow icon={Receipt}>Invoice {order.invoiceCode}</DetailRow>}
       {notReady && order && (
         <p className="flex items-center gap-1 text-xs text-warning-300">
           <AlertTriangle className="h-3 w-3 shrink-0" /> Not ready yet: the work order is {workOrderStatusLabel(order.status)}

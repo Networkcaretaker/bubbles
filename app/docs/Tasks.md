@@ -705,10 +705,55 @@ Decisions (James, 2026-11-21):
 - [x] Test: in the trips test (30/30)
 - Later: invoice and amount to collect on each delivery (Phase 10); route order; proof of delivery
 
-## Phase 10 – Invoicing and payment *(outline; waiting on the gestor / invoicing software check)*
-- One invoice per work order, built from charge lines; sequential number; locked once issued
-- Payments (one payment can cover several invoices); unpaid invoices per client
-- Decide: does the app issue invoices itself (VeriFactu) or pass them to the existing software?
+## Phase 10 – Invoicing and payment *(started 2026-11-21)*
+Three parts: **10a** invoices · **10b** payments · **10c** the VeriFactu provider.
+
+Decisions (James, 2026-11-21):
+- **The app issues and manages invoices itself.** Nothing is sent to Express Invoice Plus.
+- **VeriFactu: ready now, provider later.** Invoices are made the VeriFactu way from the start (gap-free numbers,
+  never edited or deleted, corrective invoices). 10c connects a VeriFactu API provider (e.g. B2Brouter, a
+  colaborador social, so no certificate of our own) through a Cloud Function, before the legal date: 1 Jan 2027
+  for companies, 1 Jul 2027 for others (RDL 15/2025; a further delay to 2028 is announced, not yet law). Check the
+  date and the company type with the gestor.
+- **Both kinds, by client:** walk-ins / individuals get a simplified invoice (ticket, series T; lavanderías may
+  issue them up to €3,000 incl. IVA, RD 1619/2012 art. 4.2); everyone else a full invoice (series F). Changeable
+  when issuing.
+- **One invoice per work order**, also for account clients (unpaid ones are paid together on their day, 10b).
+- **Numbers by year:** F2026-0001, T2026-0001, R2026-0001 (corrective), restarting each 1 January.
+- **Corrections: credit, then re-issue.** A corrective invoice (R) cancels the wrong one in full; the charges
+  unlock, are fixed, and a new invoice is issued.
+- **Your details in Settings → Invoicing**; client tax number and invoice name in the client's Billing section,
+  asked for when issuing a full invoice without them.
+
+### 10a – Invoices
+- [x] `Invoice` (`invoices`, id = its code): series, year, number, kind, status (issued · corrected), issue date,
+      work order, client, issuer and customer copied at issue, lines copied from the confirmed charges, IVA by
+      rate, net, IVA, total, footer (with the IBAN); corrective links both ways with the reason
+- [x] Issue (work order → Invoice section): one transaction takes the next number for series + year (no gaps, no
+      repeats), links the work order (`invoiceId`, `invoiceCode`), and locks its charges. Checks: charges confirmed,
+      no live invoice, your details complete, full invoice has the client's tax number and address, simplified up
+      to €3,000 incl. IVA, total above €0
+- [x] Correct (invoice page): reason required; corrective invoice R with the same lines negative; original marked
+      corrected (kept); the work order unlocks. A corrective invoice or a corrected one can't be corrected again
+- [x] Firestore rules: invoices can be created and read; the only change allowed is marking corrected; never deleted
+      (except invoices made by the automated tests, customer name ending "(test)")
+- [x] Invoices list (Billing → Invoices): search by number, client or tax number; filter by series and year
+- [x] Invoice page: details, links, Correct, and the printable invoice (Spanish / English, A4; Print or save as PDF)
+- [x] Settings → Invoicing: legal name, trading name, NIF / CIF, address, email, phone, IBAN, footer
+- [x] Client Billing: tax number (NIF / CIF / VAT) and name on invoices
+- [x] A work order or client with invoices can't be deleted
+- [x] Trips list: deliveries show their invoice, or "Not invoiced yet"
+- [x] Test: invoices 26/26; charges 20/20, work orders 27/27, trips 30/30, quote pricing 21/21 still pass
+- [ ] Yours: fill in Settings → Invoicing, then issue a test invoice and print it
+- Note: test invoices use up numbers in the dev project, so its series have gaps. The production project starts clean.
+
+### 10b – Payments *(next)*
+- Payments (cash · card · transfer; one payment can cover several invoices); paid / part paid / unpaid; unpaid per
+  client (account clients pay all on their day); the trip payment notes become payments
+
+### 10c – VeriFactu *(before the legal date)*
+- Provider account and API key; a Cloud Function registers each invoice and correction; hash chain, QR code on the
+  printed invoice, event log; check with the gestor
 
 ## Phase 11 – Dashboard *(outline; when the app has enough test data)*
 Decision (James, 2026-11-16): the Dashboard keeps its sample data (`views/dashboard/sampleData.ts`, marked "Sample

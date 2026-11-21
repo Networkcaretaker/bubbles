@@ -5,9 +5,11 @@ import { Toggle } from '../ui/Toggle';
 import { EmptyState } from '../ui/States';
 import { useSettingsStore } from '../../stores/settingsStore';
 import DataExport from './DataExport';
+import InvoicingSettings from './InvoicingSettings';
 
 const TABS = [
   { id: 'general', name: 'General' },
+  { id: 'invoicing', name: 'Invoicing' },
   { id: 'users', name: 'Users' },
   { id: 'data', name: 'Data' },
 ] as const;
@@ -72,6 +74,7 @@ export default function SettingsTabs() {
       </nav>
 
       {activeTab === 'general' && <GeneralSettings />}
+      {activeTab === 'invoicing' && <InvoicingSettings />}
       {activeTab === 'users' && <UserSettings />}
       {activeTab === 'data' && <DataExport />}
     </div>

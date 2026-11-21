@@ -66,6 +66,8 @@ export interface Client {
   paymentTerms?: PaymentTerms;
   paymentDay?: PaymentDay | null; // Only for 'fixed-date': the day of the month they pay everything outstanding
   invoiceEmail?: string; // Where invoices go; if empty, the Billing contact's email, then the client's email
+  taxId?: string; // NIF / CIF / VAT number, needed for a full invoice (Phase 10a)
+  invoiceName?: string; // Legal name for invoices, if different from the name (e.g. "Villa Sol Rentals S.L.")
   notes?: Note[];
 }
 

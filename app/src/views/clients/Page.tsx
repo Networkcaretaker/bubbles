@@ -1,6 +1,6 @@
 
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Building2, CalendarClock, Mail, MapPin, Phone, Receipt, Trash2 } from 'lucide-react';
+import { ArrowLeft, Building2, CalendarClock, FileText, Mail, MapPin, Phone, Receipt, Trash2 } from 'lucide-react';
 import { BillingForm } from './BillingForms';
 import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
@@ -175,6 +175,8 @@ export default function Page() {
               paymentTerms: client.paymentTerms ?? 'on-receipt',
               paymentDay: client.paymentDay ?? null,
               invoiceEmail: client.invoiceEmail ?? '',
+              taxId: client.taxId ?? '',
+              invoiceName: client.invoiceName ?? '',
             }}
             fallbackHint={
               invoiceTo.source === 'billing-contact'
@@ -188,6 +190,10 @@ export default function Page() {
         ) : (
           <>
             <DetailRow icon={CalendarClock}>{formatPaymentTerms(client)}</DetailRow>
+            <DetailRow icon={FileText}>
+              {client.taxId ? <>Tax number {client.taxId}</> : <NotSet>No tax number (needed for a full invoice)</NotSet>}
+              {client.invoiceName && <span className="text-muted-300"> · invoiced as {client.invoiceName}</span>}
+            </DetailRow>
             <DetailRow icon={Receipt}>
               {invoiceTo.email ? (
                 <>

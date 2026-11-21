@@ -21,9 +21,19 @@ service cloud.firestore {
     match /{collection}/{docId} {
       allow read, write: if isStaff()
         && collection in ['clients', 'client-jobs', 'contacts', 'items', 'services', 'work-orders', 'counters',
-                         'batches', 'quotes', 'invoices', 'templates', 'equipment',
+                         'batches', 'quotes', 'templates', 'equipment',
                          'products', 'wash-programs', 'vendors', 'process-steps', 'label-designs', 'packages', 'outsourcing',
-                         'logos', 'qr-codes', 'delivery-zones', 'logistics'];
+                         'logos', 'qr-codes', 'delivery-zones', 'logistics', 'settings'];
+    }
+
+    // Invoices (Phase 10a): once issued, never edited or deleted (VeriFactu). The only change allowed is marking one
+    // corrected by a corrective invoice. Invoices made by the automated tests (customer name ending "(test)") can be
+    // deleted, so tests leave nothing behind.
+    match /invoices/{invoiceId} {
+      allow read, create: if isStaff();
+      allow update: if isStaff()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'correctedById', 'correctedByCode', 'timestamp']);
+      allow delete: if isStaff() && resource.data.customer.name.matches('.*[(]test[)]$');
     }
   }
 }

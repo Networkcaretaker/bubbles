@@ -137,7 +137,7 @@ export const workOrderService = {
 
   // Stores the work order's charge lines (Phase 8d): the first save confirms them (who and when). Every line needs a
   // description, a quantity above 0 and a price of 0 or more; amounts are worked out here. Locked once invoiced
-  // (Phase 10).
+  // (Phase 10a): refused while the work order has an invoice.
   async saveCharges(id: string, lines: ChargeLine[]): Promise<WorkOrder> {
     const clean = lines.map((line) => {
       const description = line.description.trim();
@@ -150,6 +150,7 @@ export const workOrderService = {
     });
     if (new Set(clean.map((line) => line.id)).size !== clean.length) throw new AppError('Two charge lines have the same id.', 'invalid');
     const order = await base.getOne(id);
+    if (order.invoiceId) throw new AppError(`The charges are on invoice ${order.invoiceCode ?? ''}. Correct the invoice first to change them.`, 'invalid');
     // Who's saving: the confirmation (first save) and lines changed by hand now (marked with an empty uid)
     const now = { ...((await currentUserStamp()) ?? { uid: '', name: 'Unknown' }), at: new Date().toISOString() };
     const stamped = clean.map((line) => (line.changedBy && !line.changedBy.uid ? { ...line, changedBy: now } : line));
