@@ -27,6 +27,8 @@ interface Row {
   original: { quantity: number | null; unitPrice: number | null }; // As suggested / stored, to tell what was changed by hand
   source: ChargeLine['source'] | null;
   batchIds: string[];
+  quoteId?: string | null;
+  priceNote?: string | null;
   changedBy: ChargeLine['changedBy'];
   issue?: string; // Why the suggestion couldn't be priced
   manual: boolean;
@@ -57,6 +59,8 @@ const rowFromSuggestion = (line: SuggestedLine): Row => ({
   original: { quantity: line.quantity, unitPrice: line.unitPrice },
   source: line.source,
   batchIds: line.batchIds,
+  quoteId: line.quoteId ?? null,
+  priceNote: line.priceNote ?? null,
   changedBy: null,
   issue: line.quantity === null || line.unitPrice === null ? (line.issue ?? 'Not priced') : undefined,
   manual: false,
@@ -115,6 +119,8 @@ export function ChargesForm({ title, lines: initialLines, suggestions, services,
         amount: lineAmount(quantity, unitPrice),
         source: row.manual ? 'manual' : changed ? 'hand' : (row.source ?? 'hand'),
         batchIds: row.batchIds,
+        // A price typed by hand no longer comes from the quote
+        ...(unitPrice === row.original.unitPrice ? { quoteId: row.quoteId ?? null, priceNote: row.priceNote ?? null } : { quoteId: null, priceNote: null }),
         // Changed now: stamped with who and when when saved; else as it was
         changedBy: changed ? { uid: '', name: '', at: '' } : row.changedBy,
       });
@@ -165,7 +171,10 @@ export function ChargesForm({ title, lines: initialLines, suggestions, services,
                 <IconButton icon={Trash2} label="Remove line" onClick={() => setRows((current) => current.filter((r) => r.id !== row.id))} />
               </div>
             ) : (
-              <p className="font-bold">{row.description}</p>
+              <p className="font-bold">
+                {row.description}
+                {row.priceNote && price === row.original.unitPrice && <span className="text-xs font-normal text-accent-300"> · {row.priceNote}</span>}
+              </p>
             )}
             {row.issue && (quantity === null || price === null) && (
               <p className="flex items-center gap-1 text-xs text-warning-300">

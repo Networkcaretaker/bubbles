@@ -40,6 +40,7 @@ import {
 import { workOrderName, workOrderNumber } from '../../functions/work_order_functions';
 import { batchHooks } from '../../hooks/batchHooks';
 import { workOrderHooks } from '../../hooks/workOrderHooks';
+import { quoteHooks } from '../../hooks/quoteHooks';
 import { clientHooks, clientJobHooks } from '../../hooks/clientHooks';
 import { itemHooks, serviceHooks } from '../../hooks/catalogHooks';
 import { useSectionEditing } from '../../hooks/useSectionEditing';
@@ -61,6 +62,7 @@ export default function Page() {
   const batchQuery = batchHooks.useOne(id);
   const batch = batchQuery.data;
   const { data: order } = workOrderHooks.useOne(batch?.workOrderId);
+  const quotes = quoteHooks.useApplying(order);
   const { data: clientJob } = clientJobHooks.useOne(batch?.clientJobId);
   const { data: client } = clientHooks.useOne(batch?.clientId);
   const { data: items = [] } = itemHooks.useList();
@@ -521,7 +523,7 @@ export default function Page() {
       </Section>
 
       {/* Price preview from the catalogue (Phase 8c) */}
-      <ChargesSection batch={batch} itemById={itemById} serviceById={serviceById} />
+      <ChargesSection batch={batch} itemById={itemById} serviceById={serviceById} quotes={quotes} />
 
       {/* Sent to a vendor and back (only shown when it applies) */}
       {batch.status !== 'rejoined' && <OutsourcingSection batch={batch} order={order} clientJob={clientJob} clientName={client?.name} />}

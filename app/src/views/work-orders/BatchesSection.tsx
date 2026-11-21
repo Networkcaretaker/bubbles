@@ -17,6 +17,7 @@ import { WaitingBadge } from '../batches/WaitingBadge';
 import { batchHooks } from '../../hooks/batchHooks';
 import { itemHooks, serviceHooks } from '../../hooks/catalogHooks';
 import { batchCharges, chargesTotal } from '../../functions/pricing_functions';
+import { quoteHooks } from '../../hooks/quoteHooks';
 import { formatEuro } from '../../functions/catalog_functions';
 import { toast } from '../../stores/toastStore';
 import { BatchDetailsForm } from '../batches/Form';
@@ -42,8 +43,9 @@ export default function BatchesSection({ order, clientJob, name }: BatchesSectio
   const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const serviceById = useMemo(() => new Map(services.map((service) => [service.id, service])), [services]);
   const batches = linked.data ?? []; // B1 first, each followed by its sub-batches
-  // Price preview (Phase 8c): each batch's charges from the catalogue (the order's charges are in its Charges section)
-  const chargesByBatch = new Map(batches.map((batch) => [batch.id, batchCharges(batch, itemById, serviceById)]));
+  // Price preview (Phase 8c): each batch's charges from the catalogue and the applying quotes (8f) (the order's charges are in its Charges section)
+  const quotes = quoteHooks.useApplying(order);
+  const chargesByBatch = new Map(batches.map((batch) => [batch.id, batchCharges(batch, itemById, serviceById, quotes)]));
   const mainCount = batches.filter((batch) => !batch.parentBatchId).length;
   const bagsCount = order.bagsCount ?? 0;
   const handedOver = order.status === 'collected' || order.status === 'delivered';

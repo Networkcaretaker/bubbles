@@ -584,12 +584,27 @@ printing / emailing later. Split into 8e (the quotes), 8f (quotes in the prices)
 - [x] Delete protection: a client, Client Job, work order, service or item used by a quote can't be deleted
 - [x] Checks: quotes 24/24
 
-**8f – Quotes in the prices** *(next)*
-- The price lookup uses the applying quotes (work order → Client Job → client): a specific price, else the discount off
-  the catalogue; "quote" as a price source on the preview and charge lines; the fixed price as one "As quoted" charge
-  line; the work order shows which quotes apply
+Decided for 8f (James, 2026-11-20): a discount shows as the discounted price on each line ("10% off · QU-0004"), not
+a separate discount line; when two quotes apply at the same level the newest wins; a fixed price makes the charges one
+"As quoted" line (the batch previews stay for comparison); a "Per quote" service takes an applying quote's price for it.
 
-**8g – Work order from a quote** (the outline's "From a quote" wizard start)
+**8f – Quotes in the prices**
+- [x] The price lookup uses the applying quotes, nearest first (work order → Client Job → client, newest first in each):
+      a quote's own price (this item and size, this item in any size, any item; a load service only takes an item
+      price when every item in the load has it), else the first discount off the catalogue price. Units must match,
+      except a "Per quote" service, which takes the quote's unit (per load / kg / batch on a batch, per item on a line).
+      Free stays free
+- [x] Price sources "quote price" and "discounted" (the old "on quote" state is now `on-quote`) on the batch previews
+      and charge lines; lines keep `quoteId` and a price note ("QU-0004 price", "10% off · QU-0004"), cleared when the
+      price is typed by hand
+- [x] Fixed price: the suggested charges become one "As quoted · name (QU-0004)" line × 1
+- [x] The work order's Charges show the quotes pricing it; the batch preview says which quotes it used; when a quote
+      starts or stops applying, the differences say "price €25.00 → €22.50 (10% off · QU-0004)" / "The quote no longer
+      applies"
+- [x] Work orders keep `quoteIds` (from their charge lines) in step: a quote used by charge lines can't be deleted
+- [x] Checks: quote pricing 21/21; charges 20/20, pricing 14/14, quotes 24/24 still pass
+
+**8g – Work order from a quote** *(next)* (the outline's "From a quote" wizard start)
 
 ### Phase 8 outline (from the workflow)
 - Charge lines on the work order, suggested from batches and item lines, each storing its own price and source:

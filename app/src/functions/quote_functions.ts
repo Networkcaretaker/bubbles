@@ -41,3 +41,26 @@ export const quoteIdsOf = (prices: QuotePrice[]) => ({
   serviceIds: [...new Set(prices.map((price) => price.serviceId))],
   itemIds: [...new Set(prices.map((price) => price.itemId).filter((id): id is string => Boolean(id)))],
 });
+
+// The quotes that price a work order on a day (Phase 8f): accepted and not expired, for its client and either all its
+// jobs, its Client Job or the work order itself. Nearest first (work order → Client Job → client), newest first within
+// each, so the first quote with a price for something wins.
+export function applyingQuotes(quotes: Quote[], order: { id: string; clientId: string; clientJobId: string }, day = todayString()): Quote[] {
+  const rank = (quote: Quote) => (quote.workOrderId ? 0 : quote.clientJobId ? 1 : 2);
+  const covers = (quote: Quote) =>
+    quote.clientId === order.clientId && (quote.workOrderId ? quote.workOrderId === order.id : quote.clientJobId ? quote.clientJobId === order.clientJobId : true);
+  return quotes.filter((quote) => covers(quote) && quoteApplies(quote, day)).sort((a, b) => rank(a) - rank(b) || (b.number ?? 0) - (a.number ?? 0));
+}
+
+// The work order's fixed-price quote, if one applies: its charges become one "As quoted" line
+export const fixedPriceQuote = (quotes: Quote[]) => quotes.find((quote) => quote.workOrderId && quote.fixedPrice !== null);
+
+// What a quote offers, in a few words: "10% off · 3 prices · fixed €300.00"
+export const quoteOffer = (quote: Pick<Quote, 'discountPercent' | 'prices' | 'fixedPrice'>, euro: (value: number) => string) =>
+  [
+    quote.fixedPrice !== null ? `fixed ${euro(quote.fixedPrice)}` : '',
+    quote.discountPercent ? `${quote.discountPercent}% off` : '',
+    quote.prices.length ? `${quote.prices.length} price${quote.prices.length === 1 ? '' : 's'}` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');

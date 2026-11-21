@@ -2,6 +2,8 @@ import { AlertTriangle } from 'lucide-react';
 import type { Batch } from '../../types/batch_interface';
 import type { CatalogItem } from '../../types/item_interface';
 import type { Service } from '../../types/service_interface';
+import type { Quote } from '../../types/quote_interface';
+import { fixedPriceQuote, quoteNumber } from '../../functions/quote_functions';
 import { Section } from '../../components/ui/Card';
 import { formatEuro, pricingUnitLabel } from '../../functions/catalog_functions';
 import { PRICE_SOURCE_LABELS, batchCharges, chargesTotal } from '../../functions/pricing_functions';
@@ -11,14 +13,17 @@ interface ChargesSectionProps {
   batch: Batch;
   itemById: Map<string, CatalogItem>;
   serviceById: Map<string, Service>;
+  quotes: Quote[]; // The work order's applying quotes, nearest first
 }
 
-// Price preview (Phase 8c): what this batch would be charged with the catalogue prices, without IVA. Each charge says
+// Price preview (Phase 8c): what this batch would be charged with the catalogue prices and the applying quotes (8f),
+// without IVA. Each charge says
 // where its price came from; anything that can't be priced yet is flagged with why.
-export function ChargesSection({ batch, itemById, serviceById }: ChargesSectionProps) {
-  const charges = batchCharges(batch, itemById, serviceById);
+export function ChargesSection({ batch, itemById, serviceById, quotes }: ChargesSectionProps) {
+  const charges = batchCharges(batch, itemById, serviceById, quotes);
   if (charges.length === 0) return null;
   const { net, unpriced } = chargesTotal(charges);
+  const fixed = fixedPriceQuote(quotes);
 
   return (
     <Section title="Charges (preview)">
@@ -36,7 +41,7 @@ export function ChargesSection({ batch, itemById, serviceById }: ChargesSectionP
             ) : (
               <>
                 {charge.quantity ?? '?'} × {charge.price === null ? '?' : formatEuro(charge.price)} {pricingUnitLabel(charge.unit).toLowerCase()}
-                {charge.price !== null && <span className={charge.source === 'service' ? 'italic text-accent-300' : ''}> ({PRICE_SOURCE_LABELS[charge.source]})</span>}
+                {charge.price !== null && <span className={charge.source === 'service' ? 'italic text-accent-300' : ''}> ({charge.priceNote ?? PRICE_SOURCE_LABELS[charge.source]})</span>}
               </>
             )}
           </p>
@@ -57,7 +62,13 @@ export function ChargesSection({ batch, itemById, serviceById }: ChargesSectionP
           <AlertTriangle className="h-3 w-3 shrink-0" /> {plural(unpriced, 'charge')} not included yet: see above
         </p>
       )}
-      <p className="text-xs text-muted-300">From the catalogue prices. Quotes and the work order's charge lines come later in Phase 8.</p>
+      {fixed ? (
+        <p className="text-xs text-accent-300">
+          {quoteNumber(fixed)} gives this work order a fixed price: its charges will be one “As quoted” line. This preview is for comparison.
+        </p>
+      ) : (
+        <p className="text-xs text-muted-300">{quotes.length ? `From the catalogue prices and ${quotes.map(quoteNumber).join(', ')}.` : 'From the catalogue prices (no quote applies).'} The work order's Charges section has the lines it will charge.</p>
+      )}
     </Section>
   );
 }

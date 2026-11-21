@@ -1,10 +1,12 @@
 import type { Batch } from '../types/batch_interface';
 import type { CatalogItem, ItemSize } from '../types/item_interface';
 import type { PricingUnit, Service } from '../types/service_interface';
+import type { Quote } from '../types/quote_interface';
 import type { ChargeLine, ChargeSource } from '../types/work_order_interface';
 import { itemLineName } from './batch_functions';
 import { formatEuro, pricingUnitLabel } from './catalog_functions';
 import { IVA_RATE, batchCharges } from './pricing_functions';
+import { fixedPriceQuote, quoteNumber } from './quote_functions';
 import type { ChargePreview } from './pricing_functions';
 
 // A work order's charge lines (Phase 8d): suggested from the batches' price previews, grouped by service + item + size +
@@ -13,7 +15,7 @@ import type { ChargePreview } from './pricing_functions';
 // A line suggested from the batches. quantity / unitPrice are null when it can't be priced yet (see issue).
 export interface SuggestedLine {
   key: string;
-  serviceId: string;
+  serviceId: string | null; // null on an "As quoted" line
   itemId: string | null;
   size: ItemSize | null;
   description: string;
@@ -22,6 +24,8 @@ export interface SuggestedLine {
   unitPrice: number | null;
   source: ChargeSource | null; // null = not priced
   batchIds: string[];
+  quoteId?: string; // The quote its price, discount or fixed price came from
+  priceNote?: string; // "QU-0004 price", "10% off · QU-0004", "Fixed price · QU-0004"
   issue?: string; // Why it can't be priced: "Loads not entered", "No price set", "Price on quote"
 }
 
@@ -29,16 +33,37 @@ const round2 = (value: number) => Math.round(value * 100) / 100;
 export const lineAmount = (quantity: number, unitPrice: number) => round2(quantity * unitPrice);
 
 const previewSource = (charge: ChargePreview): ChargeSource | null =>
-  charge.source === 'none' || charge.source === 'quote' || charge.total === null ? null : charge.source;
+  charge.source === 'none' || charge.source === 'on-quote' || charge.total === null ? null : charge.source;
+
+// A fixed-price quote's one line: "As quoted · Villa Sol one-off (QU-0004)" × 1 at the fixed price
+function asQuotedLine(quote: Quote, fixedPrice: number, batches: Batch[]): SuggestedLine {
+  return {
+    key: `quote|${quote.id}`,
+    serviceId: null,
+    itemId: null,
+    size: null,
+    description: `As quoted · ${quote.name} (${quoteNumber(quote)})`,
+    unit: 'fixed',
+    quantity: 1,
+    unitPrice: fixedPrice,
+    source: 'quote',
+    batchIds: batches.filter((batch) => batch.status !== 'rejoined').map((batch) => batch.id),
+    quoteId: quote.id,
+    priceNote: `Fixed price · ${quoteNumber(quote)}`,
+  };
+}
 
 // The grouping key: service | item | size | unit | price ('?' when not priced)
 const keyOf = (charge: ChargePreview) => [charge.serviceId, charge.itemId ?? '', charge.size ?? '', charge.unit, charge.price ?? '?'].join('|');
 
 // The batches' charges grouped across the work order: one line per service + item + size + unit + price, with the
-// quantities added up ("Wash, Dry & Fold × 7 loads"). Batch services first, then the items' services.
-export function suggestCharges(batches: Batch[], itemById: Map<string, CatalogItem>, serviceById: Map<string, Service>): SuggestedLine[] {
+// quantities added up ("Wash, Dry & Fold × 7 loads"). Batch services first, then the items' services. `quotes` are the
+// work order's applying quotes, nearest first (Phase 8f); a fixed-price quote makes it one "As quoted" line instead.
+export function suggestCharges(batches: Batch[], itemById: Map<string, CatalogItem>, serviceById: Map<string, Service>, quotes: Quote[] = []): SuggestedLine[] {
+  const fixed = fixedPriceQuote(quotes);
+  if (fixed && fixed.fixedPrice !== null) return [asQuotedLine(fixed, fixed.fixedPrice, batches)];
   const groups = new Map<string, SuggestedLine>();
-  for (const charge of batches.flatMap((batch) => batchCharges(batch, itemById, serviceById))) {
+  for (const charge of batches.flatMap((batch) => batchCharges(batch, itemById, serviceById, quotes))) {
     const key = keyOf(charge);
     const existing = groups.get(key);
     const priced = previewSource(charge) !== null;
@@ -62,6 +87,8 @@ export function suggestCharges(batches: Batch[], itemById: Map<string, CatalogIt
       source: previewSource(charge),
       batchIds: [charge.batchId],
       issue: charge.issue,
+      quoteId: charge.quoteId,
+      priceNote: charge.priceNote,
     });
   }
   const lines = [...groups.values()].map((line) => (line.quantity === null || line.unitPrice === null ? { ...line, source: null } : line));
@@ -87,6 +114,8 @@ export function toChargeLine(line: SuggestedLine & { quantity: number; unitPrice
     amount: lineAmount(line.quantity, line.unitPrice),
     source: line.source,
     batchIds: line.batchIds,
+    quoteId: line.quoteId ?? null,
+    priceNote: line.priceNote ?? null,
     changedBy: null,
   };
 }
@@ -133,13 +162,21 @@ export function chargeDifferences(stored: ChargeLine[], suggested: SuggestedLine
   const { lines, unpriced } = updateFromBatches(stored, suggested, () => 'new');
   const differences: string[] = [];
   const quantityText = (line: Pick<ChargeLine, 'quantity' | 'unit'>) => `${line.quantity} ${pricingUnitLabel(line.unit).toLowerCase()}`;
+  // The same service + item + size + unit at a new price (e.g. a quote now applies): said as a price change
+  const withoutPrice = (key: string | null) => (key && !key.startsWith('quote|') ? key.slice(0, key.lastIndexOf('|')) : key);
+  const gone = stored.filter((line) => line.key !== null && !line.changedBy && !lines.some((entry) => entry.key === line.key));
+  const repriced = new Set<string>();
   for (const line of lines) {
     const before = stored.find((entry) => entry.key === line.key);
-    if (!before) differences.push(`New: ${line.description} × ${quantityText(line)}`);
+    const previous = before ? undefined : gone.find((entry) => withoutPrice(entry.key) === withoutPrice(line.key) && !repriced.has(entry.id));
+    if (previous) {
+      repriced.add(previous.id);
+      differences.push(`${line.description}: price ${formatEuro(previous.unitPrice)} → ${formatEuro(line.unitPrice)}${line.priceNote ? ` (${line.priceNote})` : ''}`);
+    } else if (!before) differences.push(`New: ${line.description} × ${quantityText(line)}`);
     else if (before.quantity !== line.quantity) differences.push(`${line.description}: ${before.quantity} → ${line.quantity}`);
   }
-  for (const line of stored) {
-    if (line.key !== null && !line.changedBy && !lines.some((entry) => entry.key === line.key)) differences.push(`No longer in the batches: ${line.description} (${formatEuro(line.amount)})`);
+  for (const line of gone.filter((entry) => !repriced.has(entry.id))) {
+    differences.push(`${line.key?.startsWith('quote|') ? 'The quote no longer applies' : 'No longer in the batches'}: ${line.description} (${formatEuro(line.amount)})`);
   }
   for (const line of unpriced) differences.push(`New, not priced yet: ${line.description} (${line.issue ?? 'no price'})`);
   // Lines changed by hand are kept as they are, but say when the batches now count differently

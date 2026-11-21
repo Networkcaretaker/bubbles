@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Pencil, RefreshCw, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { AlertTriangle, CheckCircle2, FileText, Pencil, RefreshCw, X } from 'lucide-react';
 import type { Batch } from '../../types/batch_interface';
 import type { ChargeLine, WorkOrder } from '../../types/work_order_interface';
+import type { Quote } from '../../types/quote_interface';
 import { Section } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -13,6 +15,8 @@ import { IVA_RATE } from '../../functions/pricing_functions';
 import { formatDate } from '../../functions/shared_functions';
 import { itemHooks, serviceHooks } from '../../hooks/catalogHooks';
 import { workOrderHooks } from '../../hooks/workOrderHooks';
+import { quoteHooks } from '../../hooks/quoteHooks';
+import { fixedPriceQuote, quoteNumber, quoteOffer } from '../../functions/quote_functions';
 import { toast } from '../../stores/toastStore';
 import { ChargesForm } from './ChargesForm';
 
@@ -38,6 +42,32 @@ function Totals({ net, iva, total, label = 'Total' }: { net: number; iva: number
 const quantityText = (line: { quantity: number | null; unit: ChargeLine['unit'] }) =>
   line.unit === 'fixed' ? '' : `${line.quantity ?? '?'} ${pricingUnitLabel(line.unit).toLowerCase().replace(/^per /, '× ')}`;
 
+// The quotes pricing this work order (Phase 8f), nearest first
+function AppliedQuotes({ quotes }: { quotes: Quote[] }) {
+  if (quotes.length === 0) return null;
+  const fixed = fixedPriceQuote(quotes);
+  return (
+    <div className="space-y-0.5 rounded-lg border border-accent-500/30 bg-brand-900/30 p-2 text-sm">
+      <p className="flex items-center gap-1 text-muted-300">
+        <FileText className="h-4 w-4 shrink-0" /> {quotes.length === 1 ? 'Priced with this quote:' : 'Priced with these quotes (first one wins):'}
+      </p>
+      {quotes.map((quote) => (
+        <p key={quote.id} className="truncate">
+          <Link to={`/quotes/${quote.id}`} className="font-bold hover:text-accent-300">
+            {quoteNumber(quote)} · {quote.name}
+          </Link>
+          <span className="text-xs text-muted-300">
+            {' '}
+            · {quote.workOrderId ? 'this work order' : quote.clientJobId ? 'this Client Job' : 'all the client’s jobs'}
+            {quoteOffer(quote, formatEuro) ? ` · ${quoteOffer(quote, formatEuro)}` : ''}
+          </span>
+        </p>
+      ))}
+      {fixed && <p className="text-xs text-accent-300">Fixed price: the charges are one “As quoted” line.</p>}
+    </div>
+  );
+}
+
 // The work order's charge lines (Phase 8d). Until confirmed: the batches' charges grouped by service + item, as a
 // suggestion. "Review and confirm" stores them with their prices (every line must be priced). Afterwards the stored
 // lines are shown, with a warning when the batches have changed and "Update from batches".
@@ -49,7 +79,8 @@ export default function ChargesSection({ order, batches }: { order: WorkOrder; b
 
   const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const serviceById = useMemo(() => new Map(services.map((service) => [service.id, service])), [services]);
-  const suggested = useMemo(() => suggestCharges(batches, itemById, serviceById), [batches, itemById, serviceById]);
+  const quotes = quoteHooks.useApplying(order);
+  const suggested = useMemo(() => suggestCharges(batches, itemById, serviceById, quotes), [batches, itemById, serviceById, quotes]);
   const stored = order.charges ?? [];
   const confirmed = Boolean(order.chargesConfirmed);
   const differences = confirmed ? chargeDifferences(stored, suggested) : [];
@@ -112,6 +143,7 @@ export default function ChargesSection({ order, batches }: { order: WorkOrder; b
     const totals = chargeTotals(priced.map((line) => ({ amount: lineAmount(line.quantity, line.unitPrice), ivaRate: IVA_RATE })));
     return (
       <Section title="Charges">
+        <AppliedQuotes quotes={quotes} />
         <p className="text-muted-300">Not confirmed yet. Suggested from the batches, grouped by service and item:</p>
         {suggested.map((line) => (
           <div key={line.key} className="flex items-baseline justify-between gap-2 border-l-2 border-accent-400 pl-3">
@@ -120,6 +152,7 @@ export default function ChargesSection({ order, batches }: { order: WorkOrder; b
               <span className="block text-xs text-muted-300">
                 {quantityText(line)}
                 {line.unitPrice !== null && ` @ ${formatEuro(line.unitPrice)}`}
+                {line.priceNote && <span className="text-accent-300"> · {line.priceNote}</span>}
               </span>
               {!isPriced(line) && (
                 <span className="flex items-center gap-1 text-xs text-warning-300">
@@ -143,6 +176,7 @@ export default function ChargesSection({ order, batches }: { order: WorkOrder; b
   const totals = chargeTotals(stored);
   return (
     <Section title={`Charges (${stored.length})`} actions={actions}>
+      <AppliedQuotes quotes={quotes} />
       {stored.map((line) => (
         <div key={line.id} className="flex items-baseline justify-between gap-2 border-l-2 border-accent-400 pl-3">
           <span className="min-w-0">
@@ -153,6 +187,7 @@ export default function ChargesSection({ order, batches }: { order: WorkOrder; b
             </span>
             <span className="block text-xs text-muted-300">
               {quantityText(line)} @ {formatEuro(line.unitPrice)}
+              {line.priceNote && <span className="text-accent-300"> · {line.priceNote}</span>}
               {line.changedBy && ` · ${line.changedBy.name}, ${formatDate(line.changedBy.at)}`}
             </span>
           </span>
@@ -169,7 +204,7 @@ export default function ChargesSection({ order, batches }: { order: WorkOrder; b
       {differences.length > 0 && (
         <div className="space-y-1 rounded-lg border border-warning-400/60 p-2">
           <p className="flex items-center gap-1 text-sm text-warning-300">
-            <AlertTriangle className="h-4 w-4 shrink-0" /> The batches have changed since the charges were confirmed:
+            <AlertTriangle className="h-4 w-4 shrink-0" /> The batches or prices have changed since the charges were confirmed:
           </p>
           <ul className="list-disc pl-6 text-xs text-accent-100">
             {differences.map((difference) => (

@@ -1,9 +1,12 @@
+import { useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { quoteService } from '../services/quote_service';
 import type { QuoteValues } from '../services/quote_service';
-import type { QuoteStatus } from '../types/quote_interface';
+import type { Quote, QuoteStatus } from '../types/quote_interface';
+import { applyingQuotes } from '../functions/quote_functions';
 
 const KEY = ['quotes'] as const;
+const NONE: Quote[] = [];
 
 // Quotes (Phase 8e). Any change refreshes every quote list.
 export const quoteHooks = {
@@ -15,6 +18,14 @@ export const quoteHooks = {
   },
   useForClient(clientId: string | undefined) {
     return useQuery({ queryKey: [...KEY, 'client', clientId ?? ''], queryFn: () => quoteService.getForClient(clientId as string), enabled: Boolean(clientId) });
+  },
+  // The quotes that price a work order today, nearest first (Phase 8f)
+  useApplying(order: { id: string; clientId: string; clientJobId: string } | undefined) {
+    const { data } = quoteHooks.useForClient(order?.clientId);
+    const id = order?.id;
+    const clientId = order?.clientId;
+    const clientJobId = order?.clientJobId;
+    return useMemo(() => (data && id && clientId && clientJobId ? applyingQuotes(data, { id, clientId, clientJobId }) : NONE), [data, id, clientId, clientJobId]);
   },
   useCreate() {
     const queryClient = useQueryClient();

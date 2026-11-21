@@ -65,7 +65,8 @@ export const workOrderService = {
     // Who's saving: the confirmation (first save) and lines changed by hand now (marked with an empty uid)
     const now = { ...((await currentUserStamp()) ?? { uid: '', name: 'Unknown' }), at: new Date().toISOString() };
     const stamped = clean.map((line) => (line.changedBy && !line.changedBy.uid ? { ...line, changedBy: now } : line));
-    return base.update(id, { charges: stamped, chargesConfirmed: order.chargesConfirmed ?? now });
+    const quoteIds = [...new Set(stamped.map((line) => line.quoteId).filter((quoteId): quoteId is string => Boolean(quoteId)))];
+    return base.update(id, { charges: stamped, chargesConfirmed: order.chargesConfirmed ?? now, quoteIds });
   },
 
   getForClient: (clientId: string) => listForField('clientId', clientId, "load the client's work orders"),

@@ -1,9 +1,9 @@
 import type { CreatedBy, PricingUnit, Timestamp } from './shared_interface';
 import type { ItemSize } from './item_interface';
 
-// Where a charge line's price came from: the item's size price, the item's price, the service's default, free, typed
-// in by hand, or a manual line
-export type ChargeSource = 'size' | 'item' | 'service' | 'free' | 'hand' | 'manual';
+// Where a charge line's price came from: the item's size price, the item's price, the service's default, free, a
+// quote's price or fixed price, the catalogue less a quote's discount (Phase 8f), typed in by hand, or a manual line
+export type ChargeSource = 'size' | 'item' | 'service' | 'free' | 'quote' | 'discount' | 'hand' | 'manual';
 
 // One line of what the work order charges, and what its invoice will list (Phase 8d, 2026-11-20). Suggested from the
 // batches grouped by service + item + size + unit + price ("Roller Ironing · Super King Duvet Cover × 10 @ €1.50",
@@ -12,7 +12,7 @@ export type ChargeSource = 'size' | 'item' | 'service' | 'free' | 'hand' | 'manu
 export interface ChargeLine {
   id: string;
   key: string | null; // Grouping key of a suggested line (service|item|size|unit|price); null for a manual line
-  serviceId: string | null; // null on a manual line not linked to a service
+  serviceId: string | null; // null on a manual line not linked to a service, and on an "As quoted" line
   itemId: string | null;
   size: ItemSize | null;
   description: string; // "Roller Ironing · Super King Duvet Cover"
@@ -23,6 +23,8 @@ export interface ChargeLine {
   amount: number; // quantity × unit price, rounded to cents, without IVA
   source: ChargeSource;
   batchIds: string[]; // The batches it came from (none for a manual line)
+  quoteId?: string | null; // The quote its price, discount or fixed price came from (Phase 8f)
+  priceNote?: string | null; // "QU-0004 price", "10% off · QU-0004", "Fixed price · QU-0004"
   changedBy?: (CreatedBy & { at: string }) | null; // Set when its price or quantity was changed by hand
 }
 
@@ -71,6 +73,7 @@ export interface WorkOrder {
   // Locked once invoiced (Phase 10).
   charges?: ChargeLine[];
   chargesConfirmed?: (CreatedBy & { at: string }) | null;
+  quoteIds?: string[]; // The quotes its charge lines' prices came from, kept in step when they're saved (delete protection)
   timestamp?: Timestamp;
   createdBy?: CreatedBy;
 }

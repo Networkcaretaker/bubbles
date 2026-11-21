@@ -4,7 +4,9 @@ import { AppError, createCrudService, currentUserStamp, friendlyError, listWhere
 import type { Quote, QuoteStatus } from '../types/quote_interface';
 import type { ClientJob } from '../types/client_job_interface';
 import type { WorkOrder } from '../types/work_order_interface';
-import { quoteIdsOf, quotePriceKey, todayString } from '../functions/quote_functions';
+import { quoteIdsOf, quoteNumber, quotePriceKey, todayString } from '../functions/quote_functions';
+import { assertNotInUse } from './firebase/usage';
+import { USED_BY } from './relationships';
 
 // Quotes (Phase 8e) in 'quotes'. Numbered QU-0001… from counters/quotes, like work orders.
 const base = createCrudService<Quote>('quotes', { label: 'quote', sort: [orderBy('timestamp.createdAt', 'desc')] });
@@ -100,5 +102,10 @@ export const quoteService = {
     return base.update(id, { status, ...dates });
   },
 
-  remove: base.remove,
+  // Refused while a work order's charge lines use its prices (Phase 8f)
+  async remove(id: string): Promise<void> {
+    const quote = await base.getOne(id);
+    await assertNotInUse(quoteNumber(quote), USED_BY.quotes, id, 'Its prices are kept on those charge lines.');
+    await base.remove(id);
+  },
 };
