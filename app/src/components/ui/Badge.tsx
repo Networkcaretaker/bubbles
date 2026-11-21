@@ -22,11 +22,18 @@ export function Badge({ tone = 'accent', children }: { tone?: BadgeTone; childre
   );
 }
 
-// Round initial, e.g. "J" for James
-export function Avatar({ name }: { name?: string }) {
+const avatarSizes = {
+  sm: 'h-8 w-8 text-base',
+  md: 'h-12 w-12 text-2xl',
+};
+
+// Round initial, e.g. "J" for James. Small in tables.
+export function Avatar({ name, size = 'md' }: { name?: string; size?: keyof typeof avatarSizes }) {
   const initial = name?.trim().charAt(0).toUpperCase() || '?';
   return (
-    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent-600 text-2xl font-light text-accent-50">
+    <div
+      className={`flex shrink-0 items-center justify-center rounded-full bg-accent-600 font-light text-accent-50 ${avatarSizes[size]}`}
+    >
       {initial}
     </div>
   );

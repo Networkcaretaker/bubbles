@@ -60,6 +60,32 @@ export function Card({ title, subtitle, avatar, badge, expanded = false, onToggl
   );
 }
 
+interface TileProps {
+  to: string; // The record's page
+  title: ReactNode;
+  subtitle?: ReactNode; // Hidden on phones, where tiles are narrow
+  avatar?: ReactNode;
+  badge?: ReactNode;
+}
+
+// Small square-ish card for the tiles view (DataList layout="tiles"): avatar, title and badge stacked and centred.
+// The whole tile opens the record.
+export function Tile({ to, title, subtitle, avatar, badge }: TileProps) {
+  return (
+    <Link
+      to={to}
+      className={`${panelClass} flex min-w-0 flex-col items-center gap-1.5 p-2 text-center md:p-3`}
+    >
+      {avatar}
+      <div className="w-full min-w-0">
+        <p className="truncate text-sm font-medium text-white">{title}</p>
+        {subtitle && <p className="hidden truncate text-xs font-medium text-accent-300 md:block">{subtitle}</p>}
+      </div>
+      {badge}
+    </Link>
+  );
+}
+
 // A titled block inside a card, e.g. "Client Jobs"
 export function CardSection({ title, children }: { title?: string; children: ReactNode }) {
   return (

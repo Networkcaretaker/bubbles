@@ -8,7 +8,7 @@ interface SettingsState {
 }
 
 // Falls back to memory-only storage if the browser blocks localStorage (e.g. some private windows)
-const safeStorage = createJSONStorage(() => {
+export const safeStorage = createJSONStorage(() => {
   try {
     localStorage.setItem('bubbles-test', '1');
     localStorage.removeItem('bubbles-test');

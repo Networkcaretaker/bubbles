@@ -73,6 +73,13 @@ Old sections keep working on the old theme until they are rebuilt.
 - [x] Everyone can edit their own name and phone; email and role need user-edit permission (checked in `updateUser`)
 - [x] Email can't be changed after a user is created (form, app and `updateUser` all refuse it)
 - [x] Hide the users list while the "New user" form is open
+- [x] List views (James, 2026-11-21), tried on Users first: header switch between Cards, Tiles (3 across on a phone,
+      6 on desktop) and Table (desktop only; sortable Name / Email / Role, row opens the user). The choice is saved
+      per list on this device; a saved Table shows as Cards on a phone. Shared: `DataList layout="tiles"`, `Tile`,
+      `DataTable` + `TableAction`, `ViewSwitcher`, `useListView('users')`, `Avatar size="sm"`
+- [x] Sidebar shows the user's name instead of their email (email in the tooltip). The login's `displayName` is kept
+      the same as the user record's name (`useLoginNameSync`): fixes older logins without one and refreshes after a rename
+- [ ] Check the views on phone and desktop (James); then decide which other lists get them
 - [ ] Later: change password section on the user profile page
 - [ ] Later: activity log and personal settings on the user page
 - [ ] Later: who can see the Users list and other people's pages (role rules task)

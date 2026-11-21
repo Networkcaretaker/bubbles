@@ -53,6 +53,7 @@ function ScrollHint({ direction, onClick }: { direction: 'up' | 'down'; onClick:
 
 export function Sidebar() {
   const email = useAuthStore((state) => state.user?.email);
+  const name = useAuthStore((state) => state.displayName);
   const scrollRef = useRef<HTMLElement>(null);
   const [more, setMore] = useState({ up: false, down: false });
 
@@ -97,9 +98,9 @@ export function Sidebar() {
       </div>
 
       <div className="mt-4 space-y-1 border-t border-accent-500/40 pt-4">
-        <NavLink to="/profile" className={linkClass} title="My profile">
+        <NavLink to="/profile" className={linkClass} title={email ? `My profile (${email})` : 'My profile'}>
           <CircleUser className="h-5 w-5 shrink-0" />
-          <span className="truncate">{email ?? 'My Profile'}</span>
+          <span className="truncate">{name || email || 'My Profile'}</span>
         </NavLink>
         <button onClick={authService.signOut} className={`${linkClass({ isActive: false })} w-full`}>
           <LogOut className="h-5 w-5" />
