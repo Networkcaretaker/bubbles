@@ -747,9 +747,29 @@ Decisions (James, 2026-11-21):
 - [ ] Yours: fill in Settings → Invoicing, then issue a test invoice and print it
 - Note: test invoices use up numbers in the dev project, so its series have gaps. The production project starts clean.
 
-### 10b – Payments *(next)*
-- Payments (cash · card · transfer; one payment can cover several invoices); paid / part paid / unpaid; unpaid per
-  client (account clients pay all on their day); the trip payment notes become payments
+### 10b – Payments
+Decisions (James, 2026-11-21): tick the invoices a payment covers (unpaid ones, oldest first, ticked with what's
+due); methods cash · card · bank transfer · Bizum; a driver's payment becomes a real payment on the invoice straight
+away (no invoice yet = a note to record); money on a corrected invoice moves to the work order's new invoice.
+- [x] `Payment` (`payments`): client, in / out (refund), date, method, amount, allocations per invoice (they add up to
+      the amount), reference, note, trip
+- [x] Invoices keep `amountPaid` and unpaid / part paid / paid, updated in the same transaction (the rules allow only
+      these and the corrected fields to change)
+- [x] Record payment: the client's unpaid invoices, oldest first; untick or lower an amount for a part payment. No
+      overpaying, only the client's own payable invoices, no invoice twice. A payment can't be edited; deleting one
+      (recorded by mistake) takes its amounts off the invoices again
+- [x] Corrected invoice: what was paid stays on it as the client's credit; issuing the work order's new invoice moves
+      it there (oldest payment first, up to the new total); anything left can be refunded (a payment out)
+- [x] Driver's payments: marking a delivery done with a payment records it on the invoice (not more than is due).
+      With no invoice yet it stays a note: Payments lists it under "to record". Undo is refused while it's recorded
+- [x] Billing → Payments: owed in total, credit, driver's payments to record, Record payment (choose a client),
+      every payment (delete)
+- [x] Invoice page: paid / due, its payments, Record payment, Refund credit. Invoices list: payment badge, credit
+      badge, filter unpaid / paid / credit
+- [x] Client page: Invoices and payments (what they owe, credit, Record payment, payments, all invoices)
+- [x] A client with payments can't be deleted
+- [x] Test: payments 26/26; invoices 25/25, trips 30/30, work orders 27/27 still pass
+- Driver's payments are cash or card (as in 9c); Bizum / transfer are recorded in the office
 
 ### 10c – VeriFactu *(before the legal date)*
 - Provider account and API key; a Cloud Function registers each invoice and correction; hash chain, QR code on the

@@ -1,4 +1,6 @@
-import { doc, getDoc, orderBy, writeBatch } from 'firebase/firestore';
+import { doc, getDoc, orderBy, runTransaction, writeBatch } from 'firebase/firestore';
+import { readInvoices, writePayment } from './payment_service';
+import { todayString } from '../functions/quote_functions';
 import { db } from './firebase/config';
 import { AppError, createCrudService, currentUserStamp, friendlyError, listWhere } from './firebase/crud';
 import type { RecordChanges } from './firebase/crud';
@@ -68,30 +70,49 @@ export const tripService = {
 
   // Marks a trip done (9c), with any payment the driver took. The work order moves on with it: a collection makes a
   // Scheduled order Received, a delivery makes it Delivered, recording the date (as when the status is moved by hand).
+  //
+  // A payment taken (10b, James 2026-11-21) becomes a real payment on the work order's invoice straight away (it can't
+  // be more than the invoice still owes). With no invoice yet it stays a note, listed on Payments as "to record".
   async markDone(id: string, payment: Pick<TripPayment, 'method' | 'amount' | 'note'> | null): Promise<Trip> {
-    const trip = await base.getOne(id);
-    if (trip.status === 'done') throw new AppError(`This ${tripKindLabel(trip.kind).toLowerCase()} is already done.`, 'invalid');
     if (payment && !(Number.isFinite(payment.amount) && payment.amount > 0)) throw new AppError('Enter the amount taken, more than €0.', 'invalid');
     const by = (await currentUserStamp()) ?? { uid: '', name: 'Unknown' };
     const now = new Date();
     const at = now.toISOString();
     try {
-      const orderRef = doc(db, 'work-orders', trip.workOrderId);
-      const orderDoc = await getDoc(orderRef);
-      const write = writeBatch(db);
-      write.update(doc(db, 'logistics', id), {
-        status: 'done',
-        doneAt: at,
-        doneBy: by,
-        payment: payment ? { method: payment.method, amount: Math.round(payment.amount * 100) / 100, note: payment.note.trim(), by, at } : null,
-        'timestamp.updatedAt': at,
+      await runTransaction(db, async (transaction) => {
+        const tripRef = doc(db, 'logistics', id);
+        const tripDoc = await transaction.get(tripRef);
+        if (!tripDoc.exists()) throw new AppError('This trip doesn’t exist. It may have been deleted.', 'not-found');
+        const trip = { ...(tripDoc.data() as Trip), id };
+        if (trip.status === 'done') throw new AppError(`This ${tripKindLabel(trip.kind).toLowerCase()} is already done.`, 'invalid');
+        const orderRef = doc(db, 'work-orders', trip.workOrderId);
+        const orderDoc = await transaction.get(orderRef);
+        const order = orderDoc.exists() ? { ...(orderDoc.data() as WorkOrder), id: orderDoc.id } : null;
+        const invoices = payment && order?.invoiceId ? await readInvoices(transaction, [order.invoiceId]) : new Map();
+
+        // Writes
+        const amount = payment ? Math.round(payment.amount * 100) / 100 : 0;
+        const recorded =
+          payment && order?.invoiceId
+            ? writePayment(
+                transaction,
+                { clientId: trip.clientId, date: todayString(now), method: payment.method, reference: '', note: payment.note, allocations: [{ invoiceId: order.invoiceId, amount }], tripId: id },
+                invoices,
+                by,
+              )
+            : null;
+        transaction.update(tripRef, {
+          status: 'done',
+          doneAt: at,
+          doneBy: by,
+          payment: payment ? { method: payment.method, amount, note: payment.note.trim(), by, at, paymentId: recorded?.id ?? null } : null,
+          'timestamp.updatedAt': at,
+        });
+        if (order) {
+          const status = trip.kind === 'collection' ? (order.status === 'scheduled' ? 'received' : null) : order.status === 'delivered' ? null : 'delivered';
+          if (status) transaction.update(orderRef, { status, ...datesForStatus(order, status, now), 'timestamp.updatedAt': at });
+        }
       });
-      if (orderDoc.exists()) {
-        const order = { ...(orderDoc.data() as WorkOrder), id: orderDoc.id };
-        const status = trip.kind === 'collection' ? (order.status === 'scheduled' ? 'received' : null) : order.status === 'delivered' ? null : 'delivered';
-        if (status) write.update(orderRef, { status, ...datesForStatus(order, status, now), 'timestamp.updatedAt': at });
-      }
-      await write.commit();
     } catch (error) {
       throw friendlyError('mark the trip done', error);
     }
@@ -99,8 +120,10 @@ export const tripService = {
   },
 
   // Back to planned, e.g. marked done by mistake. The payment note is cleared; the work order's status stays as it is
-  // (move it back by hand if needed).
+  // (move it back by hand if needed). Refused while its payment is recorded: delete that payment first.
   async reopen(id: string): Promise<Trip> {
+    const trip = await base.getOne(id);
+    if (trip.payment?.paymentId) throw new AppError('Its payment has been recorded. Delete the payment first (Billing → Payments), then undo.', 'invalid');
     return base.update(id, { status: 'planned', doneAt: null, doneBy: null, payment: null });
   },
 

@@ -2,6 +2,10 @@ import type { Address } from '../types/shared_interface';
 import type { JobType } from '../types/client_interface';
 import { emojiMap } from '../types/client_interface';
 
+// A plain day ("2026-11-21") as "21 Nov 2026", with no time (read at midday so time zones can't move the day)
+export const formatDay = (day?: string | null) =>
+  day ? new Date(`${day.slice(0, 10)}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+
 export const formatDate = (dateString?: string) => {
     if (!dateString) return 'N/A';
     return new Date(dateString).toLocaleDateString('en-GB', {

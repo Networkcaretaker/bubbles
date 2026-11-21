@@ -10,13 +10,14 @@ import { Button } from '../../components/ui/Button';
 import { Field, FormActions, Input } from '../../components/ui/Form';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { formatEuro } from '../../functions/catalog_functions';
-import { formatDate } from '../../functions/shared_functions';
+import { formatDay } from '../../functions/shared_functions';
 import { invoiceKindLabel } from '../../functions/invoice_functions';
 import { invoiceHooks } from '../../hooks/invoiceHooks';
 import { workOrderHooks } from '../../hooks/workOrderHooks';
 import { workOrderNumber } from '../../functions/work_order_functions';
 import { toast } from '../../stores/toastStore';
 import { InvoiceDocument } from './Document';
+import PaymentsSection from './PaymentsSection';
 
 export default function Page() {
   const { id } = useParams<{ id: string }>();
@@ -79,7 +80,7 @@ export default function Page() {
           {invoice.status === 'corrected' && <Badge tone="muted">Corrected</Badge>}
         </div>
         <p className="text-xs text-accent-300">
-          {formatEuro(invoice.total)} incl. IVA · issued {formatDate(invoice.issueDate)}
+          {formatEuro(invoice.total)} incl. IVA · issued {formatDay(invoice.issueDate)}
           {invoice.createdBy && ` by ${invoice.createdBy.name}`}
         </p>
       </Panel>
@@ -115,6 +116,8 @@ export default function Page() {
         )}
         {correcting && <CorrectForm code={invoice.code} onSubmit={handleCorrect} onCancel={() => setCorrecting(false)} submitting={correct.isPending} />}
       </Section>
+
+      <PaymentsSection invoice={invoice} />
 
       <InvoiceDocument invoice={invoice} />
     </BasePage>

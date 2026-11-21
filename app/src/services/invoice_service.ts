@@ -21,6 +21,11 @@ import { formatEuro } from '../functions/catalog_functions';
 import { todayString } from '../functions/quote_functions';
 import { workOrderNumber } from '../functions/work_order_functions';
 import { EMPTY_INVOICING } from './settings_service';
+import { paymentService, readInvoices } from './payment_service';
+import type { Payment } from '../types/payment_interface';
+import { invoiceCredit, paymentStatusFor } from '../functions/payment_functions';
+
+const round2 = (value: number) => Math.round(value * 100) / 100;
 
 const base = createCrudService<Invoice>('invoices', { label: 'invoice', sort: [orderBy('timestamp.createdAt', 'desc')] });
 
@@ -43,6 +48,12 @@ export const invoiceService = {
   // then locked until the invoice is corrected.
   async issue(workOrderId: string, kind: InvoiceKind, today = todayString()): Promise<Invoice> {
     const createdBy = await currentUserStamp();
+    // Corrected invoices still holding the client's money, and their payments (re-read inside the transaction)
+    const withCredit = (await invoiceService.getForWorkOrder(workOrderId)).filter((entry) => invoiceCredit(entry) > 0);
+    const credit = {
+      invoiceIds: withCredit.map((entry) => entry.id),
+      paymentIds: [...new Set((await Promise.all(withCredit.map((entry) => paymentService.getForInvoice(entry.id)))).flat().map((payment) => payment.id))],
+    };
     try {
       return await runTransaction(db, async (transaction) => {
         const orderRef = doc(db, 'work-orders', workOrderId);
@@ -103,12 +114,48 @@ export const invoiceService = {
           correctionReason: null,
           correctedById: null,
           correctedByCode: null,
+          amountPaid: 0,
+          paymentStatus: 'unpaid',
           timestamp: { createdAt: now, updatedAt: now },
           createdBy,
         };
+
+        // Credit (10b): money paid on this work order's corrected invoices moves to the new one, oldest payment first,
+        // up to its total. Anything left stays as credit on the corrected invoice, to refund.
+        const creditInvoices = await readInvoices(transaction, credit.invoiceIds);
+        const creditPayments = (await Promise.all(credit.paymentIds.map((id) => transaction.get(doc(db, 'payments', id)))))
+          .filter((snap) => snap.exists())
+          .map((snap) => ({ ...(snap.data() as Payment), id: snap.id }))
+          .sort((a, b) => (a.timestamp?.createdAt ?? '').localeCompare(b.timestamp?.createdAt ?? ''));
+        let room = invoice.total;
+        const creditPaid = new Map([...creditInvoices.values()].map((entry) => [entry.id, entry.amountPaid ?? 0]));
+        for (const payment of creditPayments) {
+          let moved = 0;
+          const allocations = payment.allocations.map((entry) => {
+            if (room <= 0.005 || entry.amount <= 0 || invoiceCredit(creditInvoices.get(entry.invoiceId) ?? { status: 'issued' }) <= 0) return entry;
+            const move = round2(Math.min(entry.amount, room));
+            room = round2(room - move);
+            moved = round2(moved + move);
+            creditPaid.set(entry.invoiceId, round2((creditPaid.get(entry.invoiceId) ?? 0) - move));
+            return { ...entry, amount: round2(entry.amount - move) };
+          });
+          if (!moved) continue;
+          const kept = allocations.filter((entry) => Math.abs(entry.amount) > 0.005);
+          const next = [...kept, { invoiceId: ref.id, invoiceCode: code, amount: moved }];
+          transaction.update(doc(db, 'payments', payment.id), { allocations: next, invoiceIds: [...new Set(next.map((entry) => entry.invoiceId))], 'timestamp.updatedAt': now });
+          invoice.amountPaid = round2((invoice.amountPaid ?? 0) + moved);
+        }
+        invoice.paymentStatus = paymentStatusFor(invoice.total, invoice.amountPaid ?? 0);
+
         transaction.set(counterRef, { last: number }, { merge: true });
         transaction.set(ref, invoice);
         transaction.update(orderRef, { invoiceId: ref.id, invoiceCode: code, 'timestamp.updatedAt': now });
+        for (const [id, paid] of creditPaid) {
+          const old = creditInvoices.get(id)!;
+          if (Math.abs(paid - (old.amountPaid ?? 0)) > 0.005) {
+            transaction.update(doc(db, 'invoices', id), { amountPaid: Math.max(0, paid), paymentStatus: paymentStatusFor(old.total, Math.max(0, paid)), 'timestamp.updatedAt': now });
+          }
+        }
         return invoice;
       });
     } catch (error) {
@@ -158,6 +205,8 @@ export const invoiceService = {
           correctionReason: why,
           correctedById: null,
           correctedByCode: null,
+          amountPaid: 0, // Not paid itself: money on the original stays there as credit
+          paymentStatus: 'unpaid',
           timestamp: { createdAt: now, updatedAt: now },
           createdBy,
         };

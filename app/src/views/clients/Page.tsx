@@ -26,6 +26,7 @@ import { ContactInfoForm, DetailsForm } from './Form';
 import LinkedContactsSection from '../contacts/LinkedContactsSection';
 import ClientJobsSection from './ClientJobsSection';
 import LinkedWorkOrdersSection from '../work-orders/LinkedWorkOrdersSection';
+import InvoicesSection from './InvoicesSection';
 import { NotesSection } from '../../components/notes/NotesSection';
 import { useSectionEditing } from '../../hooks/useSectionEditing';
 
@@ -217,6 +218,9 @@ export default function Page() {
 
       {/* Work orders across all the client's jobs */}
       <LinkedWorkOrdersSection kind="client" client={client} />
+
+      {/* What they owe, credit and payments (Phase 10b) */}
+      <InvoicesSection client={client} />
 
       {/* Notes */}
       <NotesSection collection="clients" record={client} placeholder="e.g. Prefers WhatsApp to email" />

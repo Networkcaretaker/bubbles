@@ -19,6 +19,7 @@ export interface TripPayment {
   note: string;
   by: CreatedBy;
   at: string;
+  paymentId?: string | null; // The payment it became (10b); null = still to record (the work order had no invoice yet)
 }
 
 // One collection or delivery for a work order (Phase 9b). Stored in 'logistics' (James, 2026-11-16). Created from the

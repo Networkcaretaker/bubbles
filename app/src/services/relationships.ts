@@ -5,6 +5,7 @@ import type { UsageCheck } from './firebase/usage';
 export const USED_BY: Record<string, UsageCheck[]> = {
   clients: [
     { collection: 'invoices', field: 'clientId', label: 'invoice' },
+    { collection: 'payments', field: 'clientId', label: 'payment' },
     { collection: 'work-orders', field: 'clientId', label: 'work order' },
     { collection: 'quotes', field: 'clientId', label: 'quote' },
   ],

@@ -92,6 +92,7 @@ export function TripRow({ trip, order, client, name, packages, showDay }: TripRo
           {trip.payment && (
             <span className="flex items-center gap-1 text-accent-200">
               <Euro className="h-3 w-3" /> {formatTripPayment(trip.payment)}
+              <span className={trip.payment.paymentId ? 'text-success-300' : 'text-warning-300'}>{trip.payment.paymentId ? '· recorded' : '· to record (Billing → Payments)'}</span>
             </span>
           )}
           <button type="button" onClick={handleReopen} disabled={reopen.isPending} className="flex items-center gap-1 underline hover:text-white">

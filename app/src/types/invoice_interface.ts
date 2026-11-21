@@ -14,6 +14,8 @@ export type InvoiceSeries = 'F' | 'T' | 'R';
 // issued; corrected = cancelled in full by a corrective invoice (still kept, never deleted)
 export type InvoiceStatus = 'issued' | 'corrected';
 
+export type InvoicePaymentStatus = 'unpaid' | 'part' | 'paid';
+
 // Who issues or receives the invoice, copied when it's issued so later changes don't alter it
 export interface InvoiceParty {
   name: string;
@@ -66,6 +68,11 @@ export interface Invoice {
   // On a corrected invoice: the corrective invoice that cancelled it
   correctedById?: string | null;
   correctedByCode?: string | null;
+  // Payments (10b): the sum allocated to it, and its state. Not set on invoices issued before 10b (= unpaid).
+  // On a corrected invoice, money still allocated to it is the client's credit: it moves to the work order's next
+  // invoice when that's issued, and anything left over is refunded.
+  amountPaid?: number;
+  paymentStatus?: InvoicePaymentStatus;
   timestamp?: Timestamp;
   createdBy?: CreatedBy; // Who issued it
 }

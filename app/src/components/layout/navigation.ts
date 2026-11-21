@@ -25,6 +25,7 @@ import {
   Truck,
   Map as MapIcon,
   Route,
+  Banknote,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -70,6 +71,7 @@ export const navigation: NavGroup[] = [
     items: [
       { name: 'Quotes', href: '/quotes', icon: FileText },
       { name: 'Invoices', href: '/invoices', icon: Receipt },
+      { name: 'Payments', href: '/payments', icon: Banknote },
     ],
   },
   {
