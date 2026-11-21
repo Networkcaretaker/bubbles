@@ -8,7 +8,7 @@ import { Badge } from '../../components/ui/Badge';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { RecordSection } from '../../components/ui/RecordSection';
 import type { ClientJob } from '../../types/client_job_interface';
-import { jobTypeName } from '../../functions/client_functions';
+import { JOB_STATUS_TONES, clientJobStatusLabel, jobTypeName } from '../../functions/client_functions';
 import { formatAddress } from '../../functions/shared_functions';
 import { clientHooks, clientJobHooks } from '../../hooks/clientHooks';
 import { toast } from '../../stores/toastStore';
@@ -79,7 +79,6 @@ export default function Page() {
     navigate('/client-jobs');
   };
 
-  const active = job.status === 'active';
 
   return (
     <BasePage
@@ -100,7 +99,7 @@ export default function Page() {
             <p className="truncate text-lg font-bold text-white">{job.name}</p>
             <p className="truncate text-xs font-medium text-accent-300">{client?.name ?? 'No client'}</p>
           </div>
-          <Badge tone={active ? 'success' : 'muted'}>{active ? 'Active' : 'Inactive'}</Badge>
+          <Badge tone={JOB_STATUS_TONES[job.status]}>{clientJobStatusLabel(job.status)}</Badge>
         </div>
       </Panel>
 
@@ -134,7 +133,7 @@ export default function Page() {
               <span className="text-muted-300">Type:</span> {jobTypeName(job.jobType)}
             </p>
             <p>
-              <span className="text-muted-300">Status:</span> {active ? 'Active' : 'Inactive'}
+              <span className="text-muted-300">Status:</span> {clientJobStatusLabel(job.status)}{job.status === 'pending' && ' (becomes Active with its first work order)'}
             </p>
           </>
         )}

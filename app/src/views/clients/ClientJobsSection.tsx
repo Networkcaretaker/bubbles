@@ -73,6 +73,7 @@ export default function ClientJobsSection({ client }: { client: Client }) {
           <span className="flex shrink-0 items-center gap-2 text-accent-400">
             {jobTypeName(job.jobType)}
             {job.status === 'inactive' && <Badge tone="muted">Inactive</Badge>}
+            {job.status === 'pending' && <Badge tone="accent">Pending</Badge>}
           </span>
         </div>
       ))}

@@ -21,6 +21,18 @@ export const clientHooks = {
     });
   },
 
+  // A new enquiry: Prospect client + Pending Client Job (8h), so refresh both
+  useQuickAddProspect() {
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationFn: clientService.quickAddProspect,
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ['client-jobs'] });
+        return queryClient.invalidateQueries({ queryKey: ['clients'] });
+      },
+    });
+  },
+
   // Walk-in quick add: creates a client and its "General" Client Job, so refresh both
   useQuickAddWalkIn() {
     const queryClient = useQueryClient();

@@ -10,6 +10,8 @@ import { USED_BY } from './relationships';
 import { workOrderNumber } from '../functions/work_order_functions';
 import { expectedFromQuote, startableQuotes } from '../functions/quote_functions';
 import type { Quote } from '../types/quote_interface';
+import type { Client } from '../types/client_interface';
+import type { ClientJob } from '../types/client_job_interface';
 
 const base = createCrudService<WorkOrder>('work-orders', {
   label: 'work order',
@@ -26,6 +28,7 @@ export const workOrderService = {
   // so two people creating orders at the same time never get the same number.
   // Started from a quote (8g, `quoteId`): the quote must still be startable for this Client Job; its expected
   // quantities become the expected items, and a one-off quote for the next work order is linked to this one.
+  // Its Client Job (if Pending) and client (if Prospect) become Active (8h).
   async create(data: NewRecord<WorkOrder>): Promise<WorkOrder> {
     try {
       const createdBy = await currentUserStamp();
@@ -37,9 +40,15 @@ export const workOrderService = {
         if (quoteRef && (!quote || !startableQuotes([quote], data.clientId, data.clientJobId).length)) {
           throw new AppError('That quote can’t start this work order: it must be Accepted, not expired, for this client and Client Job, and not used by another work order.', 'invalid');
         }
+        // A Pending Client Job and a Prospect client (8h) become Active with their first work order
+        const jobRef = doc(db, 'client-jobs', data.clientJobId);
+        const clientRef = doc(db, 'clients', data.clientId);
+        const [jobDoc, clientDoc] = await Promise.all([transaction.get(jobRef), transaction.get(clientRef)]);
         const number = ((counter.data()?.last as number | undefined) ?? 0) + 1;
         const ref = doc(collection(db, 'work-orders'));
         const now = new Date().toISOString();
+        if (jobDoc.exists() && (jobDoc.data() as ClientJob).status === 'pending') transaction.update(jobRef, { status: 'active', 'timestamp.updatedAt': now });
+        if (clientDoc.exists() && (clientDoc.data() as Client).status === 'prospect') transaction.update(clientRef, { status: 'active', 'timestamp.updatedAt': now });
         const expected = quote ? expectedFromQuote(quote) : [];
         const record: WorkOrder = {
           ...data,

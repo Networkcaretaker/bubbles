@@ -95,8 +95,12 @@ export default function Main() {
       return; // The error message is shown automatically; keep the form open
     }
     toast.success(`Work order ${workOrderNumber(created)} created${values.quoteId ? ' from the quote' : ''}`);
-    // Started from a quote: a one-off quote is now linked to it
+    // Started from a quote: a one-off quote is now linked to it. A Pending job / Prospect client is now Active (8h).
     if (values.quoteId) queryClient.invalidateQueries({ queryKey: ['quotes'] });
+    if (values.client.kind === 'existing') {
+      queryClient.invalidateQueries({ queryKey: ['client-jobs'] });
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+    }
     // Starting from a previous order: copy its batches. If that fails the order still exists, and the copy can be
     // tried again from its page.
     if (values.copyFromId) {

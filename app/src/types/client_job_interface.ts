@@ -3,7 +3,8 @@ import type { JobType } from './client_interface';
 import type { ItemCategory } from './item_interface';
 import type { Note } from './note_interface';
 
-export type ClientJobStatus = 'active' | 'inactive';
+// pending = a new job waiting for its first work order (e.g. quoted, 8h); that work order makes it active
+export type ClientJobStatus = 'active' | 'pending' | 'inactive';
 
 // How carefully to look for stains: basic = very bad stains only, detailed = every stain (yacht-style)
 export type InspectionLevel = 'basic' | 'standard' | 'detailed';

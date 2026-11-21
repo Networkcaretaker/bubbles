@@ -28,7 +28,7 @@ export default function Card({ job, clientName, expanded, onToggle }: CardProps)
       title={job.name}
       subtitle={`${jobTypeName(job.jobType)} · ${clientName ?? 'No client'}`}
       avatar={<JobIcon job={job} />}
-      badge={job.status === 'inactive' ? <Badge tone="muted">Inactive</Badge> : undefined}
+      badge={job.status === 'inactive' ? <Badge tone="muted">Inactive</Badge> : job.status === 'pending' ? <Badge tone="accent">Pending</Badge> : undefined}
       expanded={expanded}
       onToggle={onToggle}
     >

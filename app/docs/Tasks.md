@@ -624,6 +624,17 @@ start from the New work order form and from an accepted quote's page; only Accep
       quote (back to "next work order") instead of being blocked by it
 - [x] Checks: quote start 17/17; quotes 24/24, quote pricing 21/21, work orders 27/27, expected 15/15 still pass
 
+**8h – Quotes for new clients** (James, 2026-11-21: a quote is often the first thing made, e.g. a WhatsApp enquiry;
+the client status is the existing **Prospect**, jobs get a new **Pending**; the quick form has an optional phone)
+- [x] Client Jobs: new status Pending (badge on the job lists and page; in the status dropdowns)
+- [x] Quote form: "New client" next to Client (name, type, optional phone, first Client Job's name and type), creating
+      a Prospect client and a Pending job together and choosing them; "New Client Job" next to Client Job (name, type),
+      Pending. Prospect / pending shown in the dropdowns; inactive clients and jobs hidden there
+- [x] The first work order for a Pending job makes it Active, and a Prospect client Active, in the same transaction as
+      its number (accepting the quote doesn't change them)
+- [x] The walk-in quick add and the new enquiry share one "client + first job" function
+- [x] Checks: prospect 9/9; quote start 17/17, work orders 27/27 still pass
+
 Phase 8 is done. Still open from the outline: how a client's **fixed prices** are stored (a repeatable quote covers
 it for now).
 

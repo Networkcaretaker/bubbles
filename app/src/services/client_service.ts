@@ -4,11 +4,57 @@ import { AppError, createCrudService, currentUserStamp, friendlyError } from './
 import type { NewRecord } from './firebase/crud';
 import { assertNotInUse } from './firebase/usage';
 import { USED_BY } from './relationships';
-import type { Client } from '../types/client_interface';
+import type { Client, ClientType, JobType } from '../types/client_interface';
 import type { ClientJob } from '../types/client_job_interface';
 import { NEW_CLIENT_DEFAULTS, NEW_CLIENT_JOB_DEFAULTS } from '../functions/client_functions';
 
 const base = createCrudService<Client>('clients', { label: 'client', sort: [orderBy('name')] });
+
+// A client and its first Client Job, created together (one write), with the usual defaults
+async function addClientWithJob(
+  clientValues: Pick<Client, 'name' | 'phone' | 'clientType' | 'status'>,
+  jobValues: Pick<ClientJob, 'name' | 'jobType' | 'status'>,
+  action: string,
+): Promise<{ client: Client; job: ClientJob }> {
+  if (!clientValues.name.trim()) throw new AppError('Enter a name', 'invalid');
+  try {
+    const now = new Date().toISOString();
+    const createdBy = await currentUserStamp();
+    const timestamp = { createdAt: now, updatedAt: now };
+    const clientRef = doc(collection(db, 'clients'));
+    const jobRef = doc(collection(db, 'client-jobs'));
+    const client: Client = {
+      ...NEW_CLIENT_DEFAULTS,
+      ...clientValues,
+      id: clientRef.id,
+      name: clientValues.name.trim(),
+      phone: (clientValues.phone ?? '').trim(),
+      email: '',
+      address: {},
+      timestamp,
+      createdBy,
+    };
+    const job: ClientJob = {
+      ...NEW_CLIENT_JOB_DEFAULTS,
+      ...jobValues,
+      id: jobRef.id,
+      name: jobValues.name.trim(),
+      clientId: clientRef.id,
+      address: {},
+      washProgramIds: [],
+      notes: [],
+      timestamp,
+      createdBy,
+    };
+    const batch = writeBatch(db);
+    batch.set(clientRef, client);
+    batch.set(jobRef, job);
+    await batch.commit();
+    return { client, job };
+  } catch (error) {
+    throw friendlyError(action, error);
+  }
+}
 
 export const clientService = {
   ...base,
@@ -18,47 +64,23 @@ export const clientService = {
 
   // Walk-in (e.g. a tourist): just a name and phone. Creates the client (type Individual, pays on receipt) and its
   // "General" Client Job together, so work orders can be booked straight away. Returns both.
-  async quickAddWalkIn({ name, phone }: { name: string; phone: string }): Promise<{ client: Client; job: ClientJob }> {
-    if (!name.trim()) throw new AppError('Enter a name', 'invalid');
-    try {
-      const now = new Date().toISOString();
-      const createdBy = await currentUserStamp();
-      const timestamp = { createdAt: now, updatedAt: now };
-      const clientRef = doc(collection(db, 'clients'));
-      const jobRef = doc(collection(db, 'client-jobs'));
-      const client: Client = {
-        ...NEW_CLIENT_DEFAULTS,
-        id: clientRef.id,
-        name: name.trim(),
-        phone: phone.trim(),
-        email: '',
-        address: {},
-        clientType: 'individual',
-        status: 'active',
-        timestamp,
-        createdBy,
-      };
-      const job: ClientJob = {
-        ...NEW_CLIENT_JOB_DEFAULTS,
-        id: jobRef.id,
-        name: 'General',
-        jobType: 'general',
-        status: 'active',
-        clientId: clientRef.id,
-        address: {},
-        washProgramIds: [],
-        notes: [],
-        timestamp,
-        createdBy,
-      };
-      const batch = writeBatch(db);
-      batch.set(clientRef, client);
-      batch.set(jobRef, job);
-      await batch.commit();
-      return { client, job };
-    } catch (error) {
-      throw friendlyError('add the walk-in client', error);
-    }
+  quickAddWalkIn({ name, phone }: { name: string; phone: string }): Promise<{ client: Client; job: ClientJob }> {
+    return addClientWithJob(
+      { name, phone, clientType: 'individual', status: 'active' },
+      { name: 'General', jobType: 'general', status: 'active' },
+      'add the walk-in client',
+    );
+  },
+
+  // A new enquiry, e.g. a WhatsApp message asking for a quote (8h): name, type and phone, with its first Client Job
+  // (name and type). The client starts as Prospect and the job as Pending, until its first work order makes them Active.
+  quickAddProspect(values: { name: string; phone: string; clientType: ClientType; jobName: string; jobType: JobType }): Promise<{ client: Client; job: ClientJob }> {
+    if (!values.jobName.trim()) return Promise.reject(new AppError('Enter a name for the Client Job', 'invalid'));
+    return addClientWithJob(
+      { name: values.name, phone: values.phone, clientType: values.clientType, status: 'prospect' },
+      { name: values.jobName, jobType: values.jobType, status: 'pending' },
+      'add the new client',
+    );
   },
 
   // Deletes the client and its Client Jobs, and unlinks its contacts (contacts are kept). All in one go.

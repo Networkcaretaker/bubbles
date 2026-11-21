@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, UserPlus, X } from 'lucide-react';
 import type { QuotePrice } from '../../types/quote_interface';
+import type { ClientType, JobType } from '../../types/client_interface';
+import { CLIENT_TYPE_OPTIONS, JOB_TYPE_OPTIONS } from '../../functions/client_functions';
+import { toast } from '../../stores/toastStore';
 import type { CatalogItem, ItemSize } from '../../types/item_interface';
 import type { PricingUnit, Service } from '../../types/service_interface';
 import { Field, FieldRow, FormActions, Input, Select, Textarea } from '../../components/ui/Form';
@@ -14,6 +17,105 @@ import { toWholeNumber } from '../../functions/shared_functions';
 import { clientHooks, clientJobHooks } from '../../hooks/clientHooks';
 import { workOrderHooks } from '../../hooks/workOrderHooks';
 import type { QuoteValues } from '../../services/quote_service';
+
+// ---------- Quick add (8h): a new enquiry's client and job, without leaving the quote ----------
+
+const panelClass = 'space-y-2 rounded-lg border border-accent-500/30 bg-brand-900/30 p-3';
+
+// A new client (Prospect) with its first Client Job (Pending): both become Active with their first work order
+function NewProspectPanel({ onAdded }: { onAdded: (clientId: string, clientJobId: string) => void }) {
+  const add = clientHooks.useQuickAddProspect();
+  const [values, setValues] = useState({ name: '', clientType: '' as ClientType | '', phone: '', jobName: '', jobType: '' as JobType | '' });
+  const [error, setError] = useState<string>();
+  const set = (changes: Partial<typeof values>) => setValues((current) => ({ ...current, ...changes }));
+
+  const submit = async () => {
+    if (!values.name.trim()) return setError('Enter the client’s name');
+    if (!values.clientType) return setError('Choose the client type');
+    if (!values.jobName.trim()) return setError('Enter a name for the Client Job, e.g. Villa Sol');
+    if (!values.jobType) return setError('Choose the job type');
+    setError(undefined);
+    let added;
+    try {
+      added = await add.mutateAsync({ name: values.name, phone: values.phone, clientType: values.clientType, jobName: values.jobName, jobType: values.jobType });
+    } catch {
+      return;
+    }
+    toast.success(`${added.client.name} added as a Prospect`);
+    onAdded(added.client.id, added.job.id);
+  };
+
+  return (
+    <div className={panelClass}>
+      <p className="font-bold text-white">New client</p>
+      <FieldRow>
+        <Field label="Name" required>
+          <Input value={values.name} onChange={(e) => set({ name: e.target.value })} autoFocus />
+        </Field>
+        <Field label="Type" required>
+          <Select placeholder="Choose…" options={CLIENT_TYPE_OPTIONS} value={values.clientType} onChange={(e) => set({ clientType: e.target.value as ClientType })} />
+        </Field>
+      </FieldRow>
+      <Field label="Phone" hint="Optional, e.g. the WhatsApp number">
+        <Input type="tel" value={values.phone} onChange={(e) => set({ phone: e.target.value })} />
+      </Field>
+      <FieldRow>
+        <Field label="Client Job" required>
+          <Input value={values.jobName} onChange={(e) => set({ jobName: e.target.value })} placeholder="e.g. Villa Sol" />
+        </Field>
+        <Field label="Job type" required>
+          <Select placeholder="Choose…" options={JOB_TYPE_OPTIONS} value={values.jobType} onChange={(e) => set({ jobType: e.target.value as JobType })} />
+        </Field>
+      </FieldRow>
+      <p className="text-xs text-muted-300">The client starts as a Prospect and the job as Pending. Both become Active with their first work order. Other details can be added later.</p>
+      {error && <p className="text-xs text-danger-300">{error}</p>}
+      <Button icon={UserPlus} onClick={submit} loading={add.isPending}>
+        Add client
+      </Button>
+    </div>
+  );
+}
+
+// A new Client Job (Pending) for the chosen client
+function NewJobPanel({ clientId, onAdded }: { clientId: string; onAdded: (clientJobId: string) => void }) {
+  const create = clientJobHooks.useCreate();
+  const [name, setName] = useState('');
+  const [jobType, setJobType] = useState<JobType | ''>('');
+  const [error, setError] = useState<string>();
+
+  const submit = async () => {
+    if (!name.trim()) return setError('Enter a name for the Client Job, e.g. Villa Sol');
+    if (!jobType) return setError('Choose the job type');
+    setError(undefined);
+    let job;
+    try {
+      job = await create.mutateAsync({ name: name.trim(), jobType, status: 'pending', clientId, address: {}, notes: [] });
+    } catch {
+      return;
+    }
+    toast.success(`${job.name} added as Pending`);
+    onAdded(job.id);
+  };
+
+  return (
+    <div className={panelClass}>
+      <p className="font-bold text-white">New Client Job</p>
+      <FieldRow>
+        <Field label="Name" required>
+          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Villa Sol" autoFocus />
+        </Field>
+        <Field label="Job type" required>
+          <Select placeholder="Choose…" options={JOB_TYPE_OPTIONS} value={jobType} onChange={(e) => setJobType(e.target.value as JobType)} />
+        </Field>
+      </FieldRow>
+      <p className="text-xs text-muted-300">It starts as Pending and becomes Active with its first work order.</p>
+      {error && <p className="text-xs text-danger-300">{error}</p>}
+      <Button icon={Plus} onClick={submit} loading={create.isPending}>
+        Add Client Job
+      </Button>
+    </div>
+  );
+}
 
 // ---------- Details: who it's for, expiry, discount, fixed price, notes ----------
 
@@ -41,6 +143,7 @@ export function QuoteDetailsForm({ initial, onSubmit, onCancel, submitting, subm
   const [fixedPrice, setFixedPrice] = useState(initial.fixedPrice === null ? '' : String(initial.fixedPrice));
   const [notes, setNotes] = useState(initial.notes);
   const [error, setError] = useState<string>();
+  const [adding, setAdding] = useState<'client' | 'job' | null>(null); // The quick "new client" / "new job" panel open
 
   const { data: clients = [] } = clientHooks.useList();
   const { data: jobs = [] } = clientJobHooks.useForClient(clientId || undefined);
@@ -74,30 +177,52 @@ export function QuoteDetailsForm({ initial, onSubmit, onCancel, submitting, subm
         <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Villa Sol rates 2027" aria-invalid={Boolean(error)} />
       </Field>
       <Field label="Client" required hint={lockClient ? "A quote stays with its client. Make a new quote for another client." : undefined}>
-        <Select
-          placeholder="Choose a client…"
-          options={clients.map((client) => ({ value: client.id, label: client.name }))}
-          value={clientId}
-          onChange={(e) => {
-            setClientId(e.target.value);
-            setClientJobId('');
-            setWorkOrderId('');
-          }}
-          disabled={lockClient}
-        />
-      </Field>
-      <FieldRow>
-        <Field label="Client Job" hint="Leave on All jobs for the client's standard prices">
+        <div className="flex items-center gap-2">
           <Select
-            placeholder="All jobs"
-            options={jobs.map((job) => ({ value: job.id, label: job.name }))}
-            value={clientJobId}
+            placeholder="Choose a client…"
+            options={clients
+              .filter((client) => client.status !== 'inactive' || client.id === clientId)
+              .map((client) => ({ value: client.id, label: client.status === 'prospect' ? `${client.name} (prospect)` : client.name }))}
+            value={clientId}
             onChange={(e) => {
-              setClientJobId(e.target.value);
+              setClientId(e.target.value);
+              setClientJobId('');
               setWorkOrderId('');
             }}
-            disabled={!clientId}
+            disabled={lockClient}
           />
+          {!lockClient && <IconButton icon={adding === 'client' ? X : UserPlus} label={adding === 'client' ? 'Cancel new client' : 'New client'} active={adding === 'client'} onClick={() => setAdding(adding === 'client' ? null : 'client')} />}
+        </div>
+      </Field>
+      {adding === 'client' && (
+        <NewProspectPanel
+          onAdded={(client, job) => {
+            setClientId(client);
+            setClientJobId(job);
+            setWorkOrderId('');
+            setAdding(null);
+          }}
+        />
+      )}
+      <FieldRow>
+        <Field label="Client Job" hint="Leave on All jobs for the client's standard prices">
+          <div className="flex items-center gap-2">
+            <Select
+              placeholder="All jobs"
+              options={jobs
+                .filter((job) => job.status !== 'inactive' || job.id === clientJobId)
+                .map((job) => ({ value: job.id, label: job.status === 'pending' ? `${job.name} (pending)` : job.name }))}
+              value={clientJobId}
+              onChange={(e) => {
+                setClientJobId(e.target.value);
+                setWorkOrderId('');
+              }}
+              disabled={!clientId}
+            />
+            {clientId && (
+              <IconButton icon={adding === 'job' ? X : Plus} label={adding === 'job' ? 'Cancel new Client Job' : 'New Client Job'} active={adding === 'job'} onClick={() => setAdding(adding === 'job' ? null : 'job')} />
+            )}
+          </div>
         </Field>
         <Field label="Work order" hint={workOrderId === NEXT ? 'Linked to the work order started from this quote' : 'Only for a one-off quote'}>
           <Select
@@ -109,6 +234,16 @@ export function QuoteDetailsForm({ initial, onSubmit, onCancel, submitting, subm
           />
         </Field>
       </FieldRow>
+      {adding === 'job' && clientId && (
+        <NewJobPanel
+          clientId={clientId}
+          onAdded={(job) => {
+            setClientJobId(job);
+            setWorkOrderId('');
+            setAdding(null);
+          }}
+        />
+      )}
       <FieldRow>
         <Field label="Valid until" hint="Last day it applies; leave empty for no expiry">
           <Input type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} />
