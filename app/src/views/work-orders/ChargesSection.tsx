@@ -19,6 +19,8 @@ import { quoteHooks } from '../../hooks/quoteHooks';
 import { fixedPriceQuote, quoteNumber, quoteOffer } from '../../functions/quote_functions';
 import { toast } from '../../stores/toastStore';
 import { ChargesForm } from './ChargesForm';
+import { deliveryZoneHooks, tripHooks } from '../../hooks/deliveryHooks';
+import { tripCharges } from '../../functions/trip_functions';
 
 type Mode = 'confirm' | 'edit' | 'update' | null;
 
@@ -80,7 +82,13 @@ export default function ChargesSection({ order, batches }: { order: WorkOrder; b
   const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const serviceById = useMemo(() => new Map(services.map((service) => [service.id, service])), [services]);
   const quotes = quoteHooks.useApplying(order);
-  const suggested = useMemo(() => suggestCharges(batches, itemById, serviceById, quotes), [batches, itemById, serviceById, quotes]);
+  // The batches' lines, then a line per collection / delivery trip at its zone's price (9b)
+  const { data: trips = [] } = tripHooks.useForWorkOrder(order.id);
+  const { data: zones = [] } = deliveryZoneHooks.useList();
+  const suggested = useMemo(
+    () => [...suggestCharges(batches, itemById, serviceById, quotes), ...tripCharges(trips, new Map(zones.map((zone) => [zone.id, zone])))],
+    [batches, itemById, serviceById, quotes, trips, zones],
+  );
   const stored = order.charges ?? [];
   const confirmed = Boolean(order.chargesConfirmed);
   const differences = confirmed ? chargeDifferences(stored, suggested) : [];
@@ -123,7 +131,7 @@ export default function ChargesSection({ order, batches }: { order: WorkOrder; b
       <Section title="Charges" actions={actions}>
         <ChargesForm
           key={mode}
-          title={mode === 'confirm' ? 'Review and confirm the charges' : mode === 'update' ? 'Update from the batches' : 'Edit the charges'}
+          title={mode === 'confirm' ? 'Review and confirm the charges' : mode === 'update' ? 'Update from the batches and trips' : 'Edit the charges'}
           lines={start.lines}
           suggestions={start.suggestions}
           services={services}
@@ -144,7 +152,7 @@ export default function ChargesSection({ order, batches }: { order: WorkOrder; b
     return (
       <Section title="Charges">
         <AppliedQuotes quotes={quotes} />
-        <p className="text-muted-300">Not confirmed yet. Suggested from the batches, grouped by service and item:</p>
+        <p className="text-muted-300">Not confirmed yet. Suggested from the batches, grouped by service and item, and the collection and delivery trips:</p>
         {suggested.map((line) => (
           <div key={line.key} className="flex items-baseline justify-between gap-2 border-l-2 border-accent-400 pl-3">
             <span className="min-w-0">
@@ -204,7 +212,7 @@ export default function ChargesSection({ order, batches }: { order: WorkOrder; b
       {differences.length > 0 && (
         <div className="space-y-1 rounded-lg border border-warning-400/60 p-2">
           <p className="flex items-center gap-1 text-sm text-warning-300">
-            <AlertTriangle className="h-4 w-4 shrink-0" /> The batches or prices have changed since the charges were confirmed:
+            <AlertTriangle className="h-4 w-4 shrink-0" /> The batches, trips or prices have changed since the charges were confirmed:
           </p>
           <ul className="list-disc pl-6 text-xs text-accent-100">
             {differences.map((difference) => (
@@ -212,7 +220,7 @@ export default function ChargesSection({ order, batches }: { order: WorkOrder; b
             ))}
           </ul>
           <Button variant="secondary" icon={RefreshCw} onClick={() => setMode('update')}>
-            Update from batches
+            Update from batches and trips
           </Button>
           <p className="text-xs text-muted-300">Manual lines and lines changed by hand are kept.</p>
         </div>

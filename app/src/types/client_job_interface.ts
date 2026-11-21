@@ -24,6 +24,7 @@ export interface ClientJob {
   status: ClientJobStatus;
   clientId?: string | null; // null when not linked to a client
   address?: Address; // Villa address, or marina/berth for a yacht
+  deliveryZoneId?: string | null; // Usual delivery zone (Phase 9a): its trips are charged at this zone's price
 
   // Standing instructions: what staff used to keep in their heads, shown wherever the job's laundry is handled.
   // Not set on jobs added before 2026-11-15 (new jobs get NEW_CLIENT_JOB_DEFAULTS).

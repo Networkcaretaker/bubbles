@@ -40,6 +40,10 @@ export const USED_BY: Record<string, UsageCheck[]> = {
   equipment: [
     { collection: 'process-steps', field: 'equipmentIds', contains: true, label: 'process step' },
   ],
+  'delivery-zones': [
+    { collection: 'client-jobs', field: 'deliveryZoneId', label: 'client job' },
+    { collection: 'logistics', field: 'zoneId', label: 'trip' },
+  ],
   'wash-programs': [
     { collection: 'client-jobs', field: 'washProgramIds', contains: true, label: 'client job' },
     { collection: 'process-steps', field: 'washProgramId', label: 'process step' },

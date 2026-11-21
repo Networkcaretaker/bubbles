@@ -646,10 +646,64 @@ it for now).
 - Wizard: start From a quote
 - To decide first: how a client's fixed prices are stored
 
-## Phase 9 – Collection and delivery *(outline)*
-- Trips (date, address, fixed slot or when ready), a charge line per trip
-- Delivery zones (to confirm the proposal first)
-- Delivery list (driver's view): stops, packages, invoice, amount to collect; mark delivered / collected
+## Phase 9 – Collection and delivery *(started 2026-11-21)*
+Three parts: **9a** Delivery Zones · **9b** Trips (`logistics` collection) and their charge lines · **9c** the
+delivery list, a page in the admin app (not the Apps section, which isn't part of this work: James, 2026-11-21).
+
+Decisions (James, 2026-11-21):
+- **One price type per zone:** Free, a fixed price per trip, or a price per km (km entered on the trip). The combined
+  "Standard" (€5 + €2/km + €5/kg) is dropped; it can come back later if needed.
+- **Each trip is charged:** *Both* gives two charge lines at the zone price (Collection + Delivery), each editable.
+- **Trips come from the logistics choice:** Collection / Delivery / Both creates the matching trips, with the Client
+  Job's address and zone and the due date; edited on the work order. Changing the choice adds or removes trips.
+- **Driver list now, payments in Phase 10:** the driver can also note a payment taken (cash / card, amount) on the
+  trip, to become a real payment in Phase 10.
+
+### 9a – Delivery Zones
+- [x] `DeliveryZone` (`delivery-zones`): name, status, pricing (free · fixed · per-km), price (per trip or per km;
+      none when free), ports and towns, notes. Service checks: a name; a price of 0 or more unless free (free clears
+      it); places trimmed, blanks and repeats removed
+- [x] Setup → Delivery Zones: list (search by name, port or town; filter by price type and status), add form, page
+      (details, the Client Jobs using it, notes); delete refused while a Client Job (or a trip, 9b) uses it
+- [x] `ClientJob.deliveryZoneId`: the usual zone, set under Location; suggested when a zone lists the job's town
+- [x] Rules: `delivery-zones` and `logistics` added to the allowed list (deployed 2026-11-21)
+- [x] Test: zones 13/13
+- [ ] Your zones: add Free / Zone 1 / Zone 2 / Zone 3 / Distance with their ports and towns, and set each Client
+      Job's zone. The 7 delivery services can go once trips charge from zones (9b)
+
+### 9b – Trips
+- [x] `Trip` (`logistics`): work order, client, Client Job, kind (collection · delivery), status (planned · done),
+      timing (fixed slot · when ready, deliveries only), day, optional time window, address, notes for the driver,
+      zone, km
+- [x] Created with the work order (same transaction) from its logistics choice: the Client Job's address and usual
+      zone; a collection booked for today, a delivery as a slot on the due date
+- [x] Changing the choice adds or removes trips (asks first; a trip already done can't be removed). Trips aren't
+      added or deleted on their own; they're deleted with their work order
+- [x] Checks: "when ready" only for deliveries (clears the day and times); times like 10:00, the window runs
+      forwards, a window needs a day; km 0 or more
+- [x] A delivery's slot day becomes the work order's due date (the agreed day)
+- [x] Charge line per trip at its zone's price: "Collection · Zone 2" × 1 @ €40; per km = km × price; a free zone
+      gives a €0 line (shown on the invoice as free); flagged when there's no zone, no price or no km. Confirmed
+      charges show "The trip was removed" or a price change, and "Update from batches and trips"
+- [x] Work order page: Collection and delivery section with the choice and a card per trip (when, address, notes,
+      zone, its charge), each editable
+- [x] Zones used by a trip can't be deleted
+- [x] Test: trips 30/30 (9b and 9c); work orders 27/27, prospect 9/9, quote start 17/17, charges 20/20 still pass
+- Older work orders have no trips: changing their choice and saving adds them
+
+### 9c – Trips list (Work → Trips, `/trips`)
+- [x] A day's trips (today by default; day picker, day before / after), by time window; filter collections or
+      deliveries only
+- [x] Groups: Overdue (earlier day, not done; shown on today) · the day · Ready to deliver ("when ready" deliveries
+      whose work order is Ready / Out for delivery) · Not booked yet · When ready: still in progress
+- [x] Each trip: client and Client Job, work order number (link), time, address, driver's note, client phone (tap to
+      call), packages packed (deliveries), and a warning when a delivery's work order isn't ready yet
+- [x] Mark collected / delivered, with an optional payment taken (cash · card, amount, note). A collection makes a
+      Scheduled work order Received; a delivery makes it Delivered; dates recorded as when moved by hand
+- [x] Undo (back to planned, payment note cleared; the work order's status is left for you to move back)
+- [x] The work order's trip cards show done by whom, when, and the payment noted
+- [x] Test: in the trips test (30/30)
+- Later: invoice and amount to collect on each delivery (Phase 10); route order; proof of delivery
 
 ## Phase 10 – Invoicing and payment *(outline; waiting on the gestor / invoicing software check)*
 - One invoice per work order, built from charge lines; sequential number; locked once issued

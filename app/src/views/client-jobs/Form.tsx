@@ -7,6 +7,8 @@ import { Field, FieldRow, FormActions, Input, Select } from '../../components/ui
 import { AddressFields } from '../../components/forms/AddressFields';
 import { CLIENT_JOB_STATUS_OPTIONS, JOB_TYPE_OPTIONS } from '../../functions/client_functions';
 import type { SectionFormProps } from '../../components/ui/Form';
+import type { DeliveryZone } from '../../types/delivery_zone_interface';
+import { formatZonePrice, zonesForPlace } from '../../functions/delivery_functions';
 
 export interface ClientJobFormValues {
   name: string;
@@ -129,18 +131,43 @@ export function JobDetailsForm({ initial, onSubmit, onCancel, submitting }: Sect
   );
 }
 
-// Location section: the address
-export function JobLocationForm({ initial, onSubmit, onCancel, submitting }: SectionFormProps<Address>) {
-  const [address, setAddress] = useState(initial);
+// Location section: the address and the usual delivery zone (Phase 9a)
+export interface JobLocationValues {
+  address: Address;
+  deliveryZoneId: string | null;
+}
+
+interface JobLocationFormProps extends SectionFormProps<JobLocationValues> {
+  zones: DeliveryZone[];
+}
+
+export function JobLocationForm({ initial, zones, onSubmit, onCancel, submitting }: JobLocationFormProps) {
+  const [address, setAddress] = useState(initial.address);
+  const [zoneId, setZoneId] = useState(initial.deliveryZoneId ?? '');
+
+  // Active zones, plus the current one even if it's inactive now
+  const options = zones
+    .filter((zone) => zone.status === 'active' || zone.id === initial.deliveryZoneId)
+    .map((zone) => ({ value: zone.id, label: `${zone.name} · ${formatZonePrice(zone)}` }));
+  // A zone that lists the town, offered when none is chosen
+  const suggested = !zoneId ? zonesForPlace(zones.filter((zone) => zone.status === 'active'), address.city ?? '')[0] : undefined;
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    await onSubmit(address);
+    await onSubmit({ address, deliveryZoneId: zoneId || null });
   };
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-3">
       <AddressFields value={address} onChange={setAddress} />
+      <Field label="Usual delivery zone" hint="Collection and delivery trips are charged at this zone's price. They can be changed on each trip.">
+        <Select placeholder="Not set" options={options} value={zoneId} onChange={(e) => setZoneId(e.target.value)} />
+      </Field>
+      {suggested && (
+        <button type="button" className="text-xs font-medium text-accent-300 underline hover:text-white" onClick={() => setZoneId(suggested.id)}>
+          {suggested.name} covers {address.city}: use it
+        </button>
+      )}
       <FormActions onCancel={onCancel} submitting={submitting} />
     </form>
   );

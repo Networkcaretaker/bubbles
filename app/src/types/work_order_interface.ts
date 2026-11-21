@@ -2,8 +2,9 @@ import type { CreatedBy, PricingUnit, Timestamp } from './shared_interface';
 import type { ItemSize } from './item_interface';
 
 // Where a charge line's price came from: the item's size price, the item's price, the service's default, free, a
-// quote's price or fixed price, the catalogue less a quote's discount (Phase 8f), typed in by hand, or a manual line
-export type ChargeSource = 'size' | 'item' | 'service' | 'free' | 'quote' | 'discount' | 'hand' | 'manual';
+// quote's price or fixed price, the catalogue less a quote's discount (Phase 8f), a trip's delivery zone (Phase 9b),
+// typed in by hand, or a manual line
+export type ChargeSource = 'size' | 'item' | 'service' | 'free' | 'quote' | 'discount' | 'zone' | 'hand' | 'manual';
 
 // One line of what the work order charges, and what its invoice will list (Phase 8d, 2026-11-20). Suggested from the
 // batches grouped by service + item + size + unit + price ("Roller Ironing · Super King Duvet Cover × 10 @ €1.50",
@@ -47,7 +48,7 @@ export type WorkOrderStatus =
   | 'delivered';
 
 // How the laundry gets here and back. none = the client drops it off and collects it.
-// Trip dates and addresses will live in a separate logistics collection later (James, 2026-11-16).
+// Each collection and delivery is a trip in the 'logistics' collection (Phase 9b), kept in step with this choice.
 export type Logistics = 'none' | 'collection' | 'delivery' | 'both';
 
 // A laundry job booked against a Client Job. Stored in 'work-orders'.

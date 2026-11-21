@@ -1,0 +1,110 @@
+import { doc, getDoc, orderBy, writeBatch } from 'firebase/firestore';
+import { db } from './firebase/config';
+import { AppError, createCrudService, currentUserStamp, friendlyError, listWhere } from './firebase/crud';
+import type { RecordChanges } from './firebase/crud';
+import type { Trip, TripPayment } from '../types/trip_interface';
+import type { WorkOrder } from '../types/work_order_interface';
+import { sortTrips, tripKindLabel } from '../functions/trip_functions';
+import { datesForStatus } from '../functions/work_order_functions';
+
+const base = createCrudService<Trip>('logistics', { label: 'trip', sort: [orderBy('date')] });
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+// The changes made valid: when ready (deliveries only) has no day or times; times are "HH:MM" and the window runs
+// forwards; km are 0 or more (2 decimals); instructions trimmed.
+function checked(trip: Trip, changes: RecordChanges<Trip>): RecordChanges<Trip> {
+  const merged = { ...trip, ...changes };
+  const result: RecordChanges<Trip> = { ...changes };
+  const name = tripKindLabel(trip.kind);
+  if (merged.timing === 'when-ready') {
+    if (trip.kind === 'collection') throw new AppError('A collection needs a day: “When ready” is only for deliveries.', 'invalid');
+    Object.assign(result, { date: null, timeFrom: null, timeTo: null });
+  } else {
+    if (merged.date !== null && !DAY.test(merged.date)) throw new AppError(`${name}: choose a valid day.`, 'invalid');
+    for (const time of [merged.timeFrom, merged.timeTo]) {
+      if (time !== null && !TIME.test(time)) throw new AppError(`${name}: times are like 10:00.`, 'invalid');
+    }
+    if (merged.timeFrom && merged.timeTo && merged.timeFrom >= merged.timeTo) throw new AppError(`${name}: the window must end after it starts.`, 'invalid');
+    if (!merged.date && (merged.timeFrom || merged.timeTo)) throw new AppError(`${name}: choose the day for the time window.`, 'invalid');
+  }
+  if ('km' in changes && changes.km !== null && changes.km !== undefined) {
+    if (!Number.isFinite(changes.km) || changes.km < 0) throw new AppError(`${name}: the km must be 0 or more.`, 'invalid');
+    result.km = Math.round(changes.km * 100) / 100;
+  }
+  if ('instructions' in changes) result.instructions = (changes.instructions ?? '').trim();
+  return result;
+}
+
+export const tripService = {
+  ...base,
+
+  // One work order's trips: collection first, then delivery
+  async getForWorkOrder(workOrderId: string): Promise<Trip[]> {
+    return sortTrips(await listWhere<Trip>('logistics', 'workOrderId', workOrderId, "load the work order's trips"));
+  },
+
+  // Saves a trip. A delivery's fixed slot is the agreed day, so its day also becomes the work order's due date.
+  async update(id: string, changes: RecordChanges<Trip>): Promise<Trip> {
+    const trip = await base.getOne(id);
+    const clean = checked(trip, changes);
+    const now = new Date().toISOString();
+    try {
+      const write = writeBatch(db);
+      write.update(doc(db, 'logistics', id), { ...clean, 'timestamp.updatedAt': now });
+      const day = { ...trip, ...clean }.date;
+      if (trip.kind === 'delivery' && day && day !== trip.date) {
+        const orderRef = doc(db, 'work-orders', trip.workOrderId);
+        const order = await getDoc(orderRef);
+        if (order.exists() && (order.data() as WorkOrder).dueDate !== day) write.update(orderRef, { dueDate: day, 'timestamp.updatedAt': now });
+      }
+      await write.commit();
+    } catch (error) {
+      throw friendlyError('save trip', error);
+    }
+    return base.getOne(id);
+  },
+
+  // Marks a trip done (9c), with any payment the driver took. The work order moves on with it: a collection makes a
+  // Scheduled order Received, a delivery makes it Delivered, recording the date (as when the status is moved by hand).
+  async markDone(id: string, payment: Pick<TripPayment, 'method' | 'amount' | 'note'> | null): Promise<Trip> {
+    const trip = await base.getOne(id);
+    if (trip.status === 'done') throw new AppError(`This ${tripKindLabel(trip.kind).toLowerCase()} is already done.`, 'invalid');
+    if (payment && !(Number.isFinite(payment.amount) && payment.amount > 0)) throw new AppError('Enter the amount taken, more than €0.', 'invalid');
+    const by = (await currentUserStamp()) ?? { uid: '', name: 'Unknown' };
+    const now = new Date();
+    const at = now.toISOString();
+    try {
+      const orderRef = doc(db, 'work-orders', trip.workOrderId);
+      const orderDoc = await getDoc(orderRef);
+      const write = writeBatch(db);
+      write.update(doc(db, 'logistics', id), {
+        status: 'done',
+        doneAt: at,
+        doneBy: by,
+        payment: payment ? { method: payment.method, amount: Math.round(payment.amount * 100) / 100, note: payment.note.trim(), by, at } : null,
+        'timestamp.updatedAt': at,
+      });
+      if (orderDoc.exists()) {
+        const order = { ...(orderDoc.data() as WorkOrder), id: orderDoc.id };
+        const status = trip.kind === 'collection' ? (order.status === 'scheduled' ? 'received' : null) : order.status === 'delivered' ? null : 'delivered';
+        if (status) write.update(orderRef, { status, ...datesForStatus(order, status, now), 'timestamp.updatedAt': at });
+      }
+      await write.commit();
+    } catch (error) {
+      throw friendlyError('mark the trip done', error);
+    }
+    return base.getOne(id);
+  },
+
+  // Back to planned, e.g. marked done by mistake. The payment note is cleared; the work order's status stays as it is
+  // (move it back by hand if needed).
+  async reopen(id: string): Promise<Trip> {
+    return base.update(id, { status: 'planned', doneAt: null, doneBy: null, payment: null });
+  },
+
+  // Trips belong to their work order: they're added and removed with its logistics choice (workOrderService)
+  create: () => Promise.reject(new AppError('Trips are added by choosing Collection, Delivery or Both on the work order.', 'invalid')),
+  remove: () => Promise.reject(new AppError('Trips are removed by changing the work order’s collection and delivery choice.', 'invalid')),
+};

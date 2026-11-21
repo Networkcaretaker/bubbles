@@ -1,8 +1,10 @@
-import { collection, doc, getDoc, orderBy, runTransaction, updateDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, orderBy, runTransaction, updateDoc, writeBatch } from 'firebase/firestore';
+import { tripService } from './trip_service';
+import { newTrip, tripKindLabel, tripKindsFor } from '../functions/trip_functions';
 import { db } from './firebase/config';
 import { AppError, createCrudService, currentUserStamp, friendlyError, listWhere } from './firebase/crud';
 import type { NewRecord } from './firebase/crud';
-import type { ChargeLine, WorkOrder } from '../types/work_order_interface';
+import type { ChargeLine, Logistics, WorkOrder } from '../types/work_order_interface';
 import { lineAmount } from '../functions/charge_functions';
 import { IVA_RATE } from '../functions/pricing_functions';
 import { assertNotInUse } from './firebase/usage';
@@ -60,6 +62,12 @@ export const workOrderService = {
         };
         transaction.set(counterRef, { last: number }, { merge: true });
         transaction.set(ref, record);
+        // Its collection and / or delivery trips (9b), from the Client Job's address and usual zone
+        const job = jobDoc.exists() ? (jobDoc.data() as ClientJob) : null;
+        for (const kind of tripKindsFor(record.logistics)) {
+          const tripRef = doc(collection(db, 'logistics'));
+          transaction.set(tripRef, { ...newTrip(kind, record, job), id: tripRef.id, timestamp: { createdAt: now, updatedAt: now }, createdBy });
+        }
         if (quoteRef && quote?.oneOff) transaction.update(quoteRef, { workOrderId: ref.id, 'timestamp.updatedAt': now });
         return record;
       });
@@ -69,7 +77,7 @@ export const workOrderService = {
   },
 
   // Refused while it has batches or a quote on it. The one-off quote it was started from (8g) doesn't block it: that
-  // quote goes back to waiting for the next work order.
+  // quote goes back to waiting for the next work order. Its trips (9b) are deleted with it.
   async remove(id: string): Promise<void> {
     const order = await base.getOne(id);
     const name = workOrderNumber(order);
@@ -86,7 +94,45 @@ export const workOrderService = {
         throw friendlyError('release its quote', error);
       }
     }
-    await base.remove(id);
+    // Its trips go with it
+    const trips = await tripService.getForWorkOrder(id);
+    try {
+      const write = writeBatch(db);
+      for (const trip of trips) write.delete(doc(db, 'logistics', trip.id));
+      write.delete(doc(db, 'work-orders', id));
+      await write.commit();
+    } catch (error) {
+      throw friendlyError('delete work order', error);
+    }
+  },
+
+  // Changes the logistics choice and keeps its trips in step (9b): a trip the new choice needs is added (Client Job
+  // address and zone), one it no longer needs is removed. A trip already done can't be removed.
+  async setLogistics(id: string, logistics: Logistics): Promise<WorkOrder> {
+    const order = await base.getOne(id);
+    const trips = await tripService.getForWorkOrder(id);
+    const kinds = tripKindsFor(logistics);
+    const removed = trips.filter((trip) => !kinds.includes(trip.kind));
+    const done = removed.find((trip) => trip.status === 'done');
+    if (done) throw new AppError(`The ${tripKindLabel(done.kind).toLowerCase()} is already done, so it can’t be removed.`, 'invalid');
+    const added = kinds.filter((kind) => !trips.some((trip) => trip.kind === kind));
+    try {
+      const jobDoc = added.length ? await getDoc(doc(db, 'client-jobs', order.clientJobId)) : null;
+      const job = jobDoc?.exists() ? (jobDoc.data() as ClientJob) : null;
+      const now = new Date().toISOString();
+      const createdBy = await currentUserStamp();
+      const write = writeBatch(db);
+      write.update(doc(db, 'work-orders', id), { logistics, 'timestamp.updatedAt': now });
+      for (const trip of removed) write.delete(doc(db, 'logistics', trip.id));
+      for (const kind of added) {
+        const tripRef = doc(collection(db, 'logistics'));
+        write.set(tripRef, { ...newTrip(kind, order, job), id: tripRef.id, timestamp: { createdAt: now, updatedAt: now }, createdBy });
+      }
+      await write.commit();
+    } catch (error) {
+      throw friendlyError('save collection and delivery', error);
+    }
+    return base.getOne(id);
   },
 
   // Stores the work order's charge lines (Phase 8d): the first save confirms them (who and when). Every line needs a

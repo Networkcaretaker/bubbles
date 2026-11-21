@@ -23,6 +23,8 @@ import {
   Image as ImageIcon,
   QrCode,
   Truck,
+  Map as MapIcon,
+  Route,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -51,6 +53,7 @@ export const navigation: NavGroup[] = [
       { name: 'Work Orders', href: '/work-orders', icon: ClipboardList, pinned: true },
       { name: 'Batches', href: '/batches', icon: Layers, pinned: true  },
       { name: 'Machines', href: '/machines', icon: Gauge, pinned: true },
+      { name: 'Trips', href: '/trips', icon: Route },
       { name: 'Outsourcing', href: '/outsourcing', icon: Truck },
     ],
   },
@@ -77,6 +80,7 @@ export const navigation: NavGroup[] = [
       { name: 'Equipment', href: '/equipment', icon: Wrench },
       { name: 'Products', href: '/products', icon: FlaskConical },
       { name: 'Wash Recipes', href: '/wash-programs', icon: Droplets },
+      { name: 'Delivery Zones', href: '/delivery-zones', icon: MapIcon },
       { name: 'Vendors', href: '/vendors', icon: Handshake },
       { name: 'Labels', href: '/labels', icon: Tag },
       { name: 'Logos', href: '/logos', icon: ImageIcon },

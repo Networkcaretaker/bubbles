@@ -1,6 +1,8 @@
 
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Briefcase, Building2, MapPin, Trash2 } from 'lucide-react';
+import { ArrowLeft, Briefcase, Building2, Map as MapIcon, MapPin, Trash2 } from 'lucide-react';
+import { deliveryZoneHooks } from '../../hooks/deliveryHooks';
+import { formatZonePrice } from '../../functions/delivery_functions';
 import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { DetailRow, Panel, Section } from '../../components/ui/Card';
@@ -32,6 +34,7 @@ export default function Page() {
   const updateJob = clientJobHooks.useUpdate();
   const removeJob = clientJobHooks.useRemove();
   const { data: programs = [] } = washProgramHooks.useList();
+  const { data: zones = [] } = deliveryZoneHooks.useList();
   const { editing, setEditing, editButton } = useSectionEditing<EditingSection>();
 
   const backButton = <IconButton icon={ArrowLeft} label="Back to client jobs" onClick={() => navigate('/client-jobs')} />;
@@ -50,6 +53,8 @@ export default function Page() {
       </BasePage>
     );
   }
+
+  const zone = job.deliveryZoneId ? zones.find((entry) => entry.id === job.deliveryZoneId) : undefined;
 
   // Saves one section's changes and closes its form
   const save = async (changes: Partial<Omit<ClientJob, 'id' | 'timestamp' | 'createdBy' | 'clientId'>>, message: string) => {
@@ -178,13 +183,25 @@ export default function Page() {
       <Section title="Location" actions={editButton('location', 'Edit location')}>
         {editing === 'location' ? (
           <JobLocationForm
-            initial={job.address ?? {}}
-            onSubmit={(address) => save({ address }, 'Location saved')}
+            initial={{ address: job.address ?? {}, deliveryZoneId: job.deliveryZoneId ?? null }}
+            zones={zones}
+            onSubmit={(values) => save(values, 'Location saved')}
             onCancel={() => setEditing(null)}
             submitting={updateJob.isPending}
           />
         ) : (
-          <DetailRow icon={MapPin}>{formatAddress(job.address)}</DetailRow>
+          <>
+            <DetailRow icon={MapPin}>{formatAddress(job.address)}</DetailRow>
+            <DetailRow icon={MapIcon}>
+              {zone ? (
+                <Link to={`/delivery-zones/${zone.id}`} className="hover:text-accent-300">
+                  <span className="font-bold">{zone.name}</span> <span className="text-muted-300">· {formatZonePrice(zone)}</span>
+                </Link>
+              ) : (
+                <span className="text-muted-300">No usual delivery zone</span>
+              )}
+            </DetailRow>
+          </>
         )}
       </Section>
 

@@ -26,6 +26,9 @@ import Products from './views/products/Main';
 import ProductPage from './views/products/Page';
 import WashPrograms from './views/wash-programs/Main';
 import WashProgramPage from './views/wash-programs/Page';
+import Trips from './views/trips/Main';
+import DeliveryZones from './views/delivery-zones/Main';
+import DeliveryZonePage from './views/delivery-zones/Page';
 import Vendors from './views/vendors/Main';
 import VendorPage from './views/vendors/Page';
 import WorkOrders from './views/work-orders/Main';
@@ -90,12 +93,15 @@ function App() {
               <Route path="products/:id" element={<ProductPage />} />
               <Route path="wash-programs" element={<WashPrograms />} />
               <Route path="wash-programs/:id" element={<WashProgramPage />} />
+              <Route path="delivery-zones" element={<DeliveryZones />} />
+              <Route path="delivery-zones/:id" element={<DeliveryZonePage />} />
               <Route path="vendors" element={<Vendors />} />
               <Route path="vendors/:id" element={<VendorPage />} />
               <Route path="work-orders" element={<WorkOrders />} />
               <Route path="work-orders/:id" element={<WorkOrderPage />} />
               <Route path="machines" element={<Machines />} />
               <Route path="outsourcing" element={<OutsourcingList />} />
+              <Route path="trips" element={<Trips />} />
               <Route path="quotes" element={<Quotes />} />
               <Route path="quotes/:id" element={<QuotePage />} />
               <Route path="labels" element={<Labels />} />

@@ -164,6 +164,8 @@ export function chargeDifferences(stored: ChargeLine[], suggested: SuggestedLine
   const quantityText = (line: Pick<ChargeLine, 'quantity' | 'unit'>) => `${line.quantity} ${pricingUnitLabel(line.unit).toLowerCase()}`;
   // The same service + item + size + unit at a new price (e.g. a quote now applies): said as a price change
   const withoutPrice = (key: string | null) => (key && !key.startsWith('quote|') ? key.slice(0, key.lastIndexOf('|')) : key);
+  const goneReason = (key: string | null) =>
+    key?.startsWith('quote|') ? 'The quote no longer applies' : key?.startsWith('trip|') ? 'The trip was removed' : 'No longer in the batches';
   const gone = stored.filter((line) => line.key !== null && !line.changedBy && !lines.some((entry) => entry.key === line.key));
   const repriced = new Set<string>();
   for (const line of lines) {
@@ -176,13 +178,13 @@ export function chargeDifferences(stored: ChargeLine[], suggested: SuggestedLine
     else if (before.quantity !== line.quantity) differences.push(`${line.description}: ${before.quantity} → ${line.quantity}`);
   }
   for (const line of gone.filter((entry) => !repriced.has(entry.id))) {
-    differences.push(`${line.key?.startsWith('quote|') ? 'The quote no longer applies' : 'No longer in the batches'}: ${line.description} (${formatEuro(line.amount)})`);
+    differences.push(`${goneReason(line.key)}: ${line.description} (${formatEuro(line.amount)})`);
   }
   for (const line of unpriced) differences.push(`New, not priced yet: ${line.description} (${line.issue ?? 'no price'})`);
   // Lines changed by hand are kept as they are, but say when the batches now count differently
   for (const line of stored.filter((entry) => entry.changedBy && entry.key !== null)) {
     const now = suggested.find((entry) => entry.key === line.key);
-    if (!now) differences.push(`${line.description} (changed by hand): no longer in the batches`);
+    if (!now) differences.push(`${line.description} (changed by hand): ${goneReason(line.key).toLowerCase()}`);
     else if (now.quantity !== null && now.quantity !== line.quantity) differences.push(`${line.description} (changed by hand, kept at ${line.quantity}): the batches now have ${now.quantity}`);
   }
   return differences;

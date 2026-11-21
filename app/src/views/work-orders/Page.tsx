@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Briefcase, Building2, CalendarClock, ClipboardList, Package, Trash2, Truck } from 'lucide-react';
+import { ArrowLeft, Briefcase, Building2, CalendarClock, ClipboardList, Package, Trash2 } from 'lucide-react';
 import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { DetailRow, Panel, Section } from '../../components/ui/Card';
@@ -11,13 +11,11 @@ import type { WorkOrder, WorkOrderStatus } from '../../types/work_order_interfac
 import { formatDate, formatIcon, plural } from '../../functions/shared_functions';
 import { serviceCategoryLabel } from '../../functions/catalog_functions';
 import {
-  LOGISTICS_OPTIONS,
   WORK_ORDER_STATUS_TONES,
   bagLabels,
   datesForStatus,
   dueState,
   formatDueDate,
-  logisticsLabel,
   nextStatus,
   statusSteps,
   workOrderName,
@@ -38,10 +36,11 @@ import { serviceHooks } from '../../hooks/catalogHooks';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 import { JobIcon } from '../client-jobs/Card';
-import { DatesForm, LogisticsForm, QuantitiesForm, ServicesForm, StatusForm } from './Form';
+import { DatesForm, QuantitiesForm, ServicesForm, StatusForm } from './Form';
+import TripsSection from './TripsSection';
 import { useSectionEditing } from '../../hooks/useSectionEditing';
 
-type EditingSection = 'status' | 'dates' | 'logistics' | 'quantities' | 'services';
+type EditingSection = 'status' | 'dates' | 'quantities' | 'services';
 
 export default function Page() {
   const { id } = useParams<{ id: string }>();
@@ -235,22 +234,8 @@ export default function Page() {
         )}
       </Section>
 
-      {/* Logistics */}
-      <Section title="Collection and delivery" actions={editButton('logistics', 'Edit collection and delivery')}>
-        {editing === 'logistics' ? (
-          <LogisticsForm
-            initial={order.logistics}
-            onSubmit={(logistics) => save({ logistics }, 'Collection and delivery saved')}
-            onCancel={() => setEditing(null)}
-            submitting={updateOrder.isPending}
-          />
-        ) : (
-          <DetailRow icon={Truck}>
-            <span className="font-bold">{logisticsLabel(order.logistics)}</span>
-            <span className="block text-muted-300">{LOGISTICS_OPTIONS.find((option) => option.value === order.logistics)?.description}</span>
-          </DetailRow>
-        )}
-      </Section>
+      {/* Collection and delivery: the choice and its trips (Phase 9b) */}
+      <TripsSection order={order} />
 
       {/* Bags and items */}
       <Section title="Bags and items" actions={editButton('quantities', 'Edit bags and items')}>

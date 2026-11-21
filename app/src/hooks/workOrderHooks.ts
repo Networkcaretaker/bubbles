@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ChargeLine } from '../types/work_order_interface';
+import type { ChargeLine, Logistics } from '../types/work_order_interface';
 import { createCrudHooks } from './createCrudHooks';
 import { workOrderService } from '../services/work_order_service';
 
@@ -12,6 +12,18 @@ export const workOrderHooks = {
       queryKey: ['work-orders', 'client', clientId ?? ''],
       queryFn: () => workOrderService.getForClient(clientId as string),
       enabled: Boolean(clientId),
+    });
+  },
+
+  // Change Collection / Delivery / Both: its trips are added or removed to match (9b)
+  useSetLogistics() {
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationFn: ({ id, logistics }: { id: string; logistics: Logistics }) => workOrderService.setLogistics(id, logistics),
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ['logistics'] });
+        return queryClient.invalidateQueries({ queryKey: ['work-orders'] });
+      },
     });
   },
 
