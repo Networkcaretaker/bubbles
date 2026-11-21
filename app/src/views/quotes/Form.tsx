@@ -10,6 +10,7 @@ import { IconButton } from '../../components/ui/IconButton';
 import { PRICING_UNIT_OPTIONS, chargedInLoad, formatEuro, itemPrice, itemSizeLabel, toPrice, unitHasNoPrice } from '../../functions/catalog_functions';
 import { quotePriceKey } from '../../functions/quote_functions';
 import { workOrderNumber } from '../../functions/work_order_functions';
+import { toWholeNumber } from '../../functions/shared_functions';
 import { clientHooks, clientJobHooks } from '../../hooks/clientHooks';
 import { workOrderHooks } from '../../hooks/workOrderHooks';
 import type { QuoteValues } from '../../services/quote_service';
@@ -17,6 +18,8 @@ import type { QuoteValues } from '../../services/quote_service';
 // ---------- Details: who it's for, expiry, discount, fixed price, notes ----------
 
 export type QuoteDetailsValues = Omit<QuoteValues, 'prices'>;
+
+const NEXT = 'next';
 
 interface DetailsFormProps {
   initial: QuoteDetailsValues;
@@ -31,7 +34,8 @@ export function QuoteDetailsForm({ initial, onSubmit, onCancel, submitting, subm
   const [name, setName] = useState(initial.name);
   const [clientId, setClientId] = useState(initial.clientId);
   const [clientJobId, setClientJobId] = useState(initial.clientJobId ?? '');
-  const [workOrderId, setWorkOrderId] = useState(initial.workOrderId ?? '');
+  // '' = all its work orders, 'next' = one-off for the next work order started from it, else that work order
+  const [workOrderId, setWorkOrderId] = useState(initial.workOrderId ?? (initial.oneOff ? NEXT : ''));
   const [validUntil, setValidUntil] = useState(initial.validUntil ?? '');
   const [discount, setDiscount] = useState(initial.discountPercent === null ? '' : String(initial.discountPercent));
   const [fixedPrice, setFixedPrice] = useState(initial.fixedPrice === null ? '' : String(initial.fixedPrice));
@@ -48,14 +52,15 @@ export function QuoteDetailsForm({ initial, onSubmit, onCancel, submitting, subm
     if (!clientId) return setError('Choose the client');
     const discountValue = discount.trim() ? toPrice(discount) : null;
     if (discount.trim() && (discountValue === null || discountValue <= 0 || discountValue >= 100)) return setError('The discount must be between 0 and 100%');
-    const fixed = workOrderId && fixedPrice.trim() ? toPrice(fixedPrice) : null;
+    const fixed = workOrderId && clientJobId && fixedPrice.trim() ? toPrice(fixedPrice) : null;
     if (workOrderId && fixedPrice.trim() && fixed === null) return setError('The fixed price must be a number, 0 or more');
     setError(undefined);
     await onSubmit({
       name: name.trim(),
       clientId,
       clientJobId: clientJobId || null,
-      workOrderId: clientJobId && workOrderId ? workOrderId : null,
+      workOrderId: clientJobId && workOrderId && workOrderId !== NEXT ? workOrderId : null,
+      oneOff: Boolean(clientJobId && workOrderId),
       validUntil: validUntil || null,
       discountPercent: discountValue,
       fixedPrice: fixed,
@@ -94,10 +99,10 @@ export function QuoteDetailsForm({ initial, onSubmit, onCancel, submitting, subm
             disabled={!clientId}
           />
         </Field>
-        <Field label="Work order" hint="Only for a one-off quote">
+        <Field label="Work order" hint={workOrderId === NEXT ? 'Linked to the work order started from this quote' : 'Only for a one-off quote'}>
           <Select
             placeholder="All work orders"
-            options={orders.map((order) => ({ value: order.id, label: `${workOrderNumber(order)} · due ${order.dueDate}` }))}
+            options={[{ value: NEXT, label: 'Next work order (one-off)' }, ...orders.map((order) => ({ value: order.id, label: `${workOrderNumber(order)} · due ${order.dueDate}` }))]}
             value={workOrderId}
             onChange={(e) => setWorkOrderId(e.target.value)}
             disabled={!clientJobId}
@@ -112,7 +117,7 @@ export function QuoteDetailsForm({ initial, onSubmit, onCancel, submitting, subm
           <Input inputMode="decimal" value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder="e.g. 10" />
         </Field>
       </FieldRow>
-      {workOrderId && (
+      {workOrderId && clientJobId && (
         <Field label="Fixed price for the whole order (€, without IVA)" hint="Optional. Replaces the calculated charges with one line: As quoted">
           <Input inputMode="decimal" value={fixedPrice} onChange={(e) => setFixedPrice(e.target.value)} />
         </Field>
@@ -133,6 +138,7 @@ interface PriceRow {
   size: string; // '' = any size
   unit: PricingUnit;
   price: string;
+  expected: string; // Expected quantity (item prices only), '' = not given
 }
 
 // The catalogue price for a row, to compare with (null = none)
@@ -157,7 +163,7 @@ interface PricesFormProps {
 // is shown next to each for comparison.
 export function QuotePricesForm({ initial, items, services, onSubmit, onCancel, submitting }: PricesFormProps) {
   const [rows, setRows] = useState<PriceRow[]>(
-    initial.map((price) => ({ serviceId: price.serviceId, itemId: price.itemId ?? '', size: price.size ?? '', unit: price.unit, price: String(price.price) })),
+    initial.map((price) => ({ serviceId: price.serviceId, itemId: price.itemId ?? '', size: price.size ?? '', unit: price.unit, price: String(price.price), expected: price.expectedQuantity ? String(price.expectedQuantity) : '' })),
   );
   const [error, setError] = useState<string>();
   const itemById = new Map(items.map((item) => [item.id, item]));
@@ -188,7 +194,9 @@ export function QuotePricesForm({ initial, items, services, onSubmit, onCancel, 
       if (!row.serviceId) return setError('Choose a service for every row, or remove it');
       const price = toPrice(row.price);
       if (price === null) return setError('Enter every price (0 or more)');
-      prices.push({ serviceId: row.serviceId, itemId: row.itemId || null, size: row.itemId && row.size ? (row.size as ItemSize) : null, unit: row.unit, price });
+      const expected = row.itemId && row.expected.trim() ? toWholeNumber(row.expected) : null;
+      if (row.itemId && row.expected.trim() && !expected) return setError('An expected quantity must be a whole number above 0');
+      prices.push({ serviceId: row.serviceId, itemId: row.itemId || null, size: row.itemId && row.size ? (row.size as ItemSize) : null, unit: row.unit, price, expectedQuantity: expected });
     }
     if (new Set(prices.map(quotePriceKey)).size !== prices.length) return setError('The same service, item, size and unit is priced twice');
     setError(undefined);
@@ -232,7 +240,7 @@ export function QuotePricesForm({ initial, items, services, onSubmit, onCancel, 
               </div>
               <IconButton icon={Trash2} label="Remove price" onClick={() => setRows((current) => current.filter((_, i) => i !== index))} />
             </div>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <Field label="Size">
                 <Select placeholder="Any size" options={sizes.map((size) => ({ value: size, label: itemSizeLabel(size) }))} value={row.size} onChange={(e) => update(index, { size: e.target.value })} disabled={sizes.length === 0} />
               </Field>
@@ -247,12 +255,15 @@ export function QuotePricesForm({ initial, items, services, onSubmit, onCancel, 
               <Field label="Price (€)" hint={catalogue !== null ? `Catalogue ${formatEuro(catalogue)}` : row.serviceId ? 'No catalogue price' : undefined}>
                 <Input inputMode="decimal" value={row.price} onChange={(e) => update(index, { price: e.target.value })} />
               </Field>
+              <Field label="Expected" hint={row.itemId ? 'Optional: how many' : 'Choose an item'}>
+                <Input type="number" min={1} inputMode="numeric" value={row.itemId ? row.expected : ''} onChange={(e) => update(index, { expected: e.target.value })} disabled={!row.itemId} />
+              </Field>
             </div>
           </div>
         );
       })}
       {error && <p className="text-xs text-danger-300">{error}</p>}
-      <Button variant="secondary" icon={Plus} onClick={() => setRows((current) => [...current, { serviceId: '', itemId: '', size: '', unit: 'per_item', price: '' }])}>
+      <Button variant="secondary" icon={Plus} onClick={() => setRows((current) => [...current, { serviceId: '', itemId: '', size: '', unit: 'per_item', price: '', expected: '' }])}>
         Add price
       </Button>
       <FormActions onCancel={onCancel} submitting={submitting} />

@@ -20,6 +20,8 @@ import {
 } from '../../functions/work_order_functions';
 import { workOrderHooks } from '../../hooks/workOrderHooks';
 import { batchHooks } from '../../hooks/batchHooks';
+import { quoteHooks } from '../../hooks/quoteHooks';
+import { expectedFromQuote, quoteNumber, startableQuotes } from '../../functions/quote_functions';
 import { TimingWarnings } from './TimingWarnings';
 import type { Arrival, Return } from '../../functions/work_order_functions';
 import type { SectionFormProps } from '../../components/ui/Form';
@@ -38,12 +40,14 @@ export interface NewWorkOrderValues {
   dueDate: string;
   bagsCount: number | null;
   copyFromId: string; // A previous order of the same job to copy batches from, or ''
+  quoteId: string; // The quote it's started from (8g), or ''
 }
 
 interface NewWorkOrderFormProps {
   clients: Client[];
   initialClientId?: string; // Opened from a Client or Client Job page
   initialClientJobId?: string;
+  initialQuoteId?: string; // Opened from a quote's "Start work order"
   onSubmit: (values: NewWorkOrderValues) => Promise<void>;
   onCancel: () => void;
   submitting?: boolean;
@@ -64,7 +68,7 @@ const CLIENT_KIND_OPTIONS: { value: NewWorkOrderClient['kind']; label: string }[
   { value: 'walk-in', label: 'New walk-in' },
 ];
 
-export function NewWorkOrderForm({ clients, initialClientId = '', initialClientJobId = '', onSubmit, onCancel, submitting }: NewWorkOrderFormProps) {
+export function NewWorkOrderForm({ clients, initialClientId = '', initialClientJobId = '', initialQuoteId = '', onSubmit, onCancel, submitting }: NewWorkOrderFormProps) {
   const [arrival, setArrival] = useState<Arrival>('drop-off');
   const [handBack, setHandBack] = useState<Return>('collect');
   const [clientKind, setClientKind] = useState<NewWorkOrderClient['kind']>('existing');
@@ -74,7 +78,8 @@ export function NewWorkOrderForm({ clients, initialClientId = '', initialClientJ
   const [walkInPhone, setWalkInPhone] = useState('');
   const [dueDate, setDueDate] = useState(() => dueDateFor(undefined));
   const [bags, setBags] = useState('');
-  const [copyFromId, setCopyFromId] = useState('');
+  // Where it starts from: '', 'quote:<id>' (8g) or 'order:<id>' (copy a previous order)
+  const [startFrom, setStartFrom] = useState(initialQuoteId ? `quote:${initialQuoteId}` : '');
   const [errors, setErrors] = useState<{ client?: string; job?: string; name?: string; due?: string; bags?: string }>({});
 
   // The chosen client's active jobs
@@ -84,6 +89,11 @@ export function NewWorkOrderForm({ clients, initialClientId = '', initialClientJ
 
   // The job's previous orders (newest first), to copy batches from
   const { data: previousOrders = [] } = workOrderHooks.useForClientJob(clientKind === 'existing' && job ? job.id : undefined);
+  // The quotes it can start from: accepted, not expired, for the client or this job, or one-off for its next order
+  const { data: clientQuotes = [] } = quoteHooks.useForClient(clientKind === 'existing' && clientId ? clientId : undefined);
+  const quotes = job ? startableQuotes(clientQuotes, clientId, job.id) : [];
+  const quote = startFrom.startsWith('quote:') ? quotes.find((q) => q.id === startFrom.slice(6)) : undefined;
+  const copyFromId = clientKind === 'existing' && startFrom.startsWith('order:') ? startFrom.slice(6) : '';
   const { data: copySourceBatches = [] } = batchHooks.useForWorkOrder(copyFromId || undefined);
 
   // Opened with a job already chosen: start the due date from its turnaround once it has loaded
@@ -96,7 +106,8 @@ export function NewWorkOrderForm({ clients, initialClientId = '', initialClientJ
   // Choosing a job fills the due date from its usual turnaround; a client with one job gets it chosen
   const chooseJob = (id: string) => {
     setClientJobId(id);
-    setCopyFromId('');
+    // A copy is of this job's orders; a chosen quote stays if it covers the new job (checked when shown)
+    if (startFrom.startsWith('order:')) setStartFrom('');
     setPrefilledFor(id);
     setDueDate(dueDateFor(jobs.find((j) => j.id === id)));
   };
@@ -104,6 +115,7 @@ export function NewWorkOrderForm({ clients, initialClientId = '', initialClientJ
   const chooseClient = (id: string) => {
     setClientId(id);
     setClientJobId('');
+    setStartFrom('');
   };
 
   const handleSubmit = async (event: FormEvent) => {
@@ -131,7 +143,8 @@ export function NewWorkOrderForm({ clients, initialClientId = '', initialClientJ
       logistics: logisticsFrom(arrival, handBack),
       dueDate,
       bagsCount,
-      copyFromId: clientKind === 'existing' ? copyFromId : '',
+      copyFromId,
+      quoteId: clientKind === 'existing' && quote ? quote.id : '',
     });
   };
 
@@ -147,6 +160,17 @@ export function NewWorkOrderForm({ clients, initialClientId = '', initialClientJ
       : jobs.length === 0
         ? 'This client has no active jobs. Add one on the client’s page.'
         : undefined;
+
+  // What starting from the chosen quote or order does
+  const expectedCount = quote ? expectedFromQuote(quote).length : 0;
+  const startHint = quote
+    ? [
+        quote.oneOff ? `${quoteNumber(quote)} becomes this work order's one-off quote` : `Priced by ${quoteNumber(quote)}, as all ${quote.clientJobId ? 'this job’s' : 'the client’s'} orders are`,
+        expectedCount ? `its expected items (${expectedCount}) are copied` : 'it has no expected quantities',
+      ].join('; ')
+    : copyFromId
+      ? "Copies that order's batches and counts; staff confirm or change them. Its counts become what we expect."
+      : 'A quote (prices, expected items) or a previous order (batches and counts)';
 
   const turnaround = clientKind === 'existing' ? job?.turnaroundDays : undefined;
   const dueHint =
@@ -224,13 +248,16 @@ export function NewWorkOrderForm({ clients, initialClientId = '', initialClientJ
 
       <Choice label="How does it go back?" options={RETURN_OPTIONS} value={handBack} onChange={setHandBack} />
 
-      {clientKind === 'existing' && job && previousOrders.length > 0 && (
-        <Field label="Start from" hint="Copies that order's batches and counts; staff confirm or change them. Its counts become what we expect.">
+      {clientKind === 'existing' && job && (previousOrders.length > 0 || quotes.length > 0) && (
+        <Field label="Start from" hint={startHint}>
           <Select
             placeholder="Nothing: count from scratch"
-            options={previousOrders.map((order) => ({ value: order.id, label: `Copy ${previousOrderLabel(order)}` }))}
-            value={copyFromId}
-            onChange={(e) => setCopyFromId(e.target.value)}
+            options={[
+              ...quotes.map((q) => ({ value: `quote:${q.id}`, label: `From ${quoteNumber(q)} · ${q.name}` })),
+              ...previousOrders.map((order) => ({ value: `order:${order.id}`, label: `Copy ${previousOrderLabel(order)}` })),
+            ]}
+            value={quote || copyFromId ? startFrom : ''}
+            onChange={(e) => setStartFrom(e.target.value)}
           />
         </Field>
       )}

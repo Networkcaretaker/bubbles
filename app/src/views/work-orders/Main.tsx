@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import type { ClientJob } from '../../types/client_job_interface';
 import type { WorkOrder } from '../../types/work_order_interface';
 import { ClipboardList, Plus, Search } from 'lucide-react';
@@ -27,8 +28,9 @@ export default function Main() {
   const createOrder = workOrderHooks.useCreate();
   const quickAdd = clientHooks.useQuickAddWalkIn();
   const copyFrom = batchHooks.useCopyFrom();
+  const queryClient = useQueryClient();
 
-  // Client and Client Job pages open the form with ?new=1&clientId=…&clientJobId=…
+  // Client, Client Job and quote pages open the form with ?new=1&clientId=…&clientJobId=…(&quoteId=…)
   const [searchParams, setSearchParams] = useSearchParams();
   const [adding, setAdding] = useState(searchParams.has('new'));
   const [showFilter, setShowFilter] = useState(false);
@@ -87,11 +89,14 @@ export default function Main() {
         bagsCount: values.bagsCount,
         itemsCount: null,
         serviceIds: [],
+        ...(values.quoteId ? { quoteId: values.quoteId } : {}),
       });
     } catch {
       return; // The error message is shown automatically; keep the form open
     }
-    toast.success(`Work order ${workOrderNumber(created)} created`);
+    toast.success(`Work order ${workOrderNumber(created)} created${values.quoteId ? ' from the quote' : ''}`);
+    // Started from a quote: a one-off quote is now linked to it
+    if (values.quoteId) queryClient.invalidateQueries({ queryKey: ['quotes'] });
     // Starting from a previous order: copy its batches. If that fails the order still exists, and the copy can be
     // tried again from its page.
     if (values.copyFromId) {
@@ -124,6 +129,7 @@ export default function Main() {
               clients={clients}
               initialClientId={searchParams.get('clientId') ?? undefined}
               initialClientJobId={searchParams.get('clientJobId') ?? undefined}
+              initialQuoteId={searchParams.get('quoteId') ?? undefined}
               onSubmit={handleAdd}
               onCancel={closeForm}
               submitting={quickAdd.isPending || createOrder.isPending || copyFrom.isPending}

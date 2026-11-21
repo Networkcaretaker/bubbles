@@ -51,6 +51,7 @@ export default function Main() {
       const order = orderById.get(quote.workOrderId);
       return `${client} · ${order ? workOrderNumber(order) : 'work order'}`;
     }
+    if (quote.oneOff && quote.clientJobId) return `${client} · ${jobName.get(quote.clientJobId) ?? 'Client Job'} · next work order`;
     return quote.clientJobId ? `${client} · ${jobName.get(quote.clientJobId) ?? 'Client Job'}` : `${client} · all jobs`;
   };
 
@@ -62,7 +63,7 @@ export default function Main() {
         <Panel>
           <p className="pb-3 text-lg font-bold text-white">New quote</p>
           <QuoteDetailsForm
-            initial={{ name: '', clientId: '', clientJobId: null, workOrderId: null, validUntil: null, discountPercent: null, fixedPrice: null, notes: '' }}
+            initial={{ name: '', clientId: '', clientJobId: null, workOrderId: null, oneOff: false, validUntil: null, discountPercent: null, fixedPrice: null, notes: '' }}
             submitLabel="Create quote"
             submitting={createQuote.isPending}
             onCancel={() => setAdding(false)}

@@ -604,7 +604,28 @@ a separate discount line; when two quotes apply at the same level the newest win
 - [x] Work orders keep `quoteIds` (from their charge lines) in step: a quote used by charge lines can't be deleted
 - [x] Checks: quote pricing 21/21; charges 20/20, pricing 14/14, quotes 24/24 still pass
 
-**8g – Work order from a quote** *(next)* (the outline's "From a quote" wizard start)
+Decided for 8g (James, 2026-11-21): a one-off quote can be made "for the next work order" and is linked to the work
+order started from it; item prices can have an optional expected quantity, copied to the work order's expected items;
+start from the New work order form and from an accepted quote's page; only Accepted, unexpired quotes can start one.
+
+**8g – Work order from a quote**
+- [x] Quotes: `oneOff` (a quote on a work order is one-off; with no work order yet it's "for the next work order",
+      needs its Client Job, and prices nothing until linked); fixed price on one-off quotes only; optional expected
+      quantity on item prices (whole number)
+- [x] Quote form: Work order → "Next work order (one-off)"; prices have an Expected field; the quote page shows
+      "expect 6" and a **Start work order** button (accepted, unexpired, not linked yet) that opens the New work order
+      form ready filled
+- [x] New work order form: "Start from" lists the job's startable quotes (client-wide, job-wide, one-off for the next
+      order) and previous orders to copy, one or the other
+- [x] Creating it (same transaction as the number): the quote is checked again, its expected quantities become the
+      expected items (one per item + size, the larger quantity), a one-off quote is linked to the new work order, and
+      the work order keeps `quoteId`. Expected vs counted says "Expected from QU-0004 · name"
+- [x] Delete: a quote a work order was started from can't be deleted; deleting a work order releases its own one-off
+      quote (back to "next work order") instead of being blocked by it
+- [x] Checks: quote start 17/17; quotes 24/24, quote pricing 21/21, work orders 27/27, expected 15/15 still pass
+
+Phase 8 is done. Still open from the outline: how a client's **fixed prices** are stored (a repeatable quote covers
+it for now).
 
 ### Phase 8 outline (from the workflow)
 - Charge lines on the work order, suggested from batches and item lines, each storing its own price and source:

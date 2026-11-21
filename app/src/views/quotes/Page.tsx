@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, FileText, Trash2 } from 'lucide-react';
+import { ArrowLeft, ClipboardList, FileText, Trash2 } from 'lucide-react';
 import type { Quote, QuoteStatus } from '../../types/quote_interface';
 import { Page as BasePage } from '../../components/ui/Page';
 import { Panel, Section } from '../../components/ui/Card';
@@ -41,6 +41,7 @@ const valuesOf = (quote: Quote): QuoteDetailsValues => ({
   clientId: quote.clientId,
   clientJobId: quote.clientJobId,
   workOrderId: quote.workOrderId,
+  oneOff: quote.oneOff ?? false,
   validUntil: quote.validUntil,
   discountPercent: quote.discountPercent,
   fixedPrice: quote.fixedPrice,
@@ -144,6 +145,16 @@ export default function Page() {
               {step.label}
             </Button>
           ))}
+          {/* Start a work order from it (8g): fills in the client, the Client Job and the expected items */}
+          {quoteApplies(quote) && !quote.workOrderId && (
+            <Button
+
+              icon={ClipboardList}
+              onClick={() => navigate(`/work-orders?${new URLSearchParams({ new: '1', clientId: quote.clientId, clientJobId: quote.clientJobId ?? '', quoteId: quote.id })}`)}
+            >
+              Start work order
+            </Button>
+          )}
         </div>
       </Panel>
 
@@ -159,6 +170,7 @@ export default function Page() {
                 {client?.name ?? 'Client'}
               </Link>
               {scope === 'client' && <span className="text-muted-300"> · all jobs</span>}
+              {scope === 'next' && <span className="text-muted-300"> · the next work order started from it (one-off)</span>}
               {job && (
                 <>
                   {' · '}
@@ -182,7 +194,7 @@ export default function Page() {
             <p>
               <span className="text-muted-300">Discount:</span> {quote.discountPercent ? `${quote.discountPercent}% off the catalogue for anything not priced below` : <NotSet>None</NotSet>}
             </p>
-            {scope === 'order' && (
+            {(scope === 'order' || scope === 'next') && (
               <p>
                 <span className="text-muted-300">Fixed price:</span>{' '}
                 {quote.fixedPrice !== null ? <span className="font-bold">{formatEuro(quote.fixedPrice)} for the whole order (without IVA)</span> : <NotSet>None</NotSet>}
@@ -216,6 +228,7 @@ export default function Page() {
                   <span className="block truncate font-bold">{serviceById.get(price.serviceId)?.name ?? 'Deleted service'}</span>
                   <span className="block truncate text-xs text-muted-300">
                     {what} · {chargedLabel(price.unit)}
+                    {price.expectedQuantity ? ` · expect ${price.expectedQuantity}` : ''}
                   </span>
                 </span>
                 <span className="shrink-0 font-bold">{formatEuro(price.price)}</span>

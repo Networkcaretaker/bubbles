@@ -9,15 +9,18 @@ import { previousOrderLabel } from '../../functions/work_order_functions';
 import { batchHooks } from '../../hooks/batchHooks';
 import { itemHooks } from '../../hooks/catalogHooks';
 import { workOrderHooks } from '../../hooks/workOrderHooks';
+import { quoteHooks } from '../../hooks/quoteHooks';
+import { quoteNumber } from '../../functions/quote_functions';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 
-// What we expected to receive (from a copy, later a quote) against what the batches have counted, across all
+// What we expected to receive (from a copy or a quote) against what the batches have counted, across all
 // batches and sub-batches. Catches missing items and explains changes against a quote. Hidden when nothing is expected.
 export default function ExpectedSection({ order }: { order: WorkOrder }) {
   const { data: batches = [] } = batchHooks.useForWorkOrder(order.id);
   const { data: items = [] } = itemHooks.useList();
   const { data: copiedFrom } = workOrderHooks.useOne(order.copiedFromId ?? undefined);
+  const { data: quote } = quoteHooks.useOne(!order.copiedFromId ? (order.quoteId ?? undefined) : undefined);
   const updateOrder = workOrderHooks.useUpdate();
 
   const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
@@ -59,6 +62,14 @@ export default function ExpectedSection({ order }: { order: WorkOrder }) {
           ) : (
             'a previous order'
           )}
+        </p>
+      )}
+      {!order.copiedFromId && order.quoteId && (
+        <p className="text-xs text-muted-300">
+          Expected from{' '}
+          <Link to={`/quotes/${order.quoteId}`} className="text-accent-300 hover:text-white">
+            {quote ? `${quoteNumber(quote)} · ${quote.name}` : 'the quote'}
+          </Link>
         </p>
       )}
 

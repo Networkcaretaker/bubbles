@@ -13,7 +13,7 @@ const base = createCrudService<Quote>('quotes', { label: 'quote', sort: [orderBy
 const counterRef = doc(db, 'counters', 'quotes');
 
 // What staff fill in; status, numbers and the kept-in-step ids are set here
-export type QuoteValues = Pick<Quote, 'name' | 'clientId' | 'clientJobId' | 'workOrderId' | 'validUntil' | 'discountPercent' | 'prices' | 'fixedPrice' | 'notes'>;
+export type QuoteValues = Pick<Quote, 'name' | 'clientId' | 'clientJobId' | 'workOrderId' | 'oneOff' | 'validUntil' | 'discountPercent' | 'prices' | 'fixedPrice' | 'notes'>;
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
@@ -23,6 +23,9 @@ async function checked(values: QuoteValues): Promise<QuoteValues & ReturnType<ty
   if (!name) throw new AppError('Give the quote a name, e.g. Villa Sol rates 2027.', 'invalid');
   if (!values.clientId) throw new AppError('Choose the client the quote is for.', 'invalid');
   if (values.workOrderId && !values.clientJobId) throw new AppError('A work order quote also needs its Client Job.', 'invalid');
+  // A quote on a work order is one-off; a one-off quote is for one Client Job's work order (that one, or the next)
+  const oneOff = Boolean(values.workOrderId || values.oneOff);
+  if (oneOff && !values.clientJobId) throw new AppError('A one-off quote needs its Client Job.', 'invalid');
   if (values.clientJobId) {
     const job = await getDoc(doc(db, 'client-jobs', values.clientJobId));
     if (!job.exists() || (job.data() as ClientJob).clientId !== values.clientId) throw new AppError('That Client Job belongs to another client.', 'invalid');
@@ -34,19 +37,22 @@ async function checked(values: QuoteValues): Promise<QuoteValues & ReturnType<ty
   const discount = values.discountPercent;
   if (discount !== null && !(Number.isFinite(discount) && discount > 0 && discount < 100)) throw new AppError('The discount must be between 0 and 100%.', 'invalid');
   if (values.fixedPrice !== null) {
-    if (!values.workOrderId) throw new AppError('A fixed price is only for a quote on one work order.', 'invalid');
+    if (!oneOff) throw new AppError('A fixed price is only for a one-off quote (one work order).', 'invalid');
     if (!(Number.isFinite(values.fixedPrice) && values.fixedPrice >= 0)) throw new AppError('The fixed price must be 0 or more.', 'invalid');
   }
   if (values.validUntil !== null && !/^\d{4}-\d{2}-\d{2}$/.test(values.validUntil)) throw new AppError('Choose the last day the quote is valid, or leave it open.', 'invalid');
   const prices = values.prices.map((price) => {
     if (!price.serviceId) throw new AppError('Choose a service for every price.', 'invalid');
     if (!(Number.isFinite(price.price) && price.price >= 0)) throw new AppError('Every price must be 0 or more.', 'invalid');
-    return { serviceId: price.serviceId, itemId: price.itemId || null, size: price.itemId ? (price.size ?? null) : null, unit: price.unit, price: round2(price.price) };
+    const expected = price.itemId ? (price.expectedQuantity ?? null) : null;
+    if (expected !== null && !(Number.isInteger(expected) && expected > 0)) throw new AppError('An expected quantity must be a whole number above 0.', 'invalid');
+    return { serviceId: price.serviceId, itemId: price.itemId || null, size: price.itemId ? (price.size ?? null) : null, unit: price.unit, price: round2(price.price), expectedQuantity: expected };
   });
   if (new Set(prices.map(quotePriceKey)).size !== prices.length) throw new AppError('The same service, item, size and unit is priced twice.', 'invalid');
   return {
     ...values,
     name,
+    oneOff,
     notes: values.notes.trim(),
     discountPercent: discount === null ? null : round2(discount),
     fixedPrice: values.fixedPrice === null ? null : round2(values.fixedPrice),

@@ -67,6 +67,7 @@ export interface WorkOrder {
   lastBatchNumber?: number; // Last batch number used (B1, B2…), increased when a batch is added
   expectedItems?: ExpectedItem[]; // What we expect to receive; none = nothing to compare with
   copiedFromId?: string | null; // The previous work order its batches and expected items were copied from
+  quoteId?: string | null; // The quote it was started from (8g): its expected items were copied from it
   itemsCount?: number | null; // Kept until batches count items (Phase 4)
   serviceIds: string[]; // Kept until batches and charge lines replace it (Phases 4 and 8)
   // Charge lines (Phase 8d): stored when someone confirms them; until then the work order shows the batches' preview.
