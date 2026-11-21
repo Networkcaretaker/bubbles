@@ -13,6 +13,7 @@ import { useCurrentUser, userHooks } from '../../hooks/userHooks';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 import Form from './Form';
+import PasswordSection from './PasswordSection';
 import type { UserFormValues } from './Form';
 
 export default function Page() {
@@ -30,6 +31,9 @@ export default function Page() {
   const canSeeAllUsers = permissions?.canViewUsers ?? false;
   const canEdit = isMe || (permissions?.canEditUsers ?? false);
   const canDelete = !isMe && (permissions?.canDeleteUsers ?? false);
+  // Another person's password (checked again in the setUserPassword Cloud Function): only owners for owners
+  const canSetPassword =
+    !isMe && (permissions?.canEditUsers ?? false) && (user?.role !== 'owner' || me?.role === 'owner');
 
   const backButton = canSeeAllUsers && (
     <IconButton icon={ArrowLeft} label="Back to users" onClick={() => navigate('/users')} />
@@ -151,6 +155,8 @@ export default function Page() {
               <DetailRow icon={ShieldCheck}>{roleLabel(user.role)}</DetailRow>
             </CardSection>
           </Panel>
+
+          {(isMe || canSetPassword) && <PasswordSection user={user} isMe={isMe} />}
 
           <Panel>
             <CardSection title="Account">

@@ -197,6 +197,38 @@ export const updateUser = onCall<UpdateUserData>(async (request) => {
   return (await ref.get()).data();
 });
 
+// ---------- Set another user's password ----------
+
+// Until "forgot password" exists: someone who can edit users sets a new password for another person and tells
+// them it. Only an owner can do this for another owner (otherwise it's a login takeover). People change their own
+// password on My Profile instead, which checks their current one. The person is signed out everywhere afterwards.
+export const setUserPassword = onCall<{ id: string; password: string }>(async (request) => {
+  const caller = await requireCaller(request, 'canEditUsers');
+  const id = cleanText(request.data?.id);
+  const password = request.data?.password;
+  if (!id) throw invalid('No user given.');
+  if (id === caller.uid) {
+    throw new HttpsError('failed-precondition', 'Change your own password in the Password section of My Profile.');
+  }
+  if (typeof password !== 'string' || password.length < 6) throw invalid('Use at least 6 characters for the password.');
+
+  const target = (await db.doc(`users/${id}`).get()).data() as UserDoc | undefined;
+  if (!target) throw new HttpsError('not-found', "This user doesn't exist. They may have been deleted.");
+  if (target.role === 'owner' && caller.role !== 'owner') {
+    throw new HttpsError('permission-denied', "Only an owner can change another owner's password.");
+  }
+
+  try {
+    await auth.updateUser(id, { password });
+    await auth.revokeRefreshTokens(id);
+  } catch (error) {
+    throw loginError(error, 'change the password');
+  }
+
+  logger.info(`Password for user ${id} set by ${caller.uid}`);
+  return { id };
+});
+
 // ---------- Delete a user ----------
 
 export const deleteUser = onCall<{ id: string }>(async (request) => {

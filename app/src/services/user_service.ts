@@ -42,6 +42,11 @@ export const userService = {
     return base.getOne(id);
   },
 
+  // Someone who can edit users sets another person's password (not their own: see authService.changePassword)
+  async setPassword(id: string, password: string): Promise<void> {
+    await callFunction('setUserPassword', { id, password });
+  },
+
   async remove(id: string): Promise<void> {
     await callFunction('deleteUser', { id });
   },

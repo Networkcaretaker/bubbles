@@ -80,7 +80,17 @@ Old sections keep working on the old theme until they are rebuilt.
 - [x] Sidebar shows the user's name instead of their email (email in the tooltip). The login's `displayName` is kept
       the same as the user record's name (`useLoginNameSync`): fixes older logins without one and refreshes after a rename
 - [ ] Check the views on phone and desktop (James); then decide which other lists get them
-- [ ] Later: change password section on the user profile page
+- [x] Change password on My Profile (Password section, own page only): current password, new one twice, show/hide.
+      Done in the app with Firebase Auth (re-sign-in with the current password, then update), so no Cloud Function.
+      Plain-word errors (wrong current password, too short, too many tries). Checks with Claude User: 8/8 pass
+      (password changed and put back)
+- [x] Set another user's password (James, 2026-11-21, until Forgot password exists; email + password sign-in only for
+      now, Google sign-in maybe later): Password section on their page for people who can edit users (owner, manager,
+      developer); only an owner for an owner; never your own (use My Profile). Cloud Function `setUserPassword` checks
+      the same, then signs them out on every device
+- [x] `setUserPassword` deployed (2026-11-21); checks with the test accounts and a throwaway user: 15/15 pass
+      (signed out, owner's password by a manager, own password, too short, missing user all refused; manager and
+      owner can set an operator's; the person's other sign-ins are ended; throwaway user deleted afterwards)
 - [ ] Later: activity log and personal settings on the user page
 - [ ] Later: who can see the Users list and other people's pages (role rules task)
 - [x] Deploy the functions: `firebase deploy --only functions` (from `app/`)
