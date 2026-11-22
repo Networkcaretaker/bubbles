@@ -18,8 +18,21 @@ setGlobalOptions({ region: 'europe-west1', maxInstances: 5 });
 const db = getFirestore();
 const auth = getAuth();
 
+// How a user's name is shown everywhere: their full name, or just their first name
+const NAME_DISPLAYS = ['full', 'first'] as const;
+type NameDisplay = (typeof NAME_DISPLAYS)[number];
+const isNameDisplay = (value: unknown): value is NameDisplay => typeof value === 'string' && (NAME_DISPLAYS as readonly string[]).includes(value);
+
+// The `name` saved on the record and the login: "James Price", or "James" when they show their first name only.
+// Keep in step with displayNameFrom() in app/src/functions/user_functions.ts
+const displayNameFrom = (first: string, last: string, display: NameDisplay) =>
+  display === 'first' || !last ? first : `${first} ${last}`;
+
 interface UserDoc {
   name: string;
+  nameFirst?: string;
+  nameLast?: string;
+  nameDisplay?: NameDisplay;
   email: string;
   phone?: string;
   role: UserRole;
@@ -40,6 +53,7 @@ async function getCaller(request: CallableRequest) {
 
   const caller = (await db.doc(`users/${uid}`).get()).data() as UserDoc | undefined;
   if (!caller) throw new HttpsError('permission-denied', "Your account doesn't have a user record.");
+  if (caller.role === 'client') throw new HttpsError('permission-denied', 'Client logins can’t manage users.');
 
   return { ...caller, uid, permissions: caller.permissions ?? getDefaultPermissions(caller.role) };
 }
@@ -69,7 +83,10 @@ function loginError(error: unknown, action: string): HttpsError {
 // ---------- Add a user ----------
 
 interface CreateUserData {
-  name: string;
+  nameFirst: string;
+  nameLast?: string;
+  nameDisplay?: NameDisplay;
+  name?: string; // Older versions of the app send the whole name here
   email: string;
   phone?: string;
   role: UserRole;
@@ -78,13 +95,17 @@ interface CreateUserData {
 
 export const createUser = onCall<CreateUserData>(async (request) => {
   const caller = await requireCaller(request, 'canCreateUsers');
-  const name = cleanText(request.data?.name);
+  // Older versions of the app send just `name`: it becomes the first name
+  const nameFirst = cleanText(request.data?.nameFirst) || cleanText(request.data?.name);
+  const nameLast = cleanText(request.data?.nameLast);
+  const nameDisplay: NameDisplay = isNameDisplay(request.data?.nameDisplay) ? request.data.nameDisplay : 'full';
+  const name = displayNameFrom(nameFirst, nameLast, nameDisplay);
   const email = cleanEmail(request.data?.email);
   const phone = cleanText(request.data?.phone);
   const role = request.data?.role;
   const password = request.data?.password;
 
-  if (!name) throw invalid('Enter a name.');
+  if (!nameFirst) throw invalid('Enter a first name.');
   if (!isEmail(email)) throw invalid('Enter a valid email address.');
   if (typeof password !== 'string' || password.length < 6) throw invalid('Use at least 6 characters for the password.');
   if (!isRole(role)) throw invalid('Choose a role.');
@@ -104,9 +125,14 @@ export const createUser = onCall<CreateUserData>(async (request) => {
     id: uid,
     uid,
     name,
+    nameFirst,
+    nameLast,
+    nameDisplay,
     email,
     phone,
     role,
+    staffId: null, // For the future staff records (hours, wages…)
+    contactId: null, // For the future client app: the contact this login belongs to (and through it, the client)
     permissions: getDefaultPermissions(role),
     timestamp: { createdAt: now, updatedAt: now },
   };
@@ -129,7 +155,15 @@ export const createUser = onCall<CreateUserData>(async (request) => {
 
 interface UpdateUserData {
   id: string;
-  changes: { name?: string; email?: string; phone?: string; role?: UserRole };
+  changes: {
+    nameFirst?: string;
+    nameLast?: string;
+    nameDisplay?: NameDisplay;
+    name?: string; // Older versions of the app: the whole name, saved as the first name
+    email?: string;
+    phone?: string;
+    role?: UserRole;
+  };
 }
 
 // People who can edit users can change name, phone and role (within the owner rules).
@@ -137,7 +171,10 @@ interface UpdateUserData {
 export const updateUser = onCall<UpdateUserData>(async (request) => {
   const caller = await getCaller(request);
   const id = cleanText(request.data?.id);
-  const changes = request.data?.changes ?? {};
+  // Only the fields being changed: a field left out can arrive as null, which means "not changing", not "clear it"
+  const changes = Object.fromEntries(
+    Object.entries(request.data?.changes ?? {}).filter(([, value]) => value !== undefined && value !== null),
+  ) as UpdateUserData['changes'];
   if (!id) throw invalid('No user given.');
 
   const ref = db.doc(`users/${id}`);
@@ -160,11 +197,16 @@ export const updateUser = onCall<UpdateUserData>(async (request) => {
   const update: Record<string, unknown> = {};
   const loginUpdate: { displayName?: string } = {};
 
-  if (changes.name !== undefined) {
-    const name = cleanText(changes.name);
-    if (!name) throw invalid('Enter a name.');
-    update.name = name;
-    loginUpdate.displayName = name;
+  // Any part of the name: the shown `name` (record and login) is worked out again from all three
+  const legacyName = changes.nameFirst === undefined && changes.name !== undefined ? cleanText(changes.name) : undefined;
+  if (changes.nameFirst !== undefined || changes.nameLast !== undefined || changes.nameDisplay !== undefined || legacyName !== undefined) {
+    const nameFirst = legacyName ?? (changes.nameFirst !== undefined ? cleanText(changes.nameFirst) : (target.nameFirst ?? target.name));
+    const nameLast = legacyName !== undefined ? '' : changes.nameLast !== undefined ? cleanText(changes.nameLast) : (target.nameLast ?? '');
+    const nameDisplay = isNameDisplay(changes.nameDisplay) ? changes.nameDisplay : (target.nameDisplay ?? 'full');
+    if (!nameFirst) throw invalid('Enter a first name.');
+    const name = displayNameFrom(nameFirst, nameLast, nameDisplay);
+    Object.assign(update, { nameFirst, nameLast, nameDisplay, name });
+    if (name !== target.name) loginUpdate.displayName = name;
   }
   if (changes.phone !== undefined) {
     update.phone = cleanText(changes.phone);

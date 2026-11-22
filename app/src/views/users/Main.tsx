@@ -1,19 +1,18 @@
 import { useState } from 'react';
-import { Mail, Phone, Search, UserCog, UserPlus } from 'lucide-react';
+import { Search, UserCog, UserPlus } from 'lucide-react';
 import { Page } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { Panel, Tile } from '../../components/ui/Card';
 import { Avatar, Badge } from '../../components/ui/Badge';
 import { DataList } from '../../components/ui/DataList';
-import { DataTable, TableAction } from '../../components/ui/DataTable';
+import { DataTable } from '../../components/ui/DataTable';
 import type { TableColumn } from '../../components/ui/DataTable';
 import { ViewSwitcher } from '../../components/ui/ListView';
 import { useListView } from '../../hooks/useListView';
 import { EmptyState } from '../../components/ui/States';
 import { Field, FieldRow, Input, Select } from '../../components/ui/Form';
-import { WhatsApp } from '../../components/ui/IconSets';
 import { matchesSearch } from '../../lib/search';
-import { ROLE_OPTIONS, ROLE_TONES, permissionsFor, roleLabel } from '../../functions/user_functions';
+import { ROLE_OPTIONS, ROLE_TONES, displayNameFrom, permissionsFor, roleLabel } from '../../functions/user_functions';
 import { useCurrentUser, userHooks } from '../../hooks/userHooks';
 import { toast } from '../../stores/toastStore';
 import type { AppUser } from '../../types/user_interface';
@@ -49,7 +48,7 @@ export default function Main() {
 
   const displayName = (user: AppUser) => (user.id === me?.id ? `${user.name} (you)` : user.name);
   const listFilter = (user: AppUser) =>
-    matchesSearch(search, user.name, user.email, user.phone) && (!role || user.role === role);
+    matchesSearch(search, user.name, user.nameFirst, user.nameLast, user.email, user.phone) && (!role || user.role === role);
   const empty = <EmptyState icon={UserCog} title="No users yet" />;
   const noMatchMessage = 'No users match your search.';
 
@@ -59,7 +58,7 @@ export default function Main() {
     } catch {
       return; // The error message is shown automatically; keep the form open
     }
-    toast.success(`${values.name} added. They can now sign in with their email and password.`);
+    toast.success(`${displayNameFrom(values.nameFirst, values.nameLast, values.nameDisplay)} added. They can now sign in with their email and password.`);
     setAdding(false);
   };
 
@@ -152,7 +151,7 @@ export default function Main() {
   );
 }
 
-// Table view (desktop only): name, email, phone, role and quick contact. Name, email and role can be sorted.
+// Table view (desktop only): name, email, phone and role; a row opens the user. Name, email and role can be sorted.
 function tableColumns(displayName: (user: AppUser) => string): TableColumn<AppUser>[] {
   return [
     {
@@ -178,23 +177,6 @@ function tableColumns(displayName: (user: AppUser) => string): TableColumn<AppUs
       header: 'Role',
       sortValue: (user) => roleLabel(user.role),
       render: (user) => <Badge tone={ROLE_TONES[user.role]}>{roleLabel(user.role)}</Badge>,
-    },
-    {
-      key: 'actions',
-      header: '',
-      className: 'w-0 whitespace-nowrap',
-      render: (user) => {
-        const whatsapp = user.phone?.replace(/\D/g, '');
-        return (
-          <div className="flex justify-end gap-1">
-            {user.phone && <TableAction icon={Phone} label={`Call ${user.name}`} href={`tel:${user.phone}`} />}
-            <TableAction icon={Mail} label={`Email ${user.name}`} href={`mailto:${user.email}`} />
-            {whatsapp && (
-              <TableAction icon={WhatsApp} label={`WhatsApp ${user.name}`} href={`https://wa.me/${whatsapp}`} />
-            )}
-          </div>
-        );
-      },
     },
   ];
 }

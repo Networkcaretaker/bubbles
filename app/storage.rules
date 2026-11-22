@@ -1,13 +1,15 @@
 rules_version = '2';
 
 // Deploy after every change: firebase deploy --only storage (from app/)
-// Only signed-in staff (people with a document in /users, as in firestore.rules) can see or change files.
+// Only signed-in staff (people with a document in /users whose role isn't 'client', as in firestore.rules) can see or
+// change files.
 service firebase.storage {
   match /b/{bucket}/o {
 
     function isStaff() {
       return request.auth != null
-        && firestore.exists(/databases/(default)/documents/users/$(request.auth.uid));
+        && firestore.exists(/databases/(default)/documents/users/$(request.auth.uid))
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.get('role', '') != 'client';
     }
 
     // Logos for labels (Setup → Logos, services/label_image_service.ts): PNG, JPEG or WebP under 2 MB

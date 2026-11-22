@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, CalendarClock, Mail, Pencil, Phone, ShieldCheck, Trash2, UserCog, X } from 'lucide-react';
+import { ArrowLeft, CalendarClock, IdCard, Mail, Pencil, Phone, ShieldCheck, Trash2, UserCog, X } from 'lucide-react';
 import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { CardAction, CardActions, CardSection, DetailRow, Panel } from '../../components/ui/Card';
 import { Avatar, Badge } from '../../components/ui/Badge';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { WhatsApp } from '../../components/ui/IconSets';
-import { ROLE_TONES, permissionsFor, roleLabel } from '../../functions/user_functions';
-import { formatDate } from '../../functions/shared_functions';
+import { NAME_DISPLAY_OPTIONS, ROLE_TONES, displayNameFrom, nameParts, permissionsFor, roleLabel } from '../../functions/user_functions';
+import { formatDate, labelFrom } from '../../functions/shared_functions';
 import { useCurrentUser, userHooks } from '../../hooks/userHooks';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
@@ -63,9 +63,10 @@ export default function Page() {
     );
   }
 
-  const handleSave = async ({ name, phone, role }: UserFormValues) => {
+  const handleSave = async ({ nameFirst, nameLast, nameDisplay, phone, role }: UserFormValues) => {
+    const name = displayNameFrom(nameFirst, nameLast, nameDisplay);
     try {
-      await updateUser.mutateAsync({ id: user.id, changes: { name, phone, role } });
+      await updateUser.mutateAsync({ id: user.id, changes: { nameFirst, nameLast, nameDisplay, phone, role } });
     } catch {
       return; // The error message is shown automatically; keep the form open
     }
@@ -151,6 +152,10 @@ export default function Page() {
         <>
           <Panel>
             <CardSection title="Details">
+              <DetailRow icon={IdCard}>
+                {[nameParts(user).nameFirst, nameParts(user).nameLast].filter(Boolean).join(' ')}
+                <span className="text-muted-300"> · shown as {labelFrom(NAME_DISPLAY_OPTIONS, nameParts(user).nameDisplay).toLowerCase()}</span>
+              </DetailRow>
               <DetailRow icon={Mail}>{user.email}</DetailRow>
               <DetailRow icon={Phone}>{user.phone || 'No phone number'}</DetailRow>
               <DetailRow icon={ShieldCheck}>{roleLabel(user.role)}</DetailRow>

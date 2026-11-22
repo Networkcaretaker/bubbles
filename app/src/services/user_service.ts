@@ -4,10 +4,13 @@ import { functions } from './firebase/config';
 import { changedFields, createCrudService } from './firebase/crud';
 import { logActivity } from './activity_service';
 import type { RecordChanges } from './firebase/crud';
-import type { AppUser, UserRole } from '../types/user_interface';
+import type { AppUser, NameDisplay, UserRole } from '../types/user_interface';
+import { displayNameFrom, nameParts } from '../functions/user_functions';
 
 export interface NewUser {
-  name: string;
+  nameFirst: string;
+  nameLast: string;
+  nameDisplay: NameDisplay;
   email: string;
   phone: string;
   role: UserRole;
@@ -37,17 +40,21 @@ export const userService = {
 
   async createWithLogin(user: NewUser): Promise<AppUser> {
     const created = await callFunction<NewUser, AppUser>('createUser', user);
-    logUser('create', created.id ?? created.uid, user.name);
+    logUser('create', created.id ?? created.uid, displayNameFrom(user.nameFirst, user.nameLast, user.nameDisplay));
     return created;
   },
 
   async update(id: string, changes: RecordChanges<AppUser>): Promise<AppUser> {
-    // Email is the login, so it's never sent (it can't be changed after creation)
-    const { name, phone, role } = changes;
+    // Email is the login, so it's never sent (it can't be changed after creation). The shown `name` is worked out
+    // from the name parts by the Cloud Function.
+    const { nameFirst, nameLast, nameDisplay, phone, role } = changes;
     const before = await base.getOne(id);
-    await callFunction('updateUser', { id, changes: { name, phone, role } });
-    const fields = changedFields(before as unknown as Record<string, unknown>, { name, phone, role });
-    if (fields.length) logUser('update', id, name ?? before.name, { fields });
+    // Only the fields being changed (left-out ones would arrive as null)
+    const sent = Object.fromEntries(Object.entries({ nameFirst, nameLast, nameDisplay, phone, role }).filter(([, value]) => value !== undefined));
+    await callFunction('updateUser', { id, changes: sent });
+    const fields = changedFields({ ...before, ...nameParts(before) } as unknown as Record<string, unknown>, { nameFirst, nameLast, nameDisplay, phone, role });
+    const parts = { ...nameParts(before), ...Object.fromEntries(Object.entries({ nameFirst, nameLast, nameDisplay }).filter(([, v]) => v !== undefined)) };
+    if (fields.length) logUser('update', id, displayNameFrom(parts.nameFirst, parts.nameLast, parts.nameDisplay), { fields });
     return base.getOne(id);
   },
 

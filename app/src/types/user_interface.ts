@@ -5,7 +5,11 @@ export type UserRole =
   | 'manager'
   | 'operator'
   | 'driver'
-  | 'developer';
+  | 'developer'
+  | 'client'; // A login for the future client app (not staff: no permissions, not let into this app)
+
+// How the user's name is shown: "James Price" or just "James"
+export type NameDisplay = 'full' | 'first';
 
 export interface RolePermissions {
   // Staff Management
@@ -24,10 +28,15 @@ export interface RolePermissions {
 export interface AppUser {
   id: string;
   uid: string;
-  name: string;
+  name: string; // Shown everywhere: worked out from the parts below and nameDisplay (also the login's display name)
+  nameFirst?: string; // Missing on users added before 2026-11-22 until converted (their `name` became nameFirst)
+  nameLast?: string;
+  nameDisplay?: NameDisplay; // Missing = 'full'
   email: string;
   phone: string;
   role: UserRole;
   permissions?: RolePermissions;
+  staffId?: string | null; // Future: their record in a staff collection (hours, wages…). Not used yet
+  contactId?: string | null; // Future: for a client login, the contact it belongs to (the client through it). Not used yet
   timestamp?: Timestamp;
 };

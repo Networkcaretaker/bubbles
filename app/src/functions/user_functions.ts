@@ -1,4 +1,4 @@
-import type { UserRole, RolePermissions } from '../types/user_interface'
+import type { AppUser, NameDisplay, UserRole, RolePermissions } from '../types/user_interface'
 import type { BadgeTone } from '../components/ui/Badge'
 import { labelFrom } from './shared_functions'
 
@@ -77,7 +77,25 @@ export const ROLE_OPTIONS: { value: UserRole; label: string }[] = [
   { value: 'operator', label: 'Operator' },
   { value: 'driver', label: 'Driver' },
   { value: 'developer', label: 'Developer' },
+  { value: 'client', label: 'Client' },
 ];
+
+export const NAME_DISPLAY_OPTIONS: { value: NameDisplay; label: string }[] = [
+  { value: 'full', label: 'Full name' },
+  { value: 'first', label: 'First name only' },
+];
+
+// The shown name: "James Price", or "James" for first name only (or when there's no last name).
+// Keep in step with displayNameFrom() in functions/src/index.ts
+export const displayNameFrom = (first = '', last = '', display: NameDisplay = 'full') =>
+  display === 'first' || !last.trim() ? first.trim() : `${first.trim()} ${last.trim()}`;
+
+// The name parts, for users added before first and last names (their whole name is the first name)
+export const nameParts = (user: Partial<Pick<AppUser, 'name' | 'nameFirst' | 'nameLast' | 'nameDisplay'>>) => ({
+  nameFirst: user.nameFirst ?? user.name ?? '',
+  nameLast: user.nameLast ?? '',
+  nameDisplay: user.nameDisplay ?? ('full' as NameDisplay),
+});
 
 export const ROLE_TONES: Record<UserRole, BadgeTone> = {
   owner: 'purple',
@@ -85,6 +103,7 @@ export const ROLE_TONES: Record<UserRole, BadgeTone> = {
   operator: 'success',
   driver: 'warning',
   developer: 'muted',
+  client: 'accent',
 };
 
 export const roleLabel = (role: UserRole) => labelFrom(ROLE_OPTIONS, role);

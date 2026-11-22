@@ -1,20 +1,22 @@
 rules_version = '2';
 
 // Deployed. Deploy again after every change: firebase deploy --only firestore:rules (from app/)
-// Only signed-in staff (people with a document in /users) can read or write data.
+// Only signed-in staff (people with a document in /users whose role isn't 'client') can read or write data.
+// Client logins (for the future client app) can only read their own user record for now.
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function isStaff() {
       return request.auth != null
-        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') != 'client';
     }
 
     // Users can be read by staff, but only changed by the Cloud Functions
     // (createUser, updateUser, deleteUser), which check permissions first.
     // Cloud Functions use admin rights, so these rules don't block them.
     match /users/{uid} {
-      allow read: if isStaff();
+      allow read: if isStaff() || (request.auth != null && request.auth.uid == uid);
       allow write: if false;
     }
 

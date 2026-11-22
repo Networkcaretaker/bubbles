@@ -37,7 +37,32 @@ function AccountNotSetUp({ email }: { email?: string | null }) {
   );
 }
 
-// Only lets people in who are signed in AND have a user record
+// A client login (for the future client app): this admin app is for staff only
+function StaffOnly({ email }: { email?: string | null }) {
+  return (
+    <FullScreen>
+      <div className="w-full max-w-md space-y-4 rounded-xl border border-accent-500 bg-gradient-to-t from-brand-900/80 to-brand-500/90 p-6 text-center">
+        <UserX className="mx-auto h-10 w-10 text-accent-300" />
+        <h1 className="text-xl font-bold text-white">This app is for staff</h1>
+        <p className="text-sm text-accent-100">
+          {email ? (
+            <>
+              <span className="font-bold">{email}</span> is a client login.
+            </>
+          ) : (
+            'This is a client login.'
+          )}{' '}
+          It can’t be used to sign in here.
+        </p>
+        <Button icon={LogOut} onClick={authService.signOut} className="w-full">
+          Sign out
+        </Button>
+      </div>
+    </FullScreen>
+  );
+}
+
+// Only lets people in who are signed in AND have a staff user record (not a client login)
 export function ProtectedRoute({ children }: { children: ReactNode }) {
   const { user, loading } = useAuthStore();
   const record = useCurrentUser();
@@ -70,6 +95,8 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
       </FullScreen>
     );
   }
+
+  if (record.data.role === 'client') return <StaffOnly email={user.email} />;
 
   return <>{children}</>;
 }

@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import type { AppUser, UserRole } from '../../types/user_interface';
+import type { AppUser, NameDisplay, UserRole } from '../../types/user_interface';
 import { Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
-import { ROLE_OPTIONS } from '../../functions/user_functions';
+import { NAME_DISPLAY_OPTIONS, ROLE_OPTIONS, displayNameFrom, nameParts } from '../../functions/user_functions';
 import { isValidEmail } from '../../functions/shared_functions';
 
 export interface UserFormValues {
-  name: string;
+  nameFirst: string;
+  nameLast: string;
+  nameDisplay: NameDisplay;
   email: string;
   phone: string;
   role: UserRole;
@@ -33,7 +35,7 @@ export default function Form({
   roleLocked = false,
 }: FormProps) {
   const [values, setValues] = useState<UserFormValues>({
-    name: initial?.name ?? '',
+    ...nameParts(initial ?? {}),
     email: initial?.email ?? '',
     phone: initial?.phone ?? '',
     role: initial?.role ?? 'operator',
@@ -47,7 +49,7 @@ export default function Form({
 
   const validate = (): Errors => {
     const found: Errors = {};
-    if (!values.name.trim()) found.name = 'Enter a name';
+    if (!values.nameFirst.trim()) found.nameFirst = 'Enter a first name';
     if (mode === 'create') {
       if (!isValidEmail(values.email.trim())) found.email = 'Enter a valid email address';
       if (values.password.length < 6) found.password = 'Use at least 6 characters';
@@ -61,13 +63,30 @@ export default function Form({
     const found = validate();
     setErrors(found);
     if (Object.keys(found).length > 0) return;
-    await onSubmit({ ...values, name: values.name.trim(), email: values.email.trim() });
+    await onSubmit({ ...values, nameFirst: values.nameFirst.trim(), nameLast: values.nameLast.trim(), email: values.email.trim() });
   };
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-3">
-      <Field label="Name" required error={errors.name}>
-        <Input value={values.name} onChange={(e) => set('name')(e.target.value)} aria-invalid={Boolean(errors.name)} />
+      <FieldRow>
+        <Field label="First name" required error={errors.nameFirst}>
+          <Input
+            value={values.nameFirst}
+            onChange={(e) => set('nameFirst')(e.target.value)}
+            autoComplete="off"
+            aria-invalid={Boolean(errors.nameFirst)}
+          />
+        </Field>
+        <Field label="Last name">
+          <Input value={values.nameLast} onChange={(e) => set('nameLast')(e.target.value)} autoComplete="off" />
+        </Field>
+      </FieldRow>
+
+      <Field
+        label="Show name as"
+        hint={values.nameFirst.trim() ? `Shown in the app as “${displayNameFrom(values.nameFirst, values.nameLast, values.nameDisplay)}”` : undefined}
+      >
+        <Select options={NAME_DISPLAY_OPTIONS} value={values.nameDisplay} onChange={(e) => set('nameDisplay')(e.target.value)} />
       </Field>
 
       <FieldRow>

@@ -1,7 +1,9 @@
 // Roles and permissions.
 // Keep in step with getDefaultPermissions() in app/src/functions/user_functions.ts
 
-export const ROLES = ['owner', 'manager', 'operator', 'driver', 'developer'] as const;
+// client: a login for the future client app (linked to a contact). Not staff: no permissions, and the Firestore
+// rules don't count it as staff
+export const ROLES = ['owner', 'manager', 'operator', 'driver', 'developer', 'client'] as const;
 export type UserRole = (typeof ROLES)[number];
 
 export interface RolePermissions {

@@ -113,6 +113,26 @@ Old sections keep working on the old theme until they are rebuilt.
   - [x] Checks with the test accounts: activity 19/19 (updatedBy, only changed fields, no-change saves not logged,
         status moves, notes, deletes incl. client / vendor batches, saved in groups, rules: own days only, add-only,
         no delete, signed-out refused); setUserPassword 15/15 still passes
+- [x] Users: names, client role, future links (James, 2026-11-22)
+  - [x] First and last name (`nameFirst`, `nameLast`; last optional) and "Show name as" Full name / First name only
+        (`nameDisplay`). `name` is kept and worked out from them on every save (record and login), so every screen
+        keeps using `name`. Form shows a preview; user page shows the full name; search finds first and last names
+  - [x] Cloud Functions take the name parts; `name` alone is still accepted from older app versions (becomes the
+        first name)
+  - [x] New role **Client** (for the future client app): no permissions; the Firestore and Storage rules don't count
+        it as staff (it can only read its own user record); the app shows "This app is for staff"
+  - [x] `staffId` (future staff records: hours, wages…) and `contactId` (future client app: the contact, and through
+        it the client) on users, empty for now (decided 2026-11-22: contactId rather than clientId)
+  - [x] User cards: only the button to the user page (call / email / WhatsApp on the user page only); the table's
+        contact buttons removed too
+  - [x] Functions, `firestore.rules` and `storage.rules` deployed (2026-11-22). Fix found on the way: fields left out
+        of an update arrive at the function as null and counted as "clear it" (a missing role was refused, a missing
+        phone would have been wiped); the function now ignores null fields and the app only sends what it changes
+  - [x] All 8 users converted: `name` → `nameFirst`, last name empty, shown as full name; names, phones, roles and
+        emails unchanged (backup in the scratchpad, `names/users-backup.json`)
+  - [x] Checks with the test accounts and throwaway users: 23/23 (name parts, shown name and login name follow,
+        older app sending `name`, nulls ignored, client login refused everything but its own record and can't add
+        users, managers still can't change owners); activity 19/19, passwords 15/15, Storage images 26/26
 - [ ] Later: personal settings on the user page
 - Who can see the Users list and other people's pages → moved to Tasks.md, Later (roles and permissions, one task)
 - [x] Deploy the functions: `firebase deploy --only functions` (from `app/`)
