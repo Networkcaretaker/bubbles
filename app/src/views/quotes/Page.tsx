@@ -238,7 +238,7 @@ export default function Page() {
         )}
       </Section>
 
-      <RecordSection timestamp={quote.timestamp} createdBy={quote.createdBy} />
+      <RecordSection timestamp={quote.timestamp} createdBy={quote.createdBy} updatedBy={quote.updatedBy} />
     </BasePage>
   );
 }

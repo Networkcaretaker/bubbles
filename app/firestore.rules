@@ -33,8 +33,32 @@ service cloud.firestore {
       allow read, create: if isStaff();
       allow update: if isStaff()
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['status', 'correctedById', 'correctedByCode', 'amountPaid', 'paymentStatus', 'timestamp']);
+          .hasOnly(['status', 'correctedById', 'correctedByCode', 'amountPaid', 'paymentStatus', 'timestamp', 'updatedBy']);
       allow delete: if isStaff() && resource.data.customer.name.matches('.*[(]test[)]$');
+    }
+
+    // Activity log (services/activity_service.ts): one document per person per day, id "{uid}_{day}". People only
+    // write their own days, and only by adding events to the end (nothing changed or removed). Never deleted by
+    // the app: Firestore deletes days a year old itself (TTL policy on expireAt). Who can read whose activity
+    // comes with the roles and permissions task; for now any staff member.
+    match /activity/{dayId} {
+      function validDay() {
+        let data = request.resource.data;
+        return data.keys().hasOnly(['uid', 'name', 'day', 'events', 'expireAt'])
+          && data.uid == request.auth.uid
+          && data.day is string
+          && dayId == request.auth.uid + '_' + data.day
+          && data.events is list
+          && data.events.size() <= 5000
+          && data.expireAt is timestamp;
+      }
+      allow read: if isStaff();
+      allow create: if isStaff() && validDay();
+      allow update: if isStaff() && validDay()
+        && request.resource.data.day == resource.data.day
+        && request.resource.data.events.size() >= resource.data.events.size()
+        && request.resource.data.events[0:resource.data.events.size()] == resource.data.events;
+      allow delete: if false;
     }
   }
 }

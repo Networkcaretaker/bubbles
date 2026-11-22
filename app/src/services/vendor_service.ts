@@ -1,6 +1,7 @@
 import { collection, doc, getDocs, orderBy, query, where, writeBatch } from 'firebase/firestore';
 import { db } from './firebase/config';
-import { createCrudService, friendlyError } from './firebase/crud';
+import { createCrudService, friendlyError, updatedFields } from './firebase/crud';
+import { logRecord } from './activity_service';
 import type { NewRecord, RecordChanges } from './firebase/crud';
 import { priceServiceIdsOf } from '../functions/outsourcing_functions';
 import { assertNotInUse } from './firebase/usage';
@@ -26,9 +27,10 @@ export const vendorService = {
     try {
       const contacts = await getDocs(query(collection(db, 'contacts'), where('vendorId', '==', id)));
       const batch = writeBatch(db);
-      contacts.docs.forEach((contact) => batch.update(contact.ref, { vendorId: null, role: null }));
+      contacts.docs.forEach((contact) => batch.update(contact.ref, { vendorId: null, role: null, ...updatedFields() }));
       batch.delete(doc(db, 'vendors', id));
       await batch.commit();
+      logRecord('delete', 'vendors', 'vendor', id, vendor.name);
     } catch (error) {
       throw friendlyError('delete vendor', error);
     }

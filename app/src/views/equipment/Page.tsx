@@ -223,7 +223,7 @@ export default function Page() {
       {/* Notes */}
       <NotesSection collection="equipment" record={equipment} placeholder="e.g. Door seal worn, close gently" />
 
-      <RecordSection timestamp={equipment.timestamp} createdBy={equipment.createdBy} />
+      <RecordSection timestamp={equipment.timestamp} createdBy={equipment.createdBy} updatedBy={equipment.updatedBy} />
     </BasePage>
   );
 }

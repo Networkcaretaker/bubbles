@@ -196,7 +196,7 @@ export default function Page() {
         )}
       </Section>
 
-      <RecordSection timestamp={product.timestamp} createdBy={product.createdBy} />
+      <RecordSection timestamp={product.timestamp} createdBy={product.createdBy} updatedBy={product.updatedBy} />
     </BasePage>
   );
 }

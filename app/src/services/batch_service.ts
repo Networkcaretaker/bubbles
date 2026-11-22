@@ -1,6 +1,6 @@
 import { collection, doc, orderBy, runTransaction } from 'firebase/firestore';
 import { db } from './firebase/config';
-import { AppError, createCrudService, currentUserStamp, friendlyError, listWhere } from './firebase/crud';
+import { AppError, createCrudService, currentUserStamp, friendlyError, listWhere, updatedFields } from './firebase/crud';
 import type { RecordChanges } from './firebase/crud';
 import type { Batch, BatchItemLine, BatchService, SubBatchReason } from '../types/batch_interface';
 import type { WorkOrder } from '../types/work_order_interface';
@@ -20,12 +20,15 @@ import {
 import type { LineMove } from '../functions/batch_functions';
 import { assertNotInUse } from './firebase/usage';
 import { USED_BY } from './relationships';
-import { datesForStatus } from '../functions/work_order_functions';
+import { datesForStatus, workOrderNumber } from '../functions/work_order_functions';
+import { logRecord } from './activity_service';
+import { statusWords } from './firebase/crud';
 
 const base = createCrudService<Batch>('batches', {
   label: 'batch',
   labelPlural: 'batches',
   sort: [orderBy('timestamp.createdAt', 'desc')], // Newest first
+  activity: { describe: (batch) => batchLabel(batch as unknown as Batch) },
 });
 
 // What staff fill in when adding a batch; the rest is set here
@@ -46,13 +49,15 @@ function linesAndServices(batch: Pick<Batch, 'chargeBy' | 'extraServices' | 'par
 // one transaction, so two people adding lines at the same moment don't overwrite each other
 async function changeLines(batchId: string, action: string, change: (lines: BatchItemLine[]) => BatchItemLine[]) {
   try {
-    await runTransaction(db, async (transaction) => {
+    const batch = await runTransaction(db, async (transaction) => {
       const ref = doc(db, 'batches', batchId);
       const snap = await transaction.get(ref);
       if (!snap.exists()) throw new AppError('This batch no longer exists. It may have been deleted.', 'not-found');
       const batch = snap.data() as Batch;
-      transaction.update(ref, { ...linesAndServices(batch, change(batch.itemLines ?? [])), 'timestamp.updatedAt': new Date().toISOString() });
+      transaction.update(ref, { ...linesAndServices(batch, change(batch.itemLines ?? [])), ...updatedFields() });
+      return batch;
     });
+    logRecord('update', 'batches', 'batch', batchId, batchLabel(batch), { fields: ['item lines'] });
   } catch (error) {
     throw friendlyError(action, error);
   }
@@ -88,11 +93,13 @@ export const batchService = {
     if (mains.length === 0) throw new AppError('That work order has no batches to copy.', 'invalid');
     try {
       const createdBy = await currentUserStamp();
-      return await runTransaction(db, async (transaction) => {
+      let orderName = '';
+      const copied = await runTransaction(db, async (transaction) => {
         const orderRef = doc(db, 'work-orders', targetOrderId);
         const orderSnap = await transaction.get(orderRef);
         if (!orderSnap.exists()) throw new AppError('This work order no longer exists. It may have been deleted.', 'not-found');
         const order = orderSnap.data() as WorkOrder;
+        orderName = workOrderNumber(order);
         const now = new Date().toISOString();
         let number = order.lastBatchNumber ?? 0;
         const created: Batch[] = mains.map((source) => {
@@ -118,6 +125,7 @@ export const batchService = {
             notes: [],
             timestamp: { createdAt: now, updatedAt: now },
             createdBy,
+            updatedBy: createdBy,
           };
           transaction.set(ref, batch);
           return batch;
@@ -129,9 +137,11 @@ export const batchService = {
         };
         const status = workOrderStatusFromBatches(order.status, ['sorting']);
         if (status) Object.assign(orderChanges, { status, ...datesForStatus(order, status) });
-        transaction.update(orderRef, { ...orderChanges, 'timestamp.updatedAt': now });
+        transaction.update(orderRef, { ...orderChanges, ...updatedFields(now) });
         return created;
       });
+      logRecord('other', 'work-orders', 'work order', targetOrderId, orderName, { detail: `Copied ${copied.length === 1 ? '1 batch' : `${copied.length} batches`} into` });
+      return copied;
     } catch (error) {
       throw friendlyError('copy the batches', error);
     }
@@ -178,12 +188,14 @@ export const batchService = {
           notes: [],
           timestamp: { createdAt: now, updatedAt: now },
           createdBy,
+          updatedBy: createdBy,
         };
         transaction.set(ref, sub);
-        transaction.update(sourceRef, { ...linesAndServices(source, result.from), 'timestamp.updatedAt': now });
-        transaction.update(mainRef, { lastSubNumber: subNumber, 'timestamp.updatedAt': now });
+        transaction.update(sourceRef, { ...linesAndServices(source, result.from), ...updatedFields(now) });
+        transaction.update(mainRef, { lastSubNumber: subNumber, ...updatedFields(now) });
         return sub;
       });
+      logRecord('create', 'batches', 'sub-batch', created.id, batchLabel(created));
       await batchService.syncWorkOrder(created.workOrderId);
       return created;
     } catch (error) {
@@ -195,6 +207,7 @@ export const batchService = {
   // (kept as history).
   async returnItems(subId: string, moves: LineMove[]): Promise<void> {
     let workOrderId = '';
+    let subName = '';
     try {
       await runTransaction(db, async (transaction) => {
         const subRef = doc(db, 'batches', subId);
@@ -207,6 +220,7 @@ export const batchService = {
         if (!mainSnap.exists()) throw new AppError('The main batch no longer exists.', 'not-found');
         const main = mainSnap.data() as Batch;
         workOrderId = sub.workOrderId;
+        subName = batchLabel(sub);
 
         const result = tryMove(sub.itemLines ?? [], main.itemLines ?? [], moves);
         const now = new Date().toISOString();
@@ -214,13 +228,14 @@ export const batchService = {
         transaction.update(subRef, {
           ...linesAndServices(sub, result.from),
           ...(empty ? { status: 'rejoined' } : {}),
-          'timestamp.updatedAt': now,
+          ...updatedFields(now),
         });
-        transaction.update(mainRef, { ...linesAndServices(main, result.to), 'timestamp.updatedAt': now });
+        transaction.update(mainRef, { ...linesAndServices(main, result.to), ...updatedFields(now) });
       });
     } catch (error) {
       throw friendlyError('return the items', error);
     }
+    logRecord('other', 'batches', 'sub-batch', subId, subName, { detail: 'Returned items from' });
     await batchService.syncWorkOrder(workOrderId);
   },
 
@@ -229,7 +244,7 @@ export const batchService = {
   async create(data: NewBatch): Promise<Batch> {
     try {
       const createdBy = await currentUserStamp();
-      return await runTransaction(db, async (transaction) => {
+      const added = await runTransaction(db, async (transaction) => {
         const orderRef = doc(db, 'work-orders', data.workOrderId);
         const orderSnap = await transaction.get(orderRef);
         if (!orderSnap.exists()) throw new AppError('This work order no longer exists. It may have been deleted.', 'not-found');
@@ -259,14 +274,17 @@ export const batchService = {
           notes: [],
           timestamp: { createdAt: now, updatedAt: now },
           createdBy,
+          updatedBy: createdBy,
         };
         transaction.set(ref, batch);
         const orderChanges: Partial<WorkOrder> = { lastBatchNumber: number };
         const status = workOrderStatusFromBatches(order.status, ['sorting']);
         if (status) Object.assign(orderChanges, { status, ...datesForStatus(order, status) });
-        transaction.update(orderRef, { ...orderChanges, 'timestamp.updatedAt': now });
+        transaction.update(orderRef, { ...orderChanges, ...updatedFields(now) });
         return batch;
       });
+      logRecord('create', 'batches', 'batch', added.id, batchLabel(added));
+      return added;
     } catch (error) {
       throw friendlyError('add the batch', error);
     }
@@ -301,16 +319,18 @@ export const batchService = {
   // Moves the work order to Processing / Ready to match its batches (see workOrderStatusFromBatches)
   async syncWorkOrder(workOrderId: string): Promise<void> {
     try {
-      await runTransaction(db, async (transaction) => {
+      const moved = await runTransaction(db, async (transaction) => {
         const orderRef = doc(db, 'work-orders', workOrderId);
         const orderSnap = await transaction.get(orderRef);
-        if (!orderSnap.exists()) return;
+        if (!orderSnap.exists()) return null;
         const order = orderSnap.data() as WorkOrder;
         const batches = await batchService.getForWorkOrder(workOrderId);
         const status = workOrderStatusFromBatches(order.status, batches.map((batch) => batch.status));
-        if (!status) return;
-        transaction.update(orderRef, { status, ...datesForStatus(order, status), 'timestamp.updatedAt': new Date().toISOString() });
+        if (!status) return null;
+        transaction.update(orderRef, { status, ...datesForStatus(order, status), ...updatedFields() });
+        return { name: workOrderNumber(order), status };
       });
+      if (moved) logRecord('status', 'work-orders', 'work order', workOrderId, moved.name, { detail: statusWords(moved.status) });
     } catch (error) {
       throw friendlyError("update the work order's status", error);
     }

@@ -1,6 +1,7 @@
 import { doc, orderBy, runTransaction } from 'firebase/firestore';
 import { db } from './firebase/config';
-import { AppError, createCrudService, currentUserStamp, friendlyError, listWhere } from './firebase/crud';
+import { AppError, createCrudService, currentUserStamp, friendlyError, listWhere, updatedFields } from './firebase/crud';
+import { logRecord } from './activity_service';
 import type { Invoice, InvoiceKind, InvoicingSettings } from '../types/invoice_interface';
 import type { WorkOrder } from '../types/work_order_interface';
 import type { Client } from '../types/client_interface';
@@ -118,6 +119,7 @@ export const invoiceService = {
           paymentStatus: 'unpaid',
           timestamp: { createdAt: now, updatedAt: now },
           createdBy,
+          updatedBy: createdBy,
         };
 
         // Credit (10b): money paid on this work order's corrected invoices moves to the new one, oldest payment first,
@@ -142,20 +144,23 @@ export const invoiceService = {
           if (!moved) continue;
           const kept = allocations.filter((entry) => Math.abs(entry.amount) > 0.005);
           const next = [...kept, { invoiceId: ref.id, invoiceCode: code, amount: moved }];
-          transaction.update(doc(db, 'payments', payment.id), { allocations: next, invoiceIds: [...new Set(next.map((entry) => entry.invoiceId))], 'timestamp.updatedAt': now });
+          transaction.update(doc(db, 'payments', payment.id), { allocations: next, invoiceIds: [...new Set(next.map((entry) => entry.invoiceId))], ...updatedFields(now) });
           invoice.amountPaid = round2((invoice.amountPaid ?? 0) + moved);
         }
         invoice.paymentStatus = paymentStatusFor(invoice.total, invoice.amountPaid ?? 0);
 
         transaction.set(counterRef, { last: number }, { merge: true });
         transaction.set(ref, invoice);
-        transaction.update(orderRef, { invoiceId: ref.id, invoiceCode: code, 'timestamp.updatedAt': now });
+        transaction.update(orderRef, { invoiceId: ref.id, invoiceCode: code, ...updatedFields(now) });
         for (const [id, paid] of creditPaid) {
           const old = creditInvoices.get(id)!;
           if (Math.abs(paid - (old.amountPaid ?? 0)) > 0.005) {
-            transaction.update(doc(db, 'invoices', id), { amountPaid: Math.max(0, paid), paymentStatus: paymentStatusFor(old.total, Math.max(0, paid)), 'timestamp.updatedAt': now });
+            transaction.update(doc(db, 'invoices', id), { amountPaid: Math.max(0, paid), paymentStatus: paymentStatusFor(old.total, Math.max(0, paid)), ...updatedFields(now) });
           }
         }
+        return invoice;
+      }).then((invoice) => {
+        logRecord('other', 'invoices', 'invoice', invoice.id, invoice.code, { detail: 'Issued' });
         return invoice;
       });
     } catch (error) {
@@ -209,13 +214,17 @@ export const invoiceService = {
           paymentStatus: 'unpaid',
           timestamp: { createdAt: now, updatedAt: now },
           createdBy,
+          updatedBy: createdBy,
         };
         transaction.set(counterRef, { last: number }, { merge: true });
         transaction.set(ref, corrective);
-        transaction.update(originalRef, { status: 'corrected', correctedById: ref.id, correctedByCode: code, 'timestamp.updatedAt': now });
+        transaction.update(originalRef, { status: 'corrected', correctedById: ref.id, correctedByCode: code, ...updatedFields(now) });
         if (orderDoc.exists() && (orderDoc.data() as WorkOrder).invoiceId === original.id) {
-          transaction.update(orderRef, { invoiceId: null, invoiceCode: null, 'timestamp.updatedAt': now });
+          transaction.update(orderRef, { invoiceId: null, invoiceCode: null, ...updatedFields(now) });
         }
+        return corrective;
+      }).then((corrective) => {
+        logRecord('other', 'invoices', 'invoice', invoiceId, corrective.correctsCode ?? '', { detail: `Corrected (${corrective.code})` });
         return corrective;
       });
     } catch (error) {

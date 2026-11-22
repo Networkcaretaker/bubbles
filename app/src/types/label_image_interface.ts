@@ -18,6 +18,7 @@ export interface Logo {
   image: StoredImage;
   timestamp?: Timestamp;
   createdBy?: CreatedBy;
+  updatedBy?: CreatedBy; // Who changed it last (from 2026-11-22)
 }
 
 // A QR code made in the app from an address (e.g. lavafast.es), saved as a PNG. Stored in 'qr-codes'.
@@ -29,4 +30,5 @@ export interface QrCode {
   image: StoredImage;
   timestamp?: Timestamp;
   createdBy?: CreatedBy;
+  updatedBy?: CreatedBy; // Who changed it last (from 2026-11-22)
 }

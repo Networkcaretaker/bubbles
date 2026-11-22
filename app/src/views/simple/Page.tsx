@@ -109,7 +109,7 @@ export default function Page({ config }: { config: SimpleSectionConfig }) {
         )}
       </Section>
 
-      <RecordSection timestamp={doc.timestamp} createdBy={doc.createdBy} />
+      <RecordSection timestamp={doc.timestamp} createdBy={doc.createdBy} updatedBy={doc.updatedBy} />
     </BasePage>
   );
 }

@@ -226,7 +226,7 @@ export default function Page() {
       <NotesSection collection="clients" record={client} placeholder="e.g. Prefers WhatsApp to email" />
 
       {/* Record */}
-      <RecordSection timestamp={client.timestamp} createdBy={client.createdBy} />
+      <RecordSection timestamp={client.timestamp} createdBy={client.createdBy} updatedBy={client.updatedBy} />
     </BasePage>
   );
 }

@@ -1,8 +1,8 @@
 import { useSearchParams } from 'react-router-dom';
-import { Activity, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { Section } from '../ui/Card';
 import { Toggle } from '../ui/Toggle';
-import { EmptyState } from '../ui/States';
+import { DayActivitySection } from '../activity/ActivitySections';
 import { useSettingsStore } from '../../stores/settingsStore';
 import DataExport from './DataExport';
 import InvoicingSettings from './InvoicingSettings';
@@ -30,19 +30,6 @@ function GeneralSettings() {
       <p className="flex items-center gap-1 pt-1 text-muted-300">
         <Sparkles className="h-3 w-3" /> More general settings will be added here.
       </p>
-    </Section>
-  );
-}
-
-// Placeholder until activity logging is built
-function UserSettings() {
-  return (
-    <Section title="User activity">
-      <EmptyState
-        icon={Activity}
-        title="User activity is coming soon"
-        message="This will show who added, changed or deleted records, and when, with filters by user and date."
-      />
     </Section>
   );
 }
@@ -75,7 +62,7 @@ export default function SettingsTabs() {
 
       {activeTab === 'general' && <GeneralSettings />}
       {activeTab === 'invoicing' && <InvoicingSettings />}
-      {activeTab === 'users' && <UserSettings />}
+      {activeTab === 'users' && <DayActivitySection />}
       {activeTab === 'data' && <DataExport />}
     </div>
   );

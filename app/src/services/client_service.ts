@@ -1,7 +1,8 @@
 import { collection, doc, getDocs, orderBy, query, where, writeBatch } from 'firebase/firestore';
 import { db } from './firebase/config';
-import { AppError, createCrudService, currentUserStamp, friendlyError } from './firebase/crud';
+import { AppError, createCrudService, currentUserStamp, friendlyError, updatedFields } from './firebase/crud';
 import type { NewRecord } from './firebase/crud';
+import { logRecord } from './activity_service';
 import { assertNotInUse } from './firebase/usage';
 import { USED_BY } from './relationships';
 import type { Client, ClientType, JobType } from '../types/client_interface';
@@ -33,6 +34,7 @@ async function addClientWithJob(
       address: {},
       timestamp,
       createdBy,
+      updatedBy: createdBy,
     };
     const job: ClientJob = {
       ...NEW_CLIENT_JOB_DEFAULTS,
@@ -45,11 +47,14 @@ async function addClientWithJob(
       notes: [],
       timestamp,
       createdBy,
+      updatedBy: createdBy,
     };
     const batch = writeBatch(db);
     batch.set(clientRef, client);
     batch.set(jobRef, job);
     await batch.commit();
+    logRecord('create', 'clients', 'client', client.id, client.name);
+    logRecord('create', 'client-jobs', 'client job', job.id, `${job.name} (${client.name})`);
     return { client, job };
   } catch (error) {
     throw friendlyError(action, error);
@@ -94,10 +99,12 @@ export const clientService = {
         getDocs(query(collection(db, 'client-jobs'), where('clientId', '==', id))),
       ]);
       const batch = writeBatch(db);
-      contacts.docs.forEach((contact) => batch.update(contact.ref, { clientId: null, role: null }));
+      contacts.docs.forEach((contact) => batch.update(contact.ref, { clientId: null, role: null, ...updatedFields() }));
       clientJobs.docs.forEach((job) => batch.delete(job.ref));
       batch.delete(doc(db, 'clients', id));
       await batch.commit();
+      logRecord('delete', 'clients', 'client', id, client.name);
+      clientJobs.docs.forEach((job) => logRecord('delete', 'client-jobs', 'client job', job.id, `${job.data().name ?? ''} (${client.name})`));
     } catch (error) {
       throw friendlyError('delete client', error);
     }

@@ -75,6 +75,7 @@ export interface Invoice {
   paymentStatus?: InvoicePaymentStatus;
   timestamp?: Timestamp;
   createdBy?: CreatedBy; // Who issued it
+  updatedBy?: CreatedBy; // Who changed it last (from 2026-11-22)
 }
 
 // The laundry's own invoice details (Settings → Invoicing), stored in 'settings/invoicing'

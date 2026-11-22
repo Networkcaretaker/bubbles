@@ -161,7 +161,7 @@ export default function Page() {
 
       <NotesSection collection="contacts" record={contact} placeholder="e.g. Away until March, call the office instead" />
 
-      <RecordSection timestamp={contact.timestamp} createdBy={contact.createdBy} />
+      <RecordSection timestamp={contact.timestamp} createdBy={contact.createdBy} updatedBy={contact.updatedBy} />
     </BasePage>
   );
 }

@@ -72,4 +72,5 @@ export interface Batch {
   notes: Note[];
   timestamp?: Timestamp;
   createdBy?: CreatedBy;
+  updatedBy?: CreatedBy; // Who changed it last (from 2026-11-22)
 }

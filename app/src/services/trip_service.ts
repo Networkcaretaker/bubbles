@@ -2,14 +2,19 @@ import { doc, getDoc, orderBy, runTransaction, writeBatch } from 'firebase/fires
 import { readInvoices, writePayment } from './payment_service';
 import { todayString } from '../functions/quote_functions';
 import { db } from './firebase/config';
-import { AppError, createCrudService, currentUserStamp, friendlyError, listWhere } from './firebase/crud';
+import { AppError, changedFields, createCrudService, currentUserStamp, friendlyError, listWhere, statusWords, updatedFields } from './firebase/crud';
+import { logRecord } from './activity_service';
 import type { RecordChanges } from './firebase/crud';
 import type { Trip, TripPayment } from '../types/trip_interface';
 import type { WorkOrder } from '../types/work_order_interface';
 import { sortTrips, tripKindLabel } from '../functions/trip_functions';
-import { datesForStatus } from '../functions/work_order_functions';
+import { datesForStatus, workOrderNumber } from '../functions/work_order_functions';
 
-const base = createCrudService<Trip>('logistics', { label: 'trip', sort: [orderBy('date')] });
+const base = createCrudService<Trip>('logistics', {
+  label: 'trip',
+  sort: [orderBy('date')],
+  activity: { describe: (trip) => (typeof trip.kind === 'string' ? tripKindLabel(trip.kind as Trip['kind']).toLowerCase() : undefined) },
+});
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -54,17 +59,19 @@ export const tripService = {
     const now = new Date().toISOString();
     try {
       const write = writeBatch(db);
-      write.update(doc(db, 'logistics', id), { ...clean, 'timestamp.updatedAt': now });
+      write.update(doc(db, 'logistics', id), { ...clean, ...updatedFields(now) });
       const day = { ...trip, ...clean }.date;
       if (trip.kind === 'delivery' && day && day !== trip.date) {
         const orderRef = doc(db, 'work-orders', trip.workOrderId);
         const order = await getDoc(orderRef);
-        if (order.exists() && (order.data() as WorkOrder).dueDate !== day) write.update(orderRef, { dueDate: day, 'timestamp.updatedAt': now });
+        if (order.exists() && (order.data() as WorkOrder).dueDate !== day) write.update(orderRef, { dueDate: day, ...updatedFields(now) });
       }
       await write.commit();
     } catch (error) {
       throw friendlyError('save trip', error);
     }
+    const fields = changedFields(trip as unknown as Record<string, unknown>, clean as Record<string, unknown>);
+    if (fields.length) logRecord('update', 'logistics', 'trip', id, tripKindLabel(trip.kind).toLowerCase(), { fields });
     return base.getOne(id);
   },
 
@@ -79,7 +86,7 @@ export const tripService = {
     const now = new Date();
     const at = now.toISOString();
     try {
-      await runTransaction(db, async (transaction) => {
+      const result = await runTransaction(db, async (transaction) => {
         const tripRef = doc(db, 'logistics', id);
         const tripDoc = await transaction.get(tripRef);
         if (!tripDoc.exists()) throw new AppError('This trip doesn’t exist. It may have been deleted.', 'not-found');
@@ -106,13 +113,20 @@ export const tripService = {
           doneAt: at,
           doneBy: by,
           payment: payment ? { method: payment.method, amount, note: payment.note.trim(), by, at, paymentId: recorded?.id ?? null } : null,
-          'timestamp.updatedAt': at,
+          ...updatedFields(at),
         });
         if (order) {
           const status = trip.kind === 'collection' ? (order.status === 'scheduled' ? 'received' : null) : order.status === 'delivered' ? null : 'delivered';
-          if (status) transaction.update(orderRef, { status, ...datesForStatus(order, status, now), 'timestamp.updatedAt': at });
+          if (status) transaction.update(orderRef, { status, ...datesForStatus(order, status, now), ...updatedFields(at) });
+          return { trip, order, status };
         }
+        return { trip, order: null, status: null };
       });
+      const kind = tripKindLabel(result.trip.kind).toLowerCase();
+      logRecord('status', 'logistics', 'trip', id, kind, { detail: result.trip.kind === 'collection' ? 'Collected' : 'Delivered' });
+      if (result.order && result.status) {
+        logRecord('status', 'work-orders', 'work order', result.order.id, workOrderNumber(result.order), { detail: statusWords(result.status) });
+      }
     } catch (error) {
       throw friendlyError('mark the trip done', error);
     }

@@ -1,6 +1,7 @@
 import { EmailAuthProvider, reauthenticateWithCredential, signOut as firebaseSignOut, updatePassword } from 'firebase/auth';
 import { FirebaseError } from 'firebase/app';
 import { auth } from './firebase/config';
+import { flushActivity, logActivity } from './activity_service';
 
 export const MIN_PASSWORD_LENGTH = 6; // Firebase's own minimum, also checked by the createUser Cloud Function
 
@@ -24,7 +25,10 @@ function passwordError(error: unknown): Error {
 }
 
 export const authService = {
-  signOut(): Promise<void> {
+  // Saves any activity still waiting first: only a signed-in person can write their own activity
+  async signOut(): Promise<void> {
+    logActivity({ action: 'session', detail: 'Signed out' });
+    await flushActivity().catch(() => undefined);
     return firebaseSignOut(auth);
   },
 
@@ -39,5 +43,6 @@ export const authService = {
     } catch (error) {
       throw passwordError(error);
     }
+    logActivity({ action: 'other', detail: 'Changed their password' });
   },
 };

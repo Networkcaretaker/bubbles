@@ -5,6 +5,7 @@ import { signInWithEmailAndPassword } from 'firebase/auth';
 import { FirebaseError } from 'firebase/app';
 import { Eye, EyeOff, LogIn } from 'lucide-react';
 import { auth } from '../services/firebase/config';
+import { logActivity } from '../services/activity_service';
 import { useAuthStore } from '../stores/authStore';
 import { Field, Input } from '../components/ui/Form';
 import { Button } from '../components/ui/Button';
@@ -51,6 +52,7 @@ export default function Login() {
     setError('');
     try {
       await signInWithEmailAndPassword(auth, email.trim(), password);
+      logActivity({ action: 'session', detail: 'Signed in' });
       navigate('/', { replace: true });
     } catch (err) {
       console.error('Sign-in failed:', err);

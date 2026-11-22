@@ -79,7 +79,8 @@ Old sections keep working on the old theme until they are rebuilt.
       `DataTable` + `TableAction`, `ViewSwitcher`, `useListView('users')`, `Avatar size="sm"`
 - [x] Sidebar shows the user's name instead of their email (email in the tooltip). The login's `displayName` is kept
       the same as the user record's name (`useLoginNameSync`): fixes older logins without one and refreshes after a rename
-- [ ] Check the views on phone and desktop (James); then decide which other lists get them
+- [x] Checked on phone and desktop (James, 2026-11-21): looks good; other lists get the views as their sections are
+      tweaked
 - [x] Change password on My Profile (Password section, own page only): current password, new one twice, show/hide.
       Done in the app with Firebase Auth (re-sign-in with the current password, then update), so no Cloud Function.
       Plain-word errors (wrong current password, too short, too many tries). Checks with Claude User: 8/8 pass
@@ -91,8 +92,26 @@ Old sections keep working on the old theme until they are rebuilt.
 - [x] `setUserPassword` deployed (2026-11-21); checks with the test accounts and a throwaway user: 15/15 pass
       (signed out, owner's password by a manager, own password, too short, missing user all refused; manager and
       owner can set an operator's; the person's other sign-ins are ended; throwaway user deleted afterwards)
-- [ ] Later: activity log and personal settings on the user page
-- [ ] Later: who can see the Users list and other people's pages (role rules task)
+- [ ] Activity log (James, 2026-11-22: actions only, no page views; with `updatedBy` as groundwork for auditing;
+      kept 12 months; who can see whose activity waits for roles and permissions)
+  - [x] One document per person per day (`activity/{uid}_{day}`, events in a list); events wait in the app and are
+        saved together every 15 s, when the app is hidden or closed, and before signing out (`activity_service.ts`)
+  - [x] Logged: add / change (names of the fields that really changed, never values) / delete through
+        `createCrudService` automatically; status moves as "Moved … to Ready"; sign in / out; users, passwords;
+        work orders, batches (lines, sub-batches, copy, return), invoices (issued, corrected), payments, refunds,
+        trips (done, edited), quotes, walk-ins / enquiries, notes, label designs, invoicing settings
+  - [x] `updatedBy` on every record (shared service and `updatedFields()` in every direct write); Record section
+        shows "Last changed by". The login's name is used, so no extra read per save
+  - [x] User page: Activity section (last 7 days, "Show the 7 days before"); Settings → Users: everyone's activity
+        by day (day picker)
+  - [x] `firestore.rules` deployed 2026-11-22 (`activity`: own days only, add-only, never deleted; invoices allow
+        `updatedBy`)
+  - [x] TTL policy on `activity.expireAt` switched on 2026-11-22 (gcloud); each day's `expireAt` is set 365 days ahead
+  - [x] Checks with the test accounts: activity 19/19 (updatedBy, only changed fields, no-change saves not logged,
+        status moves, notes, deletes incl. client / vendor batches, saved in groups, rules: own days only, add-only,
+        no delete, signed-out refused); setUserPassword 15/15 still passes
+- [ ] Later: personal settings on the user page
+- Who can see the Users list and other people's pages → moved to Tasks.md, Later (roles and permissions, one task)
 - [x] Deploy the functions: `firebase deploy --only functions` (from `app/`)
 - [x] Test add, edit and delete in the app
 - [x] Automated checks with the Claude test accounts: 33/33 pass (permissions, owner protection, validation, email change, delete, direct-write blocked)

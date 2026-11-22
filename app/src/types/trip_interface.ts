@@ -45,4 +45,5 @@ export interface Trip {
   payment?: TripPayment | null; // A payment the driver took (9c); becomes a real payment in Phase 10
   timestamp?: Timestamp;
   createdBy?: CreatedBy;
+  updatedBy?: CreatedBy; // Who changed it last (from 2026-11-22)
 }

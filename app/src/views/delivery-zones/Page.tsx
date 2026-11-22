@@ -130,7 +130,7 @@ export default function Page() {
 
       <NotesSection collection="delivery-zones" record={zone} placeholder="e.g. Ask the driver before quoting Formentor" />
 
-      <RecordSection timestamp={zone.timestamp} createdBy={zone.createdBy} />
+      <RecordSection timestamp={zone.timestamp} createdBy={zone.createdBy} updatedBy={zone.updatedBy} />
     </BasePage>
   );
 }

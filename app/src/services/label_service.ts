@@ -1,6 +1,7 @@
 import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, writeBatch } from 'firebase/firestore';
 import { db } from './firebase/config';
-import { AppError, currentUserStamp, friendlyError } from './firebase/crud';
+import { AppError, changedFields, currentUserStamp, friendlyError } from './firebase/crud';
+import { logRecord } from './activity_service';
 import { logoService, qrCodeService } from './label_image_service';
 import type { LabelDesign, LabelKind, LabelLine } from '../types/label_interface';
 import {
@@ -120,6 +121,7 @@ export const labelService = {
         createdBy: await currentUserStamp(),
       };
       await setDoc(newRef, record);
+      logRecord('create', 'label-designs', 'label design', record.id, record.name);
       return record;
     } catch (error) {
       throw friendlyError('create the label design', error);
@@ -148,8 +150,11 @@ export const labelService = {
         ...image,
         timestamp: { createdAt: previous?.timestamp?.createdAt ?? now, updatedAt: now },
         createdBy: previous?.createdBy ?? (await currentUserStamp()),
+        updatedBy: await currentUserStamp(),
       };
       await setDoc(ref(id), record);
+      const fields = changedFields(previous, { name: record.name, widthMm: record.widthMm, heightMm: record.heightMm, lines: record.lines, ...image });
+      if (fields.length || !previous) logRecord('update', 'label-designs', 'label design', id, record.name, { fields: fields.length ? fields : undefined });
       return record;
     } catch (error) {
       throw friendlyError('save the label design', error);
@@ -164,6 +169,7 @@ export const labelService = {
     } catch (error) {
       throw friendlyError('reset the label design', error);
     }
+    logRecord('other', 'label-designs', 'label design', id, labelKindLabel(id), { detail: 'Reset' });
   },
 
   // Your own designs only, and not while it's its kind's default
@@ -176,6 +182,7 @@ export const labelService = {
     } catch (error) {
       throw friendlyError('delete the label design', error);
     }
+    logRecord('delete', 'label-designs', 'label design', id, design.name);
   },
 
   // Makes this the default for its kind (one write: every other design of the kind stops being default)
@@ -194,5 +201,6 @@ export const labelService = {
     } catch (error) {
       throw friendlyError('change the default label', error);
     }
+    logRecord('other', 'label-designs', 'label design', id, design.name, { detail: 'Made default' });
   },
 };

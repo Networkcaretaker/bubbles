@@ -81,4 +81,5 @@ export interface WorkOrder {
   invoiceCode?: string | null; // "F2026-0001"
   timestamp?: Timestamp;
   createdBy?: CreatedBy;
+  updatedBy?: CreatedBy; // Who changed it last (from 2026-11-22)
 }

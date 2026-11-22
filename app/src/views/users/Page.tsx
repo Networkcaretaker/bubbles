@@ -14,6 +14,7 @@ import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 import Form from './Form';
 import PasswordSection from './PasswordSection';
+import { UserActivitySection } from '../../components/activity/ActivitySections';
 import type { UserFormValues } from './Form';
 
 export default function Page() {
@@ -164,6 +165,8 @@ export default function Page() {
               <DetailRow icon={CalendarClock}>Last updated {formatDate(user.timestamp?.updatedAt)}</DetailRow>
             </CardSection>
           </Panel>
+
+          <UserActivitySection uid={user.id} isMe={isMe} />
         </>
       )}
     </BasePage>

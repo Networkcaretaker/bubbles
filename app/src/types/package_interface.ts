@@ -14,4 +14,5 @@ export interface PackageLine {
   stain: boolean; // A stain that can't be removed: packed on its own, printed with the stain label design
   timestamp?: Timestamp;
   createdBy?: CreatedBy;
+  updatedBy?: CreatedBy; // Who changed it last (from 2026-11-22)
 }

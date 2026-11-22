@@ -1,6 +1,7 @@
 import { collection, doc, getDoc, orderBy, runTransaction } from 'firebase/firestore';
 import { db } from './firebase/config';
 import { AppError, createCrudService, currentUserStamp, friendlyError, listWhere } from './firebase/crud';
+import { logRecord } from './activity_service';
 import type { Quote, QuoteStatus } from '../types/quote_interface';
 import type { ClientJob } from '../types/client_job_interface';
 import type { WorkOrder } from '../types/work_order_interface';
@@ -9,7 +10,11 @@ import { assertNotInUse } from './firebase/usage';
 import { USED_BY } from './relationships';
 
 // Quotes (Phase 8e) in 'quotes'. Numbered QU-0001… from counters/quotes, like work orders.
-const base = createCrudService<Quote>('quotes', { label: 'quote', sort: [orderBy('timestamp.createdAt', 'desc')] });
+const base = createCrudService<Quote>('quotes', {
+  label: 'quote',
+  sort: [orderBy('timestamp.createdAt', 'desc')],
+  activity: { describe: (quote) => quoteNumber(quote as { number?: number }) },
+});
 const counterRef = doc(db, 'counters', 'quotes');
 
 // What staff fill in; status, numbers and the kept-in-step ids are set here
@@ -81,9 +86,12 @@ export const quoteService = {
         const number = ((counter.data()?.last as number | undefined) ?? 0) + 1;
         const ref = doc(collection(db, 'quotes'));
         const now = new Date().toISOString();
-        const record: Quote = { ...clean, id: ref.id, number, status: 'draft', sentAt: null, decidedAt: null, timestamp: { createdAt: now, updatedAt: now }, createdBy };
+        const record: Quote = { ...clean, id: ref.id, number, status: 'draft', sentAt: null, decidedAt: null, timestamp: { createdAt: now, updatedAt: now }, createdBy, updatedBy: createdBy };
         transaction.set(counterRef, { last: number }, { merge: true });
         transaction.set(ref, record);
+        return record;
+      }).then((record) => {
+        logRecord('create', 'quotes', 'quote', record.id, quoteNumber(record));
         return record;
       });
     } catch (error) {

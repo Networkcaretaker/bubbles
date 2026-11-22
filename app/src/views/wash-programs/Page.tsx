@@ -251,7 +251,7 @@ export default function Page() {
 
       <NotesSection collection="wash-programs" record={program} placeholder="e.g. Pre-soak heavily stained items" />
 
-      <RecordSection timestamp={program.timestamp} createdBy={program.createdBy} />
+      <RecordSection timestamp={program.timestamp} createdBy={program.createdBy} updatedBy={program.updatedBy} />
     </BasePage>
   );
 }

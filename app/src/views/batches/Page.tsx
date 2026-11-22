@@ -533,7 +533,7 @@ export default function Page() {
 
       <NotesSection collection="batches" record={batch} placeholder="e.g. Two pillow cases have small tears" />
 
-      <RecordSection timestamp={batch.timestamp} createdBy={batch.createdBy} />
+      <RecordSection timestamp={batch.timestamp} createdBy={batch.createdBy} updatedBy={batch.updatedBy} />
     </BasePage>
   );
 }

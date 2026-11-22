@@ -39,4 +39,5 @@ export interface ClientJob {
   notes?: Note[]; // Comments and history. Older records may still have a plain text here; asNoteList() handles both
   timestamp?: Timestamp;
   createdBy?: CreatedBy;
+  updatedBy?: CreatedBy; // Who changed it last (from 2026-11-22)
 }

@@ -61,6 +61,7 @@ export interface Client {
   clientType: ClientType;
   timestamp?: Timestamp;
   createdBy?: CreatedBy;
+  updatedBy?: CreatedBy; // Who changed it last (from 2026-11-22)
   status: ClientStatus;
   // Billing. Not set on clients added before 2026-11-15, which counts as "on receipt".
   paymentTerms?: PaymentTerms;

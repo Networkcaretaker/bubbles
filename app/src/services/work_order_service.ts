@@ -2,12 +2,13 @@ import { collection, doc, getDoc, orderBy, runTransaction, updateDoc, writeBatch
 import { tripService } from './trip_service';
 import { newTrip, tripKindLabel, tripKindsFor } from '../functions/trip_functions';
 import { db } from './firebase/config';
-import { AppError, createCrudService, currentUserStamp, friendlyError, listWhere } from './firebase/crud';
+import { AppError, createCrudService, currentUserStamp, friendlyError, listWhere, updatedFields } from './firebase/crud';
 import type { NewRecord } from './firebase/crud';
 import type { ChargeLine, Logistics, WorkOrder } from '../types/work_order_interface';
 import { lineAmount } from '../functions/charge_functions';
 import { IVA_RATE } from '../functions/pricing_functions';
 import { assertNotInUse } from './firebase/usage';
+import { logRecord } from './activity_service';
 import { USED_BY } from './relationships';
 import { workOrderNumber } from '../functions/work_order_functions';
 import { expectedFromQuote, startableQuotes } from '../functions/quote_functions';
@@ -18,6 +19,7 @@ import type { ClientJob } from '../types/client_job_interface';
 const base = createCrudService<WorkOrder>('work-orders', {
   label: 'work order',
   sort: [orderBy('timestamp.createdAt', 'desc')], // Newest first
+  activity: { describe: (order) => workOrderNumber(order as { number?: number }) },
 });
 
 // Holds the last number used: counters/work-orders → { last: 42 }
@@ -34,7 +36,7 @@ export const workOrderService = {
   async create(data: NewRecord<WorkOrder>): Promise<WorkOrder> {
     try {
       const createdBy = await currentUserStamp();
-      return await runTransaction(db, async (transaction) => {
+      const created = await runTransaction(db, async (transaction) => {
         const counter = await transaction.get(counterRef);
         const quoteRef = data.quoteId ? doc(db, 'quotes', data.quoteId) : null;
         const quoteDoc = quoteRef ? await transaction.get(quoteRef) : null;
@@ -49,8 +51,8 @@ export const workOrderService = {
         const number = ((counter.data()?.last as number | undefined) ?? 0) + 1;
         const ref = doc(collection(db, 'work-orders'));
         const now = new Date().toISOString();
-        if (jobDoc.exists() && (jobDoc.data() as ClientJob).status === 'pending') transaction.update(jobRef, { status: 'active', 'timestamp.updatedAt': now });
-        if (clientDoc.exists() && (clientDoc.data() as Client).status === 'prospect') transaction.update(clientRef, { status: 'active', 'timestamp.updatedAt': now });
+        if (jobDoc.exists() && (jobDoc.data() as ClientJob).status === 'pending') transaction.update(jobRef, { status: 'active', ...updatedFields(now) });
+        if (clientDoc.exists() && (clientDoc.data() as Client).status === 'prospect') transaction.update(clientRef, { status: 'active', ...updatedFields(now) });
         const expected = quote ? expectedFromQuote(quote) : [];
         const record: WorkOrder = {
           ...data,
@@ -59,6 +61,7 @@ export const workOrderService = {
           number,
           timestamp: { createdAt: now, updatedAt: now },
           createdBy,
+          updatedBy: createdBy,
         };
         transaction.set(counterRef, { last: number }, { merge: true });
         transaction.set(ref, record);
@@ -66,11 +69,13 @@ export const workOrderService = {
         const job = jobDoc.exists() ? (jobDoc.data() as ClientJob) : null;
         for (const kind of tripKindsFor(record.logistics)) {
           const tripRef = doc(collection(db, 'logistics'));
-          transaction.set(tripRef, { ...newTrip(kind, record, job), id: tripRef.id, timestamp: { createdAt: now, updatedAt: now }, createdBy });
+          transaction.set(tripRef, { ...newTrip(kind, record, job), id: tripRef.id, timestamp: { createdAt: now, updatedAt: now }, createdBy, updatedBy: createdBy });
         }
-        if (quoteRef && quote?.oneOff) transaction.update(quoteRef, { workOrderId: ref.id, 'timestamp.updatedAt': now });
+        if (quoteRef && quote?.oneOff) transaction.update(quoteRef, { workOrderId: ref.id, ...updatedFields(now) });
         return record;
       });
+      logRecord('create', 'work-orders', 'work order', created.id, workOrderNumber(created));
+      return created;
     } catch (error) {
       throw friendlyError('create work order', error);
     }
@@ -89,7 +94,7 @@ export const workOrderService = {
       const others = (await listWhere<Quote>('quotes', 'workOrderId', id, 'check the quotes on this work order')).filter((quote) => quote.id !== ownQuote.id);
       if (others.length) throw new AppError(`${name} can't be deleted: ${others.length === 1 ? '1 quote uses' : `${others.length} quotes use`} it.`, 'in-use');
       try {
-        await updateDoc(ownQuote.ref, { workOrderId: null, 'timestamp.updatedAt': new Date().toISOString() });
+        await updateDoc(ownQuote.ref, { workOrderId: null, ...updatedFields() });
       } catch (error) {
         throw friendlyError('release its quote', error);
       }
@@ -104,6 +109,7 @@ export const workOrderService = {
     } catch (error) {
       throw friendlyError('delete work order', error);
     }
+    logRecord('delete', 'work-orders', 'work order', id, name);
   },
 
   // Changes the logistics choice and keeps its trips in step (9b): a trip the new choice needs is added (Client Job
@@ -122,15 +128,18 @@ export const workOrderService = {
       const now = new Date().toISOString();
       const createdBy = await currentUserStamp();
       const write = writeBatch(db);
-      write.update(doc(db, 'work-orders', id), { logistics, 'timestamp.updatedAt': now });
+      write.update(doc(db, 'work-orders', id), { logistics, ...updatedFields(now) });
       for (const trip of removed) write.delete(doc(db, 'logistics', trip.id));
       for (const kind of added) {
         const tripRef = doc(collection(db, 'logistics'));
-        write.set(tripRef, { ...newTrip(kind, order, job), id: tripRef.id, timestamp: { createdAt: now, updatedAt: now }, createdBy });
+        write.set(tripRef, { ...newTrip(kind, order, job), id: tripRef.id, timestamp: { createdAt: now, updatedAt: now }, createdBy, updatedBy: createdBy });
       }
       await write.commit();
     } catch (error) {
       throw friendlyError('save collection and delivery', error);
+    }
+    if (logistics !== order.logistics) {
+      logRecord('update', 'work-orders', 'work order', id, workOrderNumber(order), { fields: ['logistics'] });
     }
     return base.getOne(id);
   },

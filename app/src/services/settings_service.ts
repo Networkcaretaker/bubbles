@@ -1,6 +1,7 @@
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from './firebase/config';
-import { AppError, friendlyError } from './firebase/crud';
+import { AppError, friendlyError, updatedFields } from './firebase/crud';
+import { logActivity } from './activity_service';
 import type { InvoicingSettings } from '../types/invoice_interface';
 
 // App-wide settings, one document each in 'settings' (e.g. settings/invoicing)
@@ -33,10 +34,11 @@ export const settingsService = {
       footer: values.footer.trim(),
     };
     try {
-      await setDoc(invoicingRef, { ...clean, updatedAt: new Date().toISOString() });
+      await setDoc(invoicingRef, { ...clean, updatedAt: new Date().toISOString(), updatedBy: updatedFields().updatedBy ?? null });
     } catch (error) {
       throw friendlyError('save the invoice details', error);
     }
+    logActivity({ action: 'other', detail: 'Changed the invoicing settings' });
     return clean;
   },
 };

@@ -1,6 +1,6 @@
 import { collection, doc, getDocs, orderBy, query, where, writeBatch } from 'firebase/firestore';
 import { db } from './firebase/config';
-import { AppError, createCrudService, friendlyError } from './firebase/crud';
+import { AppError, createCrudService, friendlyError, updatedFields } from './firebase/crud';
 import type { NewRecord, RecordChanges } from './firebase/crud';
 import { batchService } from './batch_service';
 import type { ProcessStep } from '../types/process_step_interface';
@@ -9,6 +9,7 @@ import { BATCH_STATUS_FOR_STEP, sortSteps, stepNeedsEquipment, stepTypeLabel } f
 const base = createCrudService<ProcessStep>('process-steps', {
   label: 'process step',
   sort: [orderBy('startedAt', 'desc')], // Newest first
+  activity: { describe: (s) => (typeof s.type === 'string' ? s.type.replace('-', ' ') : undefined) },
 });
 
 // What a new step is made from; the id lists are filled in here
@@ -47,7 +48,7 @@ export const processStepService = {
     try {
       const write = writeBatch(db);
       const now = new Date().toISOString();
-      step.batches.forEach((entry) => write.update(doc(db, 'batches', entry.batchId), { status, 'timestamp.updatedAt': now }));
+      step.batches.forEach((entry) => write.update(doc(db, 'batches', entry.batchId), { status, ...updatedFields(now) }));
       await write.commit();
     } catch (error) {
       throw friendlyError("move the batches' status", error);

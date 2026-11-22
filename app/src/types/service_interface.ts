@@ -36,6 +36,7 @@ export interface Service {
   defaultVendorId?: string | null; // Only for outsourced services; the vendor normally used
   timestamp?: Timestamp;
   createdBy?: CreatedBy;
+  updatedBy?: CreatedBy; // Who changed it last (from 2026-11-22)
 }
 
 // Older name, still used by the Jobs section until it's rebuilt

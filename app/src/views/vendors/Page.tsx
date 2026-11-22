@@ -225,7 +225,7 @@ export default function Page() {
 
       <NotesSection collection="vendors" record={vendor} placeholder="e.g. Closed in August" />
 
-      <RecordSection timestamp={vendor.timestamp} createdBy={vendor.createdBy} />
+      <RecordSection timestamp={vendor.timestamp} createdBy={vendor.createdBy} updatedBy={vendor.updatedBy} />
     </BasePage>
   );
 }

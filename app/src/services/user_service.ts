@@ -1,7 +1,8 @@
 import { orderBy } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { functions } from './firebase/config';
-import { createCrudService } from './firebase/crud';
+import { changedFields, createCrudService } from './firebase/crud';
+import { logActivity } from './activity_service';
 import type { RecordChanges } from './firebase/crud';
 import type { AppUser, UserRole } from '../types/user_interface';
 
@@ -24,7 +25,10 @@ async function callFunction<Data, Result>(name: string, data: Data): Promise<Res
   }
 }
 
-const base = createCrudService<AppUser>('users', { label: 'user', sort: [orderBy('name')] });
+// Logged by hand below: adding, changing and deleting users go through Cloud Functions, not the base service
+const base = createCrudService<AppUser>('users', { label: 'user', sort: [orderBy('name')], activity: false });
+const logUser = (action: 'create' | 'update' | 'delete' | 'other', id: string, name: string, extra = {}) =>
+  logActivity({ action, collection: 'users', recordId: id, type: 'user', label: name, ...extra });
 
 // Reading uses Firestore directly. Adding, editing and deleting go through
 // Cloud Functions (functions/src/index.ts) because they also change the person's login.
@@ -32,22 +36,31 @@ export const userService = {
   ...base,
 
   async createWithLogin(user: NewUser): Promise<AppUser> {
-    return callFunction<NewUser, AppUser>('createUser', user);
+    const created = await callFunction<NewUser, AppUser>('createUser', user);
+    logUser('create', created.id ?? created.uid, user.name);
+    return created;
   },
 
   async update(id: string, changes: RecordChanges<AppUser>): Promise<AppUser> {
     // Email is the login, so it's never sent (it can't be changed after creation)
     const { name, phone, role } = changes;
+    const before = await base.getOne(id);
     await callFunction('updateUser', { id, changes: { name, phone, role } });
+    const fields = changedFields(before as unknown as Record<string, unknown>, { name, phone, role });
+    if (fields.length) logUser('update', id, name ?? before.name, { fields });
     return base.getOne(id);
   },
 
   // Someone who can edit users sets another person's password (not their own: see authService.changePassword)
   async setPassword(id: string, password: string): Promise<void> {
     await callFunction('setUserPassword', { id, password });
+    const user = await base.getOne(id).catch(() => undefined);
+    logUser('other', id, user?.name ?? '', { detail: 'Set a new password for' });
   },
 
   async remove(id: string): Promise<void> {
+    const user = await base.getOne(id).catch(() => undefined);
     await callFunction('deleteUser', { id });
+    logUser('delete', id, user?.name ?? '');
   },
 };

@@ -208,7 +208,7 @@ export default function Page() {
       {/* Notes */}
       <NotesSection collection="client-jobs" record={job} />
 
-      <RecordSection timestamp={job.timestamp} createdBy={job.createdBy} />
+      <RecordSection timestamp={job.timestamp} createdBy={job.createdBy} updatedBy={job.updatedBy} />
     </BasePage>
   );
 }

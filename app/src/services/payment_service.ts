@@ -1,7 +1,12 @@
 import { collection, doc, getDocs, orderBy, query, runTransaction, where } from 'firebase/firestore';
 import type { Transaction } from 'firebase/firestore';
 import { db } from './firebase/config';
-import { AppError, createCrudService, currentUserStamp, friendlyError, listWhere } from './firebase/crud';
+import { AppError, createCrudService, currentUserStamp, friendlyError, listWhere, updatedFields } from './firebase/crud';
+import { logRecord } from './activity_service';
+
+// "€50.00 (F2026-0001, F2026-0002)" for the activity log
+const paymentLabel = (payment: Payment) =>
+  `€${Math.abs(payment.amount).toFixed(2)}${payment.allocations.length ? ` (${payment.allocations.map((entry) => entry.invoiceCode).join(', ')})` : ''}`;
 import type { CreatedBy } from '../types/shared_interface';
 import type { Invoice } from '../types/invoice_interface';
 import type { Payment, PaymentMethod } from '../types/payment_interface';
@@ -10,7 +15,11 @@ import { formatEuro } from '../functions/catalog_functions';
 import { invoiceCredit, invoiceDue, isPayable, paymentStatusFor, sumAmounts } from '../functions/payment_functions';
 import { todayString } from '../functions/quote_functions';
 
-const base = createCrudService<Payment>('payments', { label: 'payment', sort: [orderBy('timestamp.createdAt', 'desc')] });
+const base = createCrudService<Payment>('payments', {
+  label: 'payment',
+  sort: [orderBy('timestamp.createdAt', 'desc')],
+  activity: { describe: (p) => (typeof p.amount === 'number' ? `€${p.amount.toFixed(2)}` : undefined) },
+});
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 const newestFirst = (payments: Payment[]) => payments.sort((a, b) => (b.timestamp?.createdAt ?? '').localeCompare(a.timestamp?.createdAt ?? ''));
@@ -66,11 +75,12 @@ export function writePayment(transaction: Transaction, input: PaymentInput, invo
     tripId: input.tripId ?? null,
     timestamp: { createdAt: now, updatedAt: now },
     createdBy,
+    updatedBy: createdBy,
   };
   transaction.set(ref, payment);
   for (const row of rows) {
     const paid = round2((row.invoice.amountPaid ?? 0) + row.amount);
-    transaction.update(doc(db, 'invoices', row.invoice.id), { amountPaid: paid, paymentStatus: paymentStatusFor(row.invoice.total, paid), 'timestamp.updatedAt': now });
+    transaction.update(doc(db, 'invoices', row.invoice.id), { amountPaid: paid, paymentStatus: paymentStatusFor(row.invoice.total, paid), ...updatedFields(now) });
   }
   return payment;
 }
@@ -105,7 +115,10 @@ export const paymentService = {
         if (tripRef && !trip?.payment) throw new AppError('That trip has no payment noted.', 'invalid');
         if (trip?.payment?.paymentId) throw new AppError('That driver’s payment has already been recorded.', 'invalid');
         const payment = writePayment(transaction, input, invoices, createdBy);
-        if (tripRef) transaction.update(tripRef, { 'payment.paymentId': payment.id, 'timestamp.updatedAt': payment.timestamp!.createdAt });
+        if (tripRef) transaction.update(tripRef, { 'payment.paymentId': payment.id, ...updatedFields(payment.timestamp!.createdAt) });
+        return payment;
+      }).then((payment) => {
+        logRecord('other', 'payments', 'payment', payment.id, paymentLabel(payment), { detail: 'Recorded' });
         return payment;
       });
     } catch (error) {
@@ -140,10 +153,14 @@ export const paymentService = {
           tripId: null,
           timestamp: { createdAt: now, updatedAt: now },
           createdBy,
+          updatedBy: createdBy,
         };
         transaction.set(ref, payment);
         const paid = round2((invoice.amountPaid ?? 0) - amount);
-        transaction.update(doc(db, 'invoices', invoice.id), { amountPaid: paid, paymentStatus: paymentStatusFor(invoice.total, paid), 'timestamp.updatedAt': now });
+        transaction.update(doc(db, 'invoices', invoice.id), { amountPaid: paid, paymentStatus: paymentStatusFor(invoice.total, paid), ...updatedFields(now) });
+        return payment;
+      }).then((payment) => {
+        logRecord('other', 'payments', 'refund', payment.id, paymentLabel(payment), { detail: 'Recorded' });
         return payment;
       });
     } catch (error) {
@@ -169,11 +186,12 @@ export const paymentService = {
           if (!invoice) continue;
           const paid = round2((invoice.amountPaid ?? 0) - entry.amount);
           if (paid < -0.005) throw new AppError(`Deleting it would leave ${invoice.code} paid below €0.`, 'invalid');
-          transaction.update(doc(db, 'invoices', invoice.id), { amountPaid: Math.max(0, paid), paymentStatus: paymentStatusFor(invoice.total, Math.max(0, paid)), 'timestamp.updatedAt': now });
+          transaction.update(doc(db, 'invoices', invoice.id), { amountPaid: Math.max(0, paid), paymentStatus: paymentStatusFor(invoice.total, Math.max(0, paid)), ...updatedFields(now) });
         }
-        if (tripRef && tripDoc?.exists() && (tripDoc.data() as Trip).payment?.paymentId === id) transaction.update(tripRef, { 'payment.paymentId': null, 'timestamp.updatedAt': now });
+        if (tripRef && tripDoc?.exists() && (tripDoc.data() as Trip).payment?.paymentId === id) transaction.update(tripRef, { 'payment.paymentId': null, ...updatedFields(now) });
         transaction.delete(ref);
-      });
+        return payment;
+      }).then((payment) => logRecord('delete', 'payments', payment.direction === 'out' ? 'refund' : 'payment', id, paymentLabel(payment)));
     } catch (error) {
       throw friendlyError('delete the payment', error);
     }
