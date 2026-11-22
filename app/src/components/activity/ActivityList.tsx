@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Button } from '../ui/Button';
 import {
   ArrowRightLeft,
   CirclePlus,
@@ -24,12 +26,17 @@ const ICONS: Record<ActivityAction, LucideIcon> = {
 interface ActivityListProps {
   events: PersonEvent[]; // Newest first (flattenDays)
   showPerson?: boolean; // When the list mixes people
+  pageSize?: number; // Shown at first, and how many more each "Show more" adds
 }
 
-// Events grouped by day: time, icon, "Changed work order WO-0046 (due date)", the record linked when it has a page
-export function ActivityList({ events, showPerson = false }: ActivityListProps) {
+// Events grouped by day: time, icon, "Changed work order WO-0046 (due date)", the record linked when it has a page.
+// Long lists show the newest `pageSize` first, with "Show more" (the events are already loaded, so it costs no reads).
+// Give it a `key` that changes with the filters so it starts again from the top.
+export function ActivityList({ events, showPerson = false, pageSize = 60 }: ActivityListProps) {
+  const [shown, setShown] = useState(pageSize);
+  const hidden = events.length - shown;
   const days: { day: string; events: PersonEvent[] }[] = [];
-  for (const event of events) {
+  for (const event of events.slice(0, shown)) {
     const last = days[days.length - 1];
     if (last?.day === event.day) last.events.push(event);
     else days.push({ day: event.day, events: [event] });
@@ -78,6 +85,11 @@ export function ActivityList({ events, showPerson = false }: ActivityListProps) 
           </ul>
         </div>
       ))}
+      {hidden > 0 && (
+        <Button variant="secondary" onClick={() => setShown(shown + pageSize)}>
+          Show {Math.min(pageSize, hidden)} more ({hidden} not shown)
+        </Button>
+      )}
     </div>
   );
 }

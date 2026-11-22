@@ -104,6 +104,9 @@ Old sections keep working on the old theme until they are rebuilt.
         shows "Last changed by". The login's name is used, so no extra read per save
   - [x] User page: Activity section (last 7 days, "Show the 7 days before"); Settings → Users: everyone's activity
         by day (day picker)
+  - [x] Settings → Users: User filter (All users by default; everyone with a user record, plus anyone deleted who
+        shows in that day's activity). Long lists show 60 events, then "Show 60 more" (already loaded, so no extra
+        reads); the user page's Activity section too (James, 2026-11-22)
   - [x] `firestore.rules` deployed 2026-11-22 (`activity`: own days only, add-only, never deleted; invoices allow
         `updatedBy`)
   - [x] TTL policy on `activity.expireAt` switched on 2026-11-22 (gcloud); each day's `expireAt` is set 365 days ahead
