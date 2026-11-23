@@ -12,7 +12,7 @@ import { useListView } from '../../hooks/useListView';
 import { EmptyState } from '../../components/ui/States';
 import { Field, FieldRow, Input, Select } from '../../components/ui/Form';
 import { matchesSearch } from '../../lib/search';
-import { ROLE_OPTIONS, ROLE_TONES, displayNameFrom, permissionsFor, roleLabel } from '../../functions/user_functions';
+import { ROLE_OPTIONS, ROLE_TONES, USER_STATUS_OPTIONS, displayNameFrom, permissionsFor, roleLabel, userStatus } from '../../functions/user_functions';
 import { useCurrentUser, userHooks } from '../../hooks/userHooks';
 import { toast } from '../../stores/toastStore';
 import type { AppUser } from '../../types/user_interface';
@@ -30,6 +30,7 @@ export default function Main() {
   const [showFilter, setShowFilter] = useState(false);
   const [search, setSearch] = useState('');
   const [role, setRole] = useState('');
+  const [status, setStatus] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const { view, setView, views } = useListView('users');
 
@@ -38,6 +39,7 @@ export default function Main() {
     if (showFilter) {
       setSearch('');
       setRole('');
+      setStatus('');
     }
     setShowFilter(!showFilter);
   };
@@ -48,7 +50,7 @@ export default function Main() {
 
   const displayName = (user: AppUser) => (user.id === me?.id ? `${user.name} (you)` : user.name);
   const listFilter = (user: AppUser) =>
-    matchesSearch(search, user.name, user.nameFirst, user.nameLast, user.email, user.phone) && (!role || user.role === role);
+    matchesSearch(search, user.name, user.nameFirst, user.nameLast, user.email, user.phone) && (!role || user.role === role) && (!status || userStatus(user) === status);
   const empty = <EmptyState icon={UserCog} title="No users yet" />;
   const noMatchMessage = 'No users match your search.';
 
@@ -103,6 +105,9 @@ export default function Main() {
             <Field label="Role">
               <Select placeholder="All roles" options={ROLE_OPTIONS} value={role} onChange={(e) => setRole(e.target.value)} />
             </Field>
+            <Field label="Status">
+              <Select placeholder="All" options={USER_STATUS_OPTIONS} value={status} onChange={(e) => setStatus(e.target.value)} />
+            </Field>
           </FieldRow>
         </Panel>
       )}
@@ -132,7 +137,7 @@ export default function Main() {
               <Tile
                 to={`/users/${user.id}`}
                 title={displayName(user)}
-                subtitle={user.email}
+                subtitle={userStatus(user) === 'disabled' ? `Disabled · ${user.email}` : user.email}
                 avatar={<Avatar name={user.name} />}
                 badge={<Badge tone={ROLE_TONES[user.role]}>{roleLabel(user.role)}</Badge>}
               />
@@ -177,6 +182,13 @@ function tableColumns(displayName: (user: AppUser) => string): TableColumn<AppUs
       header: 'Role',
       sortValue: (user) => roleLabel(user.role),
       render: (user) => <Badge tone={ROLE_TONES[user.role]}>{roleLabel(user.role)}</Badge>,
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      sortValue: (user) => userStatus(user),
+      render: (user) =>
+        userStatus(user) === 'disabled' ? <Badge tone="muted">Disabled</Badge> : <span className="text-muted-300">Active</span>,
     },
   ];
 }

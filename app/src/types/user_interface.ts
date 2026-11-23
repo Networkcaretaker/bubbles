@@ -11,6 +11,10 @@ export type UserRole =
 // How the user's name is shown: "James Price" or just "James"
 export type NameDisplay = 'full' | 'first';
 
+// Active or Disabled (James, 2026-11-23). Doesn't block anything yet: groundwork for stopping someone's access
+// without deleting them. Keep in step with USER_STATUSES in functions/src/index.ts
+export type UserStatus = 'active' | 'disabled';
+
 export interface RolePermissions {
   // Staff Management
   canViewUsers: boolean;
@@ -34,6 +38,8 @@ export interface AppUser {
   nameDisplay?: NameDisplay; // Missing = 'full'
   email: string;
   phone: string;
+  whatsapp?: boolean; // The phone number has WhatsApp (shows the WhatsApp button). Always false without a phone
+  status?: UserStatus; // Missing = active
   role: UserRole;
   permissions?: RolePermissions;
   staffId?: string | null; // Future: their record in a staff collection (hours, wages…). Not used yet

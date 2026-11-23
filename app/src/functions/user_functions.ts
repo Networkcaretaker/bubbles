@@ -1,4 +1,4 @@
-import type { AppUser, NameDisplay, UserRole, RolePermissions } from '../types/user_interface'
+import type { AppUser, NameDisplay, UserRole, UserStatus, RolePermissions } from '../types/user_interface'
 import type { BadgeTone } from '../components/ui/Badge'
 import { labelFrom } from './shared_functions'
 
@@ -107,6 +107,17 @@ export const ROLE_TONES: Record<UserRole, BadgeTone> = {
 };
 
 export const roleLabel = (role: UserRole) => labelFrom(ROLE_OPTIONS, role);
+
+export const USER_STATUS_OPTIONS: { value: UserStatus; label: string }[] = [
+  { value: 'active', label: 'Active' },
+  { value: 'disabled', label: 'Disabled' },
+];
+
+export const userStatus = (user: Pick<AppUser, 'status'>): UserStatus => user.status ?? 'active';
+
+// The number for a WhatsApp link (digits only), when the user has WhatsApp on their phone
+export const whatsAppNumber = (user: Pick<AppUser, 'phone' | 'whatsapp'>) =>
+  user.whatsapp && user.phone ? user.phone.replace(/D/g, '') : '';
 
 // Saved permissions, or the role's defaults for older records that don't have any
 export const permissionsFor = (user: { role: UserRole; permissions?: RolePermissions }): RolePermissions =>

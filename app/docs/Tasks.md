@@ -53,6 +53,15 @@ The workflow spec is [workflow.md](workflow.md).
 - [ ] Driver role; roles and permissions across screens and rules (from ReworkTasks), done as one big task.
       Includes who can see the Users list and other people's user pages. Admin → Roles is ready (2026-11-23): added
       roles are saved but can't be given to users or have their own permissions yet
+  - [ ] Token roles for app access (James, 2026-11-23, not needed yet; useful when the other apps are built). Apps:
+        Admin (this one), Laundry (maybe with Logistics in it) and Client. Three token roles: `admin`, `staff`,
+        `client`, each deciding which apps a login can open. Today the functions already put the user's role on the
+        token (`createUser` / `updateUser`), but the rules don't use it: they read the user document on each request
+        (role changes take effect at once; one extra read per request). When doing it: a one-off script to set the
+        claim on every existing user (older users don't have it); rules check `request.auth.token` like firebase-pwa
+        (never trust a role stored in a document); end the person's sign-ins when their role or status changes so an
+        old token can't linger (as `setUserPassword` does); editable permissions for added roles stay in `roles/{id}`
+        (too big for a token), read only where they're checked
 - [ ] Product stock and reordering; equipment maintenance records
 - [ ] Supplier prices: vendors of type Supplier list their products and costs; a product's free-text supplier becomes
       a link to a vendor (James, 2026-11-15)

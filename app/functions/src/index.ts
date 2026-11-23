@@ -23,6 +23,12 @@ const NAME_DISPLAYS = ['full', 'first'] as const;
 type NameDisplay = (typeof NAME_DISPLAYS)[number];
 const isNameDisplay = (value: unknown): value is NameDisplay => typeof value === 'string' && (NAME_DISPLAYS as readonly string[]).includes(value);
 
+// Active or Disabled (James, 2026-11-23). Doesn't block anything yet: groundwork for stopping someone's access
+// without deleting them. Missing = active. Keep in step with UserStatus in app/src/types/user_interface.ts
+const USER_STATUSES = ['active', 'disabled'] as const;
+type UserStatus = (typeof USER_STATUSES)[number];
+const isUserStatus = (value: unknown): value is UserStatus => typeof value === 'string' && (USER_STATUSES as readonly string[]).includes(value);
+
 // The `name` saved on the record and the login: "James Price", or "James" when they show their first name only.
 // Keep in step with displayNameFrom() in app/src/functions/user_functions.ts
 const displayNameFrom = (first: string, last: string, display: NameDisplay) =>
@@ -35,6 +41,8 @@ interface UserDoc {
   nameDisplay?: NameDisplay;
   email: string;
   phone?: string;
+  whatsapp?: boolean; // The phone number has WhatsApp
+  status?: UserStatus;
   role: UserRole;
   permissions?: RolePermissions;
 }
@@ -89,6 +97,7 @@ interface CreateUserData {
   name?: string; // Older versions of the app send the whole name here
   email: string;
   phone?: string;
+  whatsapp?: boolean;
   role: UserRole;
   password: string;
 }
@@ -102,6 +111,7 @@ export const createUser = onCall<CreateUserData>(async (request) => {
   const name = displayNameFrom(nameFirst, nameLast, nameDisplay);
   const email = cleanEmail(request.data?.email);
   const phone = cleanText(request.data?.phone);
+  const whatsapp = Boolean(phone) && request.data?.whatsapp === true;
   const role = request.data?.role;
   const password = request.data?.password;
 
@@ -130,6 +140,8 @@ export const createUser = onCall<CreateUserData>(async (request) => {
     nameDisplay,
     email,
     phone,
+    whatsapp,
+    status: 'active',
     role,
     staffId: null, // For the future staff records (hours, wages…)
     contactId: null, // For the future client app: the contact this login belongs to (and through it, the client)
@@ -162,6 +174,8 @@ interface UpdateUserData {
     name?: string; // Older versions of the app: the whole name, saved as the first name
     email?: string;
     phone?: string;
+    whatsapp?: boolean;
+    status?: UserStatus; // Needs user-edit permission; never your own
     role?: UserRole;
   };
 }
@@ -182,7 +196,8 @@ export const updateUser = onCall<UpdateUserData>(async (request) => {
   if (!target) throw new HttpsError('not-found', "This user doesn't exist. They may have been deleted.");
 
   if (!caller.permissions.canEditUsers) {
-    const ownBasicDetails = id === caller.uid && (changes.role === undefined || changes.role === target.role);
+    const ownBasicDetails =
+      id === caller.uid && (changes.role === undefined || changes.role === target.role) && changes.status === undefined;
     if (!ownBasicDetails) {
       throw new HttpsError('permission-denied', "You don't have permission to do this.");
     }
@@ -210,6 +225,16 @@ export const updateUser = onCall<UpdateUserData>(async (request) => {
   }
   if (changes.phone !== undefined) {
     update.phone = cleanText(changes.phone);
+  }
+  // WhatsApp goes with the phone number: no number, no WhatsApp
+  if (changes.whatsapp !== undefined || update.phone === '') {
+    const phone = (update.phone as string | undefined) ?? target.phone ?? '';
+    update.whatsapp = Boolean(phone) && (changes.whatsapp ?? target.whatsapp ?? false) === true;
+  }
+  if (changes.status !== undefined && changes.status !== (target.status ?? 'active')) {
+    if (!isUserStatus(changes.status)) throw invalid('Choose Active or Disabled.');
+    if (id === caller.uid) throw new HttpsError('failed-precondition', "You can't change your own status.");
+    update.status = changes.status;
   }
   // Email is the login, so it's fixed once the user is created
   if (changes.email !== undefined && cleanEmail(changes.email) !== target.email) {

@@ -13,6 +13,7 @@ export interface NewUser {
   nameDisplay: NameDisplay;
   email: string;
   phone: string;
+  whatsapp: boolean;
   role: UserRole;
   password: string;
 }
@@ -47,12 +48,12 @@ export const userService = {
   async update(id: string, changes: RecordChanges<AppUser>): Promise<AppUser> {
     // Email is the login, so it's never sent (it can't be changed after creation). The shown `name` is worked out
     // from the name parts by the Cloud Function.
-    const { nameFirst, nameLast, nameDisplay, phone, role } = changes;
+    const { nameFirst, nameLast, nameDisplay, phone, whatsapp, status, role } = changes;
     const before = await base.getOne(id);
     // Only the fields being changed (left-out ones would arrive as null)
-    const sent = Object.fromEntries(Object.entries({ nameFirst, nameLast, nameDisplay, phone, role }).filter(([, value]) => value !== undefined));
+    const sent = Object.fromEntries(Object.entries({ nameFirst, nameLast, nameDisplay, phone, whatsapp, status, role }).filter(([, value]) => value !== undefined));
     await callFunction('updateUser', { id, changes: sent });
-    const fields = changedFields({ ...before, ...nameParts(before) } as unknown as Record<string, unknown>, { nameFirst, nameLast, nameDisplay, phone, role });
+    const fields = changedFields({ ...before, ...nameParts(before) } as unknown as Record<string, unknown>, { nameFirst, nameLast, nameDisplay, phone, whatsapp, status, role });
     const parts = { ...nameParts(before), ...Object.fromEntries(Object.entries({ nameFirst, nameLast, nameDisplay }).filter(([, v]) => v !== undefined)) };
     if (fields.length) logUser('update', id, displayNameFrom(parts.nameFirst, parts.nameLast, parts.nameDisplay), { fields });
     return base.getOne(id);

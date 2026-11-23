@@ -150,6 +150,18 @@ Old sections keep working on the old theme until they are rebuilt.
         directly; test role deleted)
   - [ ] Not yet (roles and permissions task): give users an added role (user form, `createUser` / `updateUser`),
         edit a role's permissions, use them in the screens and rules
+- [x] User status and WhatsApp (James, 2026-11-23)
+  - [x] `status`: Active or Disabled (missing = active). Doesn't block anything yet (groundwork for stopping access
+        without deleting). Shown and changed in the user page's Account section (pencil), above Added; people who
+        can edit users, only an owner for an owner, never your own (checked in `updateUser`). Users list: Disabled
+        badge (cards, tiles, table column) and a Status filter
+  - [x] `whatsapp`: a WhatsApp switch next to the phone on the user form; the user page's WhatsApp button only shows
+        when it's on. No phone = off (also when the phone is cleared); everyone can switch their own
+  - [x] `createUser` / `updateUser` deployed 2026-11-23; the 4 users with a phone number got WhatsApp on (they all had
+        the button before; backup in the scratchpad, `whatsapp/users-backup.json`; other fields unchanged)
+  - [x] Checks with the test accounts and throwaway users: 16/16 (WhatsApp on / off / cleared with the phone, status
+        by owner and manager, owner and own status refused, bad status refused); names 23/23 still pass
+  - [ ] Later (roles and permissions): what Disabled does (e.g. sign-in refused, Firebase Auth login disabled)
 - [ ] Later: personal settings on the user page
 - Who can see the Users list and other people's pages → moved to Tasks.md, Later (roles and permissions, one task)
 - [x] Deploy the functions: `firebase deploy --only functions` (from `app/`)

@@ -4,6 +4,7 @@ import type { AppUser, NameDisplay, UserRole } from '../../types/user_interface'
 import { Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
 import { NAME_DISPLAY_OPTIONS, ROLE_OPTIONS, displayNameFrom, nameParts } from '../../functions/user_functions';
 import { isValidEmail } from '../../functions/shared_functions';
+import { WhatsApp } from '../../components/ui/IconSets';
 
 export interface UserFormValues {
   nameFirst: string;
@@ -11,6 +12,7 @@ export interface UserFormValues {
   nameDisplay: NameDisplay;
   email: string;
   phone: string;
+  whatsapp: boolean; // The phone number has WhatsApp
   role: UserRole;
   password: string;
 }
@@ -38,6 +40,7 @@ export default function Form({
     ...nameParts(initial ?? {}),
     email: initial?.email ?? '',
     phone: initial?.phone ?? '',
+    whatsapp: initial?.whatsapp ?? false,
     role: initial?.role ?? 'operator',
     password: '',
   });
@@ -63,7 +66,14 @@ export default function Form({
     const found = validate();
     setErrors(found);
     if (Object.keys(found).length > 0) return;
-    await onSubmit({ ...values, nameFirst: values.nameFirst.trim(), nameLast: values.nameLast.trim(), email: values.email.trim() });
+    const hasPhone = Boolean(values.phone.trim());
+    await onSubmit({
+      ...values,
+      nameFirst: values.nameFirst.trim(),
+      nameLast: values.nameLast.trim(),
+      email: values.email.trim(),
+      whatsapp: hasPhone && values.whatsapp, // No number, no WhatsApp
+    });
   };
 
   return (
@@ -105,8 +115,29 @@ export default function Form({
             aria-invalid={Boolean(errors.email)}
           />
         </Field>
-        <Field label="Phone">
-          <Input type="tel" value={values.phone} onChange={(e) => set('phone')(e.target.value)} />
+        <Field
+          label="Phone"
+          hint={values.phone.trim() ? (values.whatsapp ? 'Has WhatsApp on this number' : 'No WhatsApp on this number') : undefined}
+        >
+          <div className="flex gap-2">
+            <Input type="tel" value={values.phone} onChange={(e) => set('phone')(e.target.value)} />
+            {/* On: the number has WhatsApp, so the user page shows the WhatsApp button */}
+            <button
+              type="button"
+              title={values.whatsapp ? 'Has WhatsApp (tap to turn off)' : 'No WhatsApp (tap to turn on)'}
+              aria-label="Has WhatsApp"
+              aria-pressed={values.whatsapp}
+              disabled={!values.phone.trim()}
+              onClick={() => setValues((current) => ({ ...current, whatsapp: !current.whatsapp }))}
+              className={`shrink-0 rounded border px-2 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                values.whatsapp && values.phone.trim()
+                  ? 'border-success-500 bg-success-500/20 text-success-400'
+                  : 'border-accent-500 bg-brand-800/70 text-accent-500 hover:text-accent-300'
+              }`}
+            >
+              <WhatsApp className="h-5 w-5" />
+            </button>
+          </div>
         </Field>
       </FieldRow>
 
