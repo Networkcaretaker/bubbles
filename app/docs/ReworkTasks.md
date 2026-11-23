@@ -133,6 +133,23 @@ Old sections keep working on the old theme until they are rebuilt.
   - [x] Checks with the test accounts and throwaway users: 23/23 (name parts, shown name and login name follow,
         older app sending `name`, nulls ignored, client login refused everything but its own record and can't add
         users, managers still can't change owners); activity 19/19, passwords 15/15, Storage images 26/26
+- [x] Small tweaks (James, 2026-11-23): the list view switch is one header button that opens a Cards / Tiles / Table
+      menu (current view's icon; closes on choosing, outside tap or Escape); on the user page Edit moved from the
+      header to the Details section (pencil, form opens in the section like other pages)
+- [x] Roles section prepared (James, 2026-11-23), ready for the roles and permissions task:
+  - [x] Admin → Roles (`/roles`, `/roles/:id`): Added roles and Built-in roles, search, user count per role
+  - [x] The six built-in roles stay in code (`functions/role_functions.ts`) so the rules can rely on them: shown with
+        a lock, a description and what they can do today; can't be edited or deleted
+  - [x] Added roles in `roles`: name (unique, built-in names too), description, colour, based on (Manager, Operator,
+        Driver or Developer: where its permissions start and which fixed rules apply). Add, edit, delete (refused while
+        users have it). Role page: details, permissions (read only, from the base role for now), its users, record
+  - [x] Owners and developers add, edit and delete roles; everyone else sees them read only (`firestore.rules`
+        `roles` match deployed 2026-11-23: only known fields, known colour and base)
+  - [x] Checks with the test accounts: 15/15 (add, trim, duplicate / built-in / empty names and owner as base
+        refused, edit; rules refuse extra fields and bad base; manager can read but not add, edit, delete or write
+        directly; test role deleted)
+  - [ ] Not yet (roles and permissions task): give users an added role (user form, `createUser` / `updateUser`),
+        edit a role's permissions, use them in the screens and rules
 - [ ] Later: personal settings on the user page
 - Who can see the Users list and other people's pages → moved to Tasks.md, Later (roles and permissions, one task)
 - [x] Deploy the functions: `firebase deploy --only functions` (from `app/`)

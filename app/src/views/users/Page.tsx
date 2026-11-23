@@ -1,9 +1,8 @@
-import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, CalendarClock, IdCard, Mail, Pencil, Phone, ShieldCheck, Trash2, UserCog, X } from 'lucide-react';
+import { ArrowLeft, CalendarClock, IdCard, Mail, Phone, ShieldCheck, Trash2, UserCog } from 'lucide-react';
 import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
-import { CardAction, CardActions, CardSection, DetailRow, Panel } from '../../components/ui/Card';
+import { CardAction, CardActions, CardSection, DetailRow, Panel, Section } from '../../components/ui/Card';
 import { Avatar, Badge } from '../../components/ui/Badge';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { WhatsApp } from '../../components/ui/IconSets';
@@ -12,6 +11,7 @@ import { formatDate, labelFrom } from '../../functions/shared_functions';
 import { useCurrentUser, userHooks } from '../../hooks/userHooks';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
+import { useSectionEditing } from '../../hooks/useSectionEditing';
 import Form from './Form';
 import PasswordSection from './PasswordSection';
 import { UserActivitySection } from '../../components/activity/ActivitySections';
@@ -24,7 +24,7 @@ export default function Page() {
   const { data: me } = useCurrentUser();
   const updateUser = userHooks.useUpdate();
   const removeUser = userHooks.useRemove();
-  const [editing, setEditing] = useState(false);
+  const { editing, setEditing, editButton } = useSectionEditing<'details'>();
 
   const user = userQuery.data;
   const isMe = Boolean(me && user && me.id === user.id);
@@ -71,7 +71,7 @@ export default function Page() {
       return; // The error message is shown automatically; keep the form open
     }
     toast.success(isMe ? 'Your profile has been saved' : `${name} saved`);
-    setEditing(false);
+    setEditing(null);
   };
 
   const handleDelete = async () => {
@@ -99,14 +99,6 @@ export default function Page() {
       icon={UserCog}
       actions={
         <>
-          {canEdit && (
-            <IconButton
-              icon={editing ? X : Pencil}
-              label={editing ? 'Stop editing' : 'Edit'}
-              active={editing}
-              onClick={() => setEditing(!editing)}
-            />
-          )}
           {canDelete && (
             <IconButton icon={Trash2} label="Delete user" onClick={handleDelete} disabled={removeUser.isPending} />
           )}
@@ -137,43 +129,39 @@ export default function Page() {
         </div>
       </Panel>
 
-      {editing ? (
-        <Panel>
+      <Section title="Details" actions={canEdit && editButton('details', isMe ? 'Edit my details' : 'Edit user')}>
+        {editing === 'details' ? (
           <Form
             mode="edit"
             initial={user}
             onSubmit={handleSave}
-            onCancel={() => setEditing(false)}
+            onCancel={() => setEditing(null)}
             submitting={updateUser.isPending}
             roleLocked={isMe}
           />
-        </Panel>
-      ) : (
-        <>
-          <Panel>
-            <CardSection title="Details">
-              <DetailRow icon={IdCard}>
-                {[nameParts(user).nameFirst, nameParts(user).nameLast].filter(Boolean).join(' ')}
-                <span className="text-muted-300"> · shown as {labelFrom(NAME_DISPLAY_OPTIONS, nameParts(user).nameDisplay).toLowerCase()}</span>
-              </DetailRow>
-              <DetailRow icon={Mail}>{user.email}</DetailRow>
-              <DetailRow icon={Phone}>{user.phone || 'No phone number'}</DetailRow>
-              <DetailRow icon={ShieldCheck}>{roleLabel(user.role)}</DetailRow>
-            </CardSection>
-          </Panel>
+        ) : (
+          <>
+            <DetailRow icon={IdCard}>
+              {[nameParts(user).nameFirst, nameParts(user).nameLast].filter(Boolean).join(' ')}
+              <span className="text-muted-300"> · shown as {labelFrom(NAME_DISPLAY_OPTIONS, nameParts(user).nameDisplay).toLowerCase()}</span>
+            </DetailRow>
+            <DetailRow icon={Mail}>{user.email}</DetailRow>
+            <DetailRow icon={Phone}>{user.phone || 'No phone number'}</DetailRow>
+            <DetailRow icon={ShieldCheck}>{roleLabel(user.role)}</DetailRow>
+          </>
+        )}
+      </Section>
 
-          {(isMe || canSetPassword) && <PasswordSection user={user} isMe={isMe} />}
+      {(isMe || canSetPassword) && <PasswordSection user={user} isMe={isMe} />}
 
-          <Panel>
-            <CardSection title="Account">
-              <DetailRow icon={CalendarClock}>Added {formatDate(user.timestamp?.createdAt)}</DetailRow>
-              <DetailRow icon={CalendarClock}>Last updated {formatDate(user.timestamp?.updatedAt)}</DetailRow>
-            </CardSection>
-          </Panel>
+      <Panel>
+        <CardSection title="Account">
+          <DetailRow icon={CalendarClock}>Added {formatDate(user.timestamp?.createdAt)}</DetailRow>
+          <DetailRow icon={CalendarClock}>Last updated {formatDate(user.timestamp?.updatedAt)}</DetailRow>
+        </CardSection>
+      </Panel>
 
-          <UserActivitySection uid={user.id} isMe={isMe} />
-        </>
-      )}
+      <UserActivitySection uid={user.id} isMe={isMe} />
     </BasePage>
   );
 }

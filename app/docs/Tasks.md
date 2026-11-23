@@ -51,7 +51,8 @@ The workflow spec is [workflow.md](workflow.md).
       where testing with the Claude test accounts is safe
 - [ ] Operator app (mobile wizards: counting, process steps, moving batches) and driver app
 - [ ] Driver role; roles and permissions across screens and rules (from ReworkTasks), done as one big task.
-      Includes who can see the Users list and other people's user pages
+      Includes who can see the Users list and other people's user pages. Admin → Roles is ready (2026-11-23): added
+      roles are saved but can't be given to users or have their own permissions yet
 - [ ] Product stock and reordering; equipment maintenance records
 - [ ] Supplier prices: vendors of type Supplier list their products and costs; a product's free-text supplier becomes
       a link to a vendor (James, 2026-11-15)

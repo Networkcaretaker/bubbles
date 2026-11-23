@@ -9,6 +9,8 @@ import Login from './views/Login';
 import Dashboard from './views/Dashboard';
 import Users from './views/users/Main';
 import UserPage from './views/users/Page';
+import Roles from './views/roles/Main';
+import RolePage from './views/roles/Page';
 import Profile from './views/users/Profile';
 import Clients from './views/clients/Main';
 import ClientPage from './views/clients/Page';
@@ -84,6 +86,8 @@ function App() {
               <Route path="contacts/:id" element={<ContactsPage />} />
               <Route path="users" element={<Users />} />
               <Route path="users/:id" element={<UserPage />} />
+              <Route path="roles" element={<Roles />} />
+              <Route path="roles/:id" element={<RolePage />} />
               <Route path="profile" element={<Profile />} />
               <Route path="staff" element={<Navigate to="/users" replace />} />
               <Route path="services" element={<Services />} />

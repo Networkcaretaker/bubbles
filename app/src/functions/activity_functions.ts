@@ -7,6 +7,7 @@ const RECORD_PAGES: Record<string, string> = {
   'client-jobs': '/client-jobs',
   contacts: '/contacts',
   users: '/users',
+  roles: '/roles',
   services: '/services',
   items: '/items',
   equipment: '/equipment',

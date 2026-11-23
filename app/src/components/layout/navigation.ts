@@ -9,6 +9,7 @@ import {
   WashingMachine,
   Shirt,
   UserCog,
+  ShieldCheck,
   Settings,
   Wrench,
   FlaskConical,
@@ -93,6 +94,7 @@ export const navigation: NavGroup[] = [
     title: 'Admin',
     items: [
       { name: 'Users', href: '/users', icon: UserCog },
+      { name: 'Roles', href: '/roles', icon: ShieldCheck },
       { name: 'Settings', href: '/settings', icon: Settings },
     ],
   },

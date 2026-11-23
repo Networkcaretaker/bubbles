@@ -28,6 +28,25 @@ service cloud.firestore {
                          'logos', 'qr-codes', 'delivery-zones', 'logistics', 'settings', 'payments'];
     }
 
+    // Roles added in Admin → Roles (the built-in roles are in code). Any staff can read them; only owners and
+    // developers can add, change or delete them (also in canManageRoles(), functions/role_functions.ts).
+    match /roles/{roleId} {
+      function canManageRoles() {
+        return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') in ['owner', 'developer'];
+      }
+      function validRole() {
+        let data = request.resource.data;
+        return data.keys().hasOnly(['id', 'name', 'description', 'tone', 'basedOn', 'timestamp', 'createdBy', 'updatedBy'])
+          && data.name is string && data.name.size() > 0 && data.name.size() <= 60
+          && data.description is string && data.description.size() <= 500
+          && data.tone in ['accent', 'brand', 'success', 'warning', 'danger', 'purple', 'muted']
+          && data.basedOn in ['manager', 'operator', 'driver', 'developer'];
+      }
+      allow read: if isStaff();
+      allow create, update: if isStaff() && canManageRoles() && validRole();
+      allow delete: if isStaff() && canManageRoles();
+    }
+
     // Invoices (Phase 10a): once issued, never edited or deleted (VeriFactu). The only changes allowed are marking one
     // corrected by a corrective invoice and its payments (10b). Invoices made by the automated tests (customer name
     // ending "(test)") can be deleted, so tests leave nothing behind.
