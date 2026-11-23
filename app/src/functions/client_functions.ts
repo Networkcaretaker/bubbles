@@ -179,5 +179,15 @@ export const jobTypeName = (value?: JobType) => jobTypeLabel(value).replace(/^\S
 export const contactRoleLabel = (value?: Contact['role']) =>
   labelFrom<string>([...CONTACT_ROLE_OPTIONS, ...VENDOR_CONTACT_ROLE_OPTIONS], value);
 
-// Phone number in the form WhatsApp links need (digits only), or undefined
-export const whatsappNumber = (phone?: string) => phone?.replace(/\D/g, '') || undefined;
+// Phone number in the form WhatsApp links (wa.me) need: digits only, with the country code. Numbers starting "+" or
+// "00" already have one; a Spanish number written without it (9 digits starting 6–9, e.g. "600 123 456") gets 34.
+// Anything else is used as written. Undefined when there's no number.
+export function whatsappNumber(phone?: string): string | undefined {
+  const written = phone?.trim() ?? '';
+  const digits = written.replace(/\D/g, '');
+  if (!digits) return undefined;
+  if (written.startsWith('+')) return digits;
+  if (digits.startsWith('00')) return digits.slice(2);
+  if (digits.length === 9 && /^[6-9]/.test(digits)) return `34${digits}`;
+  return digits;
+}

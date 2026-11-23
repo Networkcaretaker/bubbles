@@ -62,6 +62,9 @@ The workflow spec is [workflow.md](workflow.md).
         (never trust a role stored in a document); end the person's sign-ins when their role or status changes so an
         old token can't linger (as `setUserPassword` does); editable permissions for added roles stay in `roles/{id}`
         (too big for a token), read only where they're checked
+  - [ ] Each user record keeps a copy of its role's permissions from when the role was set, so changing a built-in
+        role's permissions doesn't reach older users. Work them out from the role (and `roles/{id}`) instead, or
+        update every user of the role when it changes
 - [ ] Product stock and reordering; equipment maintenance records
 - [ ] Supplier prices: vendors of type Supplier list their products and costs; a product's free-text supplier becomes
       a link to a vendor (James, 2026-11-15)

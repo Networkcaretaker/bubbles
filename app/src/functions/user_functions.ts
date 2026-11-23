@@ -1,6 +1,7 @@
 import type { AppUser, NameDisplay, UserRole, UserStatus, RolePermissions } from '../types/user_interface'
 import type { BadgeTone } from '../components/ui/Badge'
 import { labelFrom } from './shared_functions'
+import { whatsappNumber } from './client_functions'
 
 // Helper function to get default permissions based on role
 export function getDefaultPermissions(role: UserRole): RolePermissions {
@@ -115,9 +116,9 @@ export const USER_STATUS_OPTIONS: { value: UserStatus; label: string }[] = [
 
 export const userStatus = (user: Pick<AppUser, 'status'>): UserStatus => user.status ?? 'active';
 
-// The number for a WhatsApp link (digits only), when the user has WhatsApp on their phone
+// The number for a WhatsApp link (with the country code), when the user has WhatsApp on their phone
 export const whatsAppNumber = (user: Pick<AppUser, 'phone' | 'whatsapp'>) =>
-  user.whatsapp && user.phone ? user.phone.replace(/D/g, '') : '';
+  (user.whatsapp && whatsappNumber(user.phone)) || '';
 
 // Saved permissions, or the role's defaults for older records that don't have any
 export const permissionsFor = (user: { role: UserRole; permissions?: RolePermissions }): RolePermissions =>

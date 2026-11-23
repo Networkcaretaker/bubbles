@@ -162,7 +162,16 @@ Old sections keep working on the old theme until they are rebuilt.
   - [x] Checks with the test accounts and throwaway users: 16/16 (WhatsApp on / off / cleared with the phone, status
         by owner and manager, owner and own status refused, bad status refused); names 23/23 still pass
   - [ ] Later (roles and permissions): what Disabled does (e.g. sign-in refused, Firebase Auth login disabled)
+- [x] WhatsApp links with the country code (2026-11-23): `wa.me` needs it, so a number saved as "600 123 456" opened
+      the wrong chat. Shared `whatsappNumber()` (client_functions): "+" or "00" numbers kept as written, a 9-digit
+      Spanish number gets 34, anything else used as written. Users, clients, contacts and vendors all use it. Also
+      fixed: the users' own helper (added the same day) stripped the letter D instead of non-digits
 - [ ] Later: personal settings on the user page
+- [ ] Later (ideas, James 2026-11-23):
+  - [ ] Delete user: the confirmation suggests disabling instead (keeps their history), like Inactive on delivery zones
+  - [ ] User page: last sign-in (Firebase Auth keeps it; the activity log has sign-ins), to help decide who to disable
+  - [ ] Change a login's email (owners only, careful: it's the sign-in), with Forgot password; today it means
+        deleting and adding the user again
 - Who can see the Users list and other people's pages → moved to Tasks.md, Later (roles and permissions, one task)
 - [x] Deploy the functions: `firebase deploy --only functions` (from `app/`)
 - [x] Test add, edit and delete in the app
