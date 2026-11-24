@@ -34,6 +34,9 @@ export const isHandedOver = (status: WorkOrderStatus) => status === 'collected' 
 // Active = not handed back yet (scheduled pickups count as active)
 export const isActiveWorkOrder = (order: Pick<WorkOrder, 'status'>) => !isHandedOver(order.status);
 
+// The active statuses, for loading only the active work orders (the Clients table counts)
+export const ACTIVE_WORK_ORDER_STATUSES: WorkOrderStatus[] = WORK_ORDER_STATUS_OPTIONS.map((option) => option.value).filter((status) => !isHandedOver(status));
+
 // Status filter for lists: Active, Handed back, or one status ('' = all)
 export const STATUS_FILTER_OPTIONS: Option<string>[] = [
   { value: 'active', label: 'Active (not handed back)' },

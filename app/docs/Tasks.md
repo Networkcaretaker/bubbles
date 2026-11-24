@@ -47,6 +47,9 @@ The workflow spec is [workflow.md](workflow.md).
 - [ ] What the gestor handles, VeriFactu
 
 ## Later
+- [ ] Client Job status set by the app (James, 2026-11-24): Active while it has an active work order (not collected /
+      delivered), Silent when it has none; Pending and Inactive stay manual. Today only Pending → Active happens (first
+      work order). Likely a Cloud Function on work order changes, plus a one-off pass over existing jobs
 - [ ] Production Firebase project (a completely new project). The current project stays as the dev environment,
       where testing with the Claude test accounts is safe
 - [ ] Operator app (mobile wizards: counting, process steps, moving batches) and driver app

@@ -1,9 +1,16 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Contact as ContactIcon, Search, UserPlus } from 'lucide-react';
 import { Page } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
-import { Panel } from '../../components/ui/Card';
+import { Panel, Tile } from '../../components/ui/Card';
+import { Avatar, Badge } from '../../components/ui/Badge';
 import { DataList } from '../../components/ui/DataList';
+import { DataTable } from '../../components/ui/DataTable';
+import type { TableColumn } from '../../components/ui/DataTable';
+import { ViewSwitcher } from '../../components/ui/ListView';
+import { useListView } from '../../hooks/useListView';
+import { contactRoleLabel } from '../../functions/client_functions';
 import { EmptyState } from '../../components/ui/States';
 import { Field, FieldRow, Input, Select } from '../../components/ui/Form';
 import { matchesSearch } from '../../lib/search';
@@ -31,6 +38,7 @@ export default function Main() {
   const [search, setSearch] = useState('');
   const [linkFilter, setLinkFilter] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const { view, setView, views } = useListView('contacts');
 
   const clientNames = useMemo(() => new Map(clients.map((client) => [client.id, client.name])), [clients]);
   const vendorNames = useMemo(() => new Map(vendors.map((vendor) => [vendor.id, vendor.name])), [vendors]);
@@ -71,6 +79,11 @@ export default function Main() {
     }
   };
 
+  const listFilter = (contact: Contact) =>
+    matchesSearch(search, contact.name, contact.email, contact.phone, linkedName(contact)) && matchesLink(contact);
+  const empty = <EmptyState icon={ContactIcon} title="No contacts yet" message="Add a contact with the button at the top." />;
+  const noMatchMessage = 'No contacts match your search.';
+
   return (
     <Page
       title="Contacts"
@@ -78,6 +91,7 @@ export default function Main() {
       actions={
         <>
           <IconButton icon={UserPlus} label="Add contact" active={adding} onClick={() => setAdding(!adding)} />
+          {!adding && <ViewSwitcher view={view} views={views} onChange={setView} />}
           {!adding && <IconButton icon={Search} label="Search and filter" active={showFilter} onClick={toggleFilter} />}
         </>
       }
@@ -129,25 +143,91 @@ export default function Main() {
         </Panel>
       )}
 
-      {!adding && (
+      {!adding && view === 'table' && (
+        <DataTable
+          query={contacts}
+          getKey={(contact) => contact.id}
+          columns={tableColumns(linkedName)}
+          rowLink={(contact) => `/contacts/${contact.id}`}
+          filter={listFilter}
+          empty={empty}
+          noMatchMessage={noMatchMessage}
+        />
+      )}
+
+      {!adding && view !== 'table' && (
         <DataList
           query={contacts}
           getKey={(contact) => contact.id}
-          filter={(contact) =>
-            matchesSearch(search, contact.name, contact.email, contact.phone, linkedName(contact)) && matchesLink(contact)
+          layout={view === 'tiles' ? 'tiles' : 'list'}
+          filter={listFilter}
+          empty={empty}
+          noMatchMessage={noMatchMessage}
+          renderItem={(contact) =>
+            view === 'tiles' ? (
+              <Tile
+                to={`/contacts/${contact.id}`}
+                title={contact.name}
+                subtitle={linkedName(contact) ?? 'Not linked'}
+                avatar={<Avatar name={contact.name} />}
+                badge={contact.role ? <Badge>{contactRoleLabel(contact.role)}</Badge> : undefined}
+              />
+            ) : (
+              <Card
+                contact={contact}
+                linkedName={linkedName(contact)}
+                expanded={expandedId === contact.id}
+                onToggle={() => setExpandedId((current) => (current === contact.id ? null : contact.id))}
+              />
+            )
           }
-          empty={<EmptyState icon={ContactIcon} title="No contacts yet" message="Add a contact with the button at the top." />}
-          noMatchMessage="No contacts match your search."
-          renderItem={(contact) => (
-            <Card
-              contact={contact}
-              linkedName={linkedName(contact)}
-              expanded={expandedId === contact.id}
-              onToggle={() => setExpandedId((current) => (current === contact.id ? null : contact.id))}
-            />
-          )}
         />
       )}
     </Page>
   );
+}
+
+// Table view (desktop only): a row opens the contact; the linked client or vendor is a link of its own
+function tableColumns(linkedName: (contact: Contact) => string | undefined): TableColumn<Contact>[] {
+  return [
+    {
+      key: 'name',
+      header: 'Name',
+      sortValue: (contact) => contact.name,
+      render: (contact) => (
+        <div className="flex items-center gap-2">
+          <Avatar name={contact.name} size="sm" />
+          <span className="font-medium text-white">{contact.name}</span>
+        </div>
+      ),
+    },
+    {
+      key: 'linked',
+      header: 'Linked to',
+      sortValue: (contact) => linkedName(contact),
+      render: (contact) => {
+        const name = linkedName(contact);
+        const page = contact.clientId ? `/clients/${contact.clientId}` : contact.vendorId ? `/vendors/${contact.vendorId}` : undefined;
+        if (!name || !page) return <span className="text-muted-300">Not linked</span>;
+        return (
+          <Link to={page} className="hover:text-accent-300 hover:underline">
+            {name}
+          </Link>
+        );
+      },
+    },
+    {
+      key: 'role',
+      header: 'Role',
+      sortValue: (contact) => (contact.role ? contactRoleLabel(contact.role) : undefined),
+      render: (contact) => (contact.role ? <Badge>{contactRoleLabel(contact.role)}</Badge> : null),
+    },
+    {
+      key: 'phone',
+      header: 'Phone',
+      className: 'whitespace-nowrap',
+      render: (contact) => contact.phone || <span className="text-muted-300">No phone</span>,
+    },
+    { key: 'email', header: 'Email', render: (contact) => contact.email || <span className="text-muted-300">No email</span> },
+  ];
 }

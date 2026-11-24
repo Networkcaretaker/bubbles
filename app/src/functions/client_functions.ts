@@ -162,12 +162,13 @@ export const NEW_CLIENT_DEFAULTS: Pick<Client, 'paymentTerms' | 'paymentDay' | '
 
 export const CLIENT_JOB_STATUS_OPTIONS: { value: ClientJobStatus; label: string }[] = [
   { value: 'active', label: 'Active' },
+  { value: 'silent', label: 'Silent' },
   { value: 'pending', label: 'Pending' },
   { value: 'inactive', label: 'Inactive' },
 ];
 
-// Pending (8h): a new job waiting for its first work order
-export const JOB_STATUS_TONES: Record<ClientJobStatus, BadgeTone> = { active: 'success', pending: 'accent', inactive: 'muted' };
+// Silent: in use, but no active work order right now. Pending (8h): a new job waiting for its first work order
+export const JOB_STATUS_TONES: Record<ClientJobStatus, BadgeTone> = { active: 'success', silent: 'purple', pending: 'accent', inactive: 'muted' };
 export const clientJobStatusLabel = (value?: ClientJobStatus) => labelFrom(CLIENT_JOB_STATUS_OPTIONS, value);
 
 

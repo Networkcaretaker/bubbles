@@ -2,7 +2,7 @@ import { Building2, ClipboardCheck, Info, ListChecks, MapPin, StickyNote } from 
 import type { ClientJob } from '../../types/client_job_interface';
 import { Card as BaseCard, CardAction, CardActions, CardSection, DetailRow } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
-import { jobTypeName, standingSummary } from '../../functions/client_functions';
+import { JOB_STATUS_TONES, clientJobStatusLabel, jobTypeName, standingSummary } from '../../functions/client_functions';
 import { formatAddress, formatIcon } from '../../functions/shared_functions';
 import { latestNoteText } from '../../functions/note_functions';
 
@@ -22,13 +22,18 @@ export function JobIcon({ job }: { job: Pick<ClientJob, 'jobType'> }) {
   );
 }
 
+// Every status has a badge (James, 2026-11-24: Active too)
+export function JobStatusBadge({ job }: { job: Pick<ClientJob, 'status'> }) {
+  return <Badge tone={JOB_STATUS_TONES[job.status]}>{clientJobStatusLabel(job.status)}</Badge>;
+}
+
 export default function Card({ job, clientName, expanded, onToggle }: CardProps) {
   return (
     <BaseCard
       title={job.name}
       subtitle={`${jobTypeName(job.jobType)} · ${clientName ?? 'No client'}`}
       avatar={<JobIcon job={job} />}
-      badge={job.status === 'inactive' ? <Badge tone="muted">Inactive</Badge> : job.status === 'pending' ? <Badge tone="accent">Pending</Badge> : undefined}
+      badge={<JobStatusBadge job={job} />}
       expanded={expanded}
       onToggle={onToggle}
     >

@@ -73,10 +73,11 @@ export function DataTable<T>({ query, getKey, columns, rowLink, filter, empty, n
                           <button
                             type="button"
                             onClick={() => toggleSort(column.key)}
-                            className="flex items-center gap-1 uppercase transition-colors hover:text-accent-200"
+                            className="relative inline-flex items-center uppercase transition-colors hover:text-accent-200"
                           >
                             {column.header}
-                            <Arrow className={`h-3 w-3 ${sorted ? '' : 'invisible'}`} />
+                            {/* Hangs just past the text, so centred headers line up with their column */}
+                            <Arrow className={`absolute left-full ml-1 h-3 w-3 ${sorted ? '' : 'invisible'}`} />
                           </button>
                         ) : (
                           column.header

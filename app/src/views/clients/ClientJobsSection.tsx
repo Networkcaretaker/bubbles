@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { Plus, X } from 'lucide-react';
 import type { Client } from '../../types/client_interface';
 import { Section } from '../../components/ui/Card';
-import { Badge } from '../../components/ui/Badge';
 import { IconButton } from '../../components/ui/IconButton';
 import { ErrorState, Spinner } from '../../components/ui/States';
 import { jobTypeName } from '../../functions/client_functions';
@@ -11,6 +10,7 @@ import { formatIcon } from '../../functions/shared_functions';
 import { clientJobHooks } from '../../hooks/clientHooks';
 import { toast } from '../../stores/toastStore';
 import ClientJobForm from '../client-jobs/Form';
+import { JobStatusBadge } from '../client-jobs/Card';
 import type { ClientJobFormValues } from '../client-jobs/Form';
 
 // The client's Client Jobs. A job belongs to one client for good, so jobs can be
@@ -72,8 +72,7 @@ export default function ClientJobsSection({ client }: { client: Client }) {
           </Link>
           <span className="flex shrink-0 items-center gap-2 text-accent-400">
             {jobTypeName(job.jobType)}
-            {job.status === 'inactive' && <Badge tone="muted">Inactive</Badge>}
-            {job.status === 'pending' && <Badge tone="accent">Pending</Badge>}
+            <JobStatusBadge job={job} />
           </span>
         </div>
       ))}

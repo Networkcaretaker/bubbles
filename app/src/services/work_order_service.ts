@@ -1,4 +1,4 @@
-import { collection, doc, getDoc, orderBy, runTransaction, updateDoc, writeBatch } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, orderBy, query, runTransaction, updateDoc, where, writeBatch } from 'firebase/firestore';
 import { tripService } from './trip_service';
 import { newTrip, tripKindLabel, tripKindsFor } from '../functions/trip_functions';
 import { db } from './firebase/config';
@@ -10,7 +10,7 @@ import { IVA_RATE } from '../functions/pricing_functions';
 import { assertNotInUse } from './firebase/usage';
 import { logRecord } from './activity_service';
 import { USED_BY } from './relationships';
-import { workOrderNumber } from '../functions/work_order_functions';
+import { ACTIVE_WORK_ORDER_STATUSES, workOrderNumber } from '../functions/work_order_functions';
 import { expectedFromQuote, startableQuotes } from '../functions/quote_functions';
 import type { Quote } from '../types/quote_interface';
 import type { Client } from '../types/client_interface';
@@ -169,6 +169,16 @@ export const workOrderService = {
 
   getForClient: (clientId: string) => listForField('clientId', clientId, "load the client's work orders"),
   getForClientJob: (clientJobId: string) => listForField('clientJobId', clientJobId, "load the Client Job's work orders"),
+
+  // Only the work orders not handed back yet: stays small however many finished orders build up
+  async getActive(): Promise<WorkOrder[]> {
+    try {
+      const snapshot = await getDocs(query(collection(db, 'work-orders'), where('status', 'in', ACTIVE_WORK_ORDER_STATUSES)));
+      return snapshot.docs.map((snap) => ({ ...snap.data(), id: snap.id }) as WorkOrder);
+    } catch (error) {
+      throw friendlyError('load the active work orders', error);
+    }
+  },
 };
 
 // Work orders where one field equals a value, newest first (sorted here, so no extra Firestore index is needed)

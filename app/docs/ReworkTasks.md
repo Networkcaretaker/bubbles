@@ -223,6 +223,21 @@ keep the name "Client Jobs".
 - [x] Jobs section replaced by Work Orders (Phase 7)
 - [x] Remove old client/contact views
 
+**Tweaks (James, 2026-11-23, same as Users)**
+- [x] Clients, Contacts and Client Jobs lists: view menu (Cards / Tiles / Table, saved per list; table on desktop only).
+      Tables: Clients (name, type, phone, email, status), Contacts (name, linked to, role, phone, email), Client Jobs
+      (name, type, client, status); sortable, a row opens the record, linked clients / vendors are links of their own
+- [x] Client and contact cards: call / email / WhatsApp removed (on their pages only)
+- [x] Contact card: button to the linked client (or vendor) page
+- [x] Client card: Client Jobs button opens `/client-jobs?client={id}`, the list filtered to that client (filter open;
+      closing it or choosing another client drops the link)
+- [x] Clients table (2026-11-24): Jobs (all its Client Jobs) and Active orders (work orders not handed back) counts,
+      sortable. Counted in the app, no stored lists: jobs by `clientId`, and only the active work orders are loaded
+      (`status in` the active statuses), so finished orders never add to the cost. Loaded only when the table is shown
+- [x] Client Job status **Silent** (2026-11-24): in use, but no active work order right now. Active will mean it has an
+      active work order. Set by hand for now (the automation is in Tasks.md, Later). Silent jobs can still be chosen
+      for work orders and quotes (only Inactive is hidden); badges everywhere use the shared status colours
+
 ## Phase 6 – Services and Items
 Decisions (2026-11-11): item prices link to a specific service by id (like Jobs already do);
 convert the 19 existing services in place; delete and re-add the 2 items (Pillow, Pillow Case).

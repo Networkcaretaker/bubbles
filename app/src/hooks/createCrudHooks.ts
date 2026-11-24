@@ -17,8 +17,9 @@ export function createCrudHooks<T extends BaseRecord>(key: string, service: Crud
   return {
     keys,
 
-    useList() {
-      return useQuery({ queryKey: keys.all, queryFn: service.getAll });
+    // enabled: false waits (e.g. until a table view needs the records)
+    useList(options: { enabled?: boolean } = {}) {
+      return useQuery({ queryKey: keys.all, queryFn: service.getAll, enabled: options.enabled ?? true });
     },
 
     useOne(id: string | undefined) {

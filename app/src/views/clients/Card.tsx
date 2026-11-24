@@ -1,9 +1,8 @@
-import { Info, Mail, MapPin, Phone } from 'lucide-react';
+import { Briefcase, Info, Mail, MapPin, Phone } from 'lucide-react';
 import type { Client } from '../../types/client_interface';
 import { Card as BaseCard, CardAction, CardActions, CardSection, DetailRow } from '../../components/ui/Card';
 import { Avatar, Badge } from '../../components/ui/Badge';
-import { WhatsApp } from '../../components/ui/IconSets';
-import { CLIENT_STATUS_TONES, clientStatusLabel, clientTypeLabel, whatsappNumber } from '../../functions/client_functions';
+import { CLIENT_STATUS_TONES, clientStatusLabel, clientTypeLabel } from '../../functions/client_functions';
 import { formatAddress } from '../../functions/shared_functions';
 
 interface CardProps {
@@ -12,9 +11,8 @@ interface CardProps {
   onToggle: () => void;
 }
 
+// Call, email and WhatsApp are on the client's page only (James, 2026-11-23)
 export default function Card({ client, expanded, onToggle }: CardProps) {
-  const whatsapp = whatsappNumber(client.phone);
-
   return (
     <BaseCard
       title={client.name}
@@ -31,9 +29,7 @@ export default function Card({ client, expanded, onToggle }: CardProps) {
       </CardSection>
 
       <CardActions>
-        {client.phone && <CardAction icon={Phone} label={`Call ${client.name}`} href={`tel:${client.phone}`} />}
-        {client.email && <CardAction icon={Mail} label={`Email ${client.name}`} href={`mailto:${client.email}`} />}
-        {whatsapp && <CardAction icon={WhatsApp} label={`WhatsApp ${client.name}`} href={`https://wa.me/${whatsapp}`} />}
+        <CardAction icon={Briefcase} label={`${client.name}'s Client Jobs`} to={`/client-jobs?client=${client.id}`} />
         <CardAction icon={Info} label={`Open ${client.name}`} to={`/clients/${client.id}`} />
       </CardActions>
     </BaseCard>

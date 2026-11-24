@@ -139,6 +139,7 @@ export default function Page() {
             </p>
             <p>
               <span className="text-muted-300">Status:</span> {clientJobStatusLabel(job.status)}{job.status === 'pending' && ' (becomes Active with its first work order)'}
+              {job.status === 'silent' && ' (no active work order right now)'}
             </p>
           </>
         )}

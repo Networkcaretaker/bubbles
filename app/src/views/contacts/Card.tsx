@@ -2,8 +2,7 @@ import { Building2, Handshake, IdCard, Mail, MapPin, Phone } from 'lucide-react'
 import type { Contact } from '../../types/contact_interface';
 import { Card as BaseCard, CardAction, CardActions, CardSection, DetailRow } from '../../components/ui/Card';
 import { Avatar, Badge } from '../../components/ui/Badge';
-import { WhatsApp } from '../../components/ui/IconSets';
-import { contactRoleLabel, whatsappNumber } from '../../functions/client_functions';
+import { contactRoleLabel } from '../../functions/client_functions';
 import { formatAddress } from '../../functions/shared_functions';
 
 interface CardProps {
@@ -13,9 +12,11 @@ interface CardProps {
   onToggle: () => void;
 }
 
+// Call, email and WhatsApp are on the contact's page only (James, 2026-11-23). The linked client (or vendor) has
+// its own button.
 export default function Card({ contact, linkedName, expanded, onToggle }: CardProps) {
-  const whatsapp = whatsappNumber(contact.phone);
   const LinkIcon = contact.vendorId ? Handshake : Building2;
+  const linkedPage = contact.clientId ? `/clients/${contact.clientId}` : contact.vendorId ? `/vendors/${contact.vendorId}` : undefined;
 
   return (
     <BaseCard
@@ -33,9 +34,7 @@ export default function Card({ contact, linkedName, expanded, onToggle }: CardPr
         <DetailRow icon={MapPin}>{formatAddress(contact.address ?? {})}</DetailRow>
       </CardSection>
       <CardActions>
-        {contact.phone && <CardAction icon={Phone} label={`Call ${contact.name}`} href={`tel:${contact.phone}`} />}
-        {contact.email && <CardAction icon={Mail} label={`Email ${contact.name}`} href={`mailto:${contact.email}`} />}
-        {whatsapp && <CardAction icon={WhatsApp} label={`WhatsApp ${contact.name}`} href={`https://wa.me/${whatsapp}`} />}
+        {linkedPage && <CardAction icon={LinkIcon} label={`Open ${linkedName ?? (contact.vendorId ? 'vendor' : 'client')}`} to={linkedPage} />}
         <CardAction icon={IdCard} label={`Open ${contact.name}`} to={`/contacts/${contact.id}`} />
       </CardActions>
     </BaseCard>

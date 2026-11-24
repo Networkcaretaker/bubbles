@@ -4,7 +4,10 @@ import type { ItemCategory } from './item_interface';
 import type { Note } from './note_interface';
 
 // pending = a new job waiting for its first work order (e.g. quoted, 8h); that work order makes it active
-export type ClientJobStatus = 'active' | 'pending' | 'inactive';
+// active = has an active work order; silent = in use but no active work order right now (James, 2026-11-24: set by
+// hand for now, the app will set active / silent from the work orders later); pending = new, waiting for its first
+// work order; inactive = no longer used
+export type ClientJobStatus = 'active' | 'silent' | 'pending' | 'inactive';
 
 // How carefully to look for stains: basic = very bad stains only, detailed = every stain (yacht-style)
 export type InspectionLevel = 'basic' | 'standard' | 'detailed';

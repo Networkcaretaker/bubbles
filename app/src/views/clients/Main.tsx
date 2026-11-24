@@ -1,17 +1,30 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Building2, Footprints, Plus, Search } from 'lucide-react';
 import { WalkInForm } from './BillingForms';
 import type { WalkInValues } from './BillingForms';
 import { Page } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
-import { Panel } from '../../components/ui/Card';
+import { Panel, Tile } from '../../components/ui/Card';
+import { Avatar, Badge } from '../../components/ui/Badge';
 import { DataList } from '../../components/ui/DataList';
+import { DataTable } from '../../components/ui/DataTable';
+import type { TableColumn } from '../../components/ui/DataTable';
+import { ViewSwitcher } from '../../components/ui/ListView';
+import { useListView } from '../../hooks/useListView';
 import { EmptyState } from '../../components/ui/States';
 import { Field, FieldRow, Input, Select } from '../../components/ui/Form';
 import { matchesSearch } from '../../lib/search';
-import { CLIENT_STATUS_OPTIONS, CLIENT_TYPE_OPTIONS } from '../../functions/client_functions';
-import { clientHooks } from '../../hooks/clientHooks';
+import {
+  CLIENT_STATUS_OPTIONS,
+  CLIENT_STATUS_TONES,
+  CLIENT_TYPE_OPTIONS,
+  clientStatusLabel,
+  clientTypeLabel,
+} from '../../functions/client_functions';
+import type { Client } from '../../types/client_interface';
+import { clientHooks, clientJobHooks } from '../../hooks/clientHooks';
+import { workOrderHooks } from '../../hooks/workOrderHooks';
 import { toast } from '../../stores/toastStore';
 import Card from './Card';
 import { DetailsForm } from './Form';
@@ -29,6 +42,14 @@ export default function Main() {
   const [status, setStatus] = useState('');
   const [clientType, setClientType] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const { view, setView, views } = useListView('clients');
+
+  // Counts for the table only (loaded once the table is shown): all Client Jobs, and only the active work orders
+  const showCounts = view === 'table';
+  const jobs = clientJobHooks.useList({ enabled: showCounts });
+  const activeOrders = workOrderHooks.useActive({ enabled: showCounts });
+  const jobCounts = useMemo(() => (jobs.data ? countByClient(jobs.data) : undefined), [jobs.data]);
+  const orderCounts = useMemo(() => (activeOrders.data ? countByClient(activeOrders.data) : undefined), [activeOrders.data]);
 
   const toggleFilter = () => {
     // Closing the filter also clears it, so nothing stays hidden by accident
@@ -39,6 +60,13 @@ export default function Main() {
     }
     setShowFilter(!showFilter);
   };
+
+  const listFilter = (client: Client) =>
+    matchesSearch(search, client.name, client.email, client.phone) &&
+    (!status || client.status === status) &&
+    (!clientType || client.clientType === clientType);
+  const empty = <EmptyState icon={Building2} title="No clients yet" message="Add a client with the + button at the top." />;
+  const noMatchMessage = 'No clients match your search or filters.';
 
   // New clients start with just the basics; the rest is filled in on their page
   const handleAdd = async (details: DetailsValues) => {
@@ -77,6 +105,7 @@ export default function Main() {
             onClick={() => setAdding(adding === 'walk-in' ? null : 'walk-in')}
           />
           <IconButton icon={Plus} label="Add client" active={adding === 'full'} onClick={() => setAdding(adding === 'full' ? null : 'full')} />
+          {!adding && <ViewSwitcher view={view} views={views} onChange={setView} />}
           {!adding && <IconButton icon={Search} label="Search and filter" active={showFilter} onClick={toggleFilter} />}
         </>
       }
@@ -130,26 +159,112 @@ export default function Main() {
         </Panel>
       )}
 
-      {!adding && (
+      {!adding && view === 'table' && (
+        <DataTable
+          query={clients}
+          getKey={(client) => client.id}
+          columns={tableColumns(
+            (client) => (jobCounts ? (jobCounts.get(client.id) ?? 0) : undefined),
+            (client) => (orderCounts ? (orderCounts.get(client.id) ?? 0) : undefined),
+          )}
+          rowLink={(client) => `/clients/${client.id}`}
+          filter={listFilter}
+          empty={empty}
+          noMatchMessage={noMatchMessage}
+        />
+      )}
+
+      {!adding && view !== 'table' && (
         <DataList
           query={clients}
           getKey={(client) => client.id}
-          filter={(client) =>
-            matchesSearch(search, client.name, client.email, client.phone) &&
-            (!status || client.status === status) &&
-            (!clientType || client.clientType === clientType)
+          layout={view === 'tiles' ? 'tiles' : 'list'}
+          filter={listFilter}
+          empty={empty}
+          noMatchMessage={noMatchMessage}
+          renderItem={(client) =>
+            view === 'tiles' ? (
+              <Tile
+                to={`/clients/${client.id}`}
+                title={client.name}
+                subtitle={clientTypeLabel(client.clientType)}
+                avatar={<Avatar name={client.name} />}
+                badge={<Badge tone={CLIENT_STATUS_TONES[client.status]}>{clientStatusLabel(client.status)}</Badge>}
+              />
+            ) : (
+              <Card
+                client={client}
+                expanded={expandedId === client.id}
+                onToggle={() => setExpandedId((current) => (current === client.id ? null : client.id))}
+              />
+            )
           }
-          empty={<EmptyState icon={Building2} title="No clients yet" message="Add a client with the + button at the top." />}
-          noMatchMessage="No clients match your search or filters."
-          renderItem={(client) => (
-            <Card
-              client={client}
-              expanded={expandedId === client.id}
-              onToggle={() => setExpandedId((current) => (current === client.id ? null : client.id))}
-            />
-          )}
         />
       )}
     </Page>
   );
 }
+
+// Count per client, from records that store a clientId
+function countByClient(records: { clientId?: string | null }[] = []): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const record of records) if (record.clientId) counts.set(record.clientId, (counts.get(record.clientId) ?? 0) + 1);
+  return counts;
+}
+
+// A count cell: a dash for none, "…" while the counts are still loading
+function CountCell({ count }: { count: number | undefined }) {
+  if (count === undefined) return <span className="text-muted-300">…</span>;
+  return count ? <span className="font-medium text-white">{count}</span> : <span className="text-muted-300">–</span>;
+}
+
+// Table view (desktop only): a row opens the client. Name, type, the counts and status can be sorted.
+// Jobs = all its Client Jobs; Active orders = work orders not handed back yet (undefined while loading).
+function tableColumns(jobCount: (client: Client) => number | undefined, orderCount: (client: Client) => number | undefined): TableColumn<Client>[] {
+  return [
+    ...BASE_COLUMNS.slice(0, -1),
+    {
+      key: 'jobs',
+      header: 'Jobs',
+      className: 'text-center',
+      sortValue: (client) => jobCount(client) ?? 0,
+      render: (client) => <CountCell count={jobCount(client)} />,
+    },
+    {
+      key: 'orders',
+      header: 'Active orders',
+      className: 'text-center whitespace-nowrap',
+      sortValue: (client) => orderCount(client) ?? 0,
+      render: (client) => <CountCell count={orderCount(client)} />,
+    },
+    ...BASE_COLUMNS.slice(-1),
+  ];
+}
+
+const BASE_COLUMNS: TableColumn<Client>[] = [
+  {
+    key: 'name',
+    header: 'Name',
+    sortValue: (client) => client.name,
+    render: (client) => (
+      <div className="flex items-center gap-2">
+        <Avatar name={client.name} size="sm" />
+        <span className="font-medium text-white">{client.name}</span>
+      </div>
+    ),
+  },
+  { key: 'type', header: 'Type', sortValue: (client) => clientTypeLabel(client.clientType), render: (client) => clientTypeLabel(client.clientType) },
+  {
+    key: 'phone',
+    header: 'Phone',
+    className: 'whitespace-nowrap',
+    render: (client) => client.phone || <span className="text-muted-300">No phone</span>,
+  },
+  { key: 'email', header: 'Email', render: (client) => client.email || <span className="text-muted-300">No email</span> },
+  {
+    key: 'status',
+    header: 'Status',
+    sortValue: (client) => clientStatusLabel(client.status),
+    render: (client) => <Badge tone={CLIENT_STATUS_TONES[client.status]}>{clientStatusLabel(client.status)}</Badge>,
+  },
+];

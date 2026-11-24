@@ -36,6 +36,11 @@ export const workOrderHooks = {
     });
   },
 
+  // Work orders not handed back yet (for counts such as the Clients table). Refreshes after any work order change.
+  useActive(options: { enabled?: boolean } = {}) {
+    return useQuery({ queryKey: ['work-orders', 'active'], queryFn: () => workOrderService.getActive(), enabled: options.enabled ?? true });
+  },
+
   // One Client Job's work orders
   useForClientJob(clientJobId: string | undefined) {
     return useQuery({
