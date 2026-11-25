@@ -24,6 +24,11 @@ html.shell-locked body {
   height: 100%;
   overflow: hidden;
 }
+/* Clip rather than hide: a hidden overflow can still be scrolled by the browser (focus, scroll into view) */
+html.shell-locked body {
+  min-height: 0;
+  overflow: clip;
+}
 
 /* Scrolls with the mouse wheel, touch or keyboard, but without the grey scrollbar (e.g. the sidebar menu) */
 .no-scrollbar {

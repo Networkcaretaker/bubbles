@@ -12,13 +12,25 @@ export function AppShell() {
 
   // While the shell shows, the page itself can't scroll (see .shell-locked in index.css), so on a phone the end of a
   // list's scroll can't carry on and move the header and bottom navigation
+  // The lock stops scrolling by hand, but the browser can still scroll the page itself (e.g. bringing a focused field
+  // into view, or when a form gets shorter), which moved the whole shell up and left it cut in half (James, 2026-11-24,
+  // Full → Simplified invoice). So any page scroll is put straight back, and the shell is pinned to the screen.
   useEffect(() => {
     document.documentElement.classList.add('shell-locked');
-    return () => document.documentElement.classList.remove('shell-locked');
+    const resetPageScroll = () => {
+      if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
+    };
+    window.addEventListener('scroll', resetPageScroll);
+    resetPageScroll();
+    return () => {
+      window.removeEventListener('scroll', resetPageScroll);
+      document.documentElement.classList.remove('shell-locked');
+    };
   }, []);
 
   return (
-    <div className="flex h-dvh">
+    // Not pinned when printing, so a printed invoice is placed on the page as before
+    <div className="fixed inset-0 flex print:static">
       <aside className="hidden md:flex md:w-64 md:shrink-0">
         <Sidebar />
       </aside>

@@ -237,6 +237,10 @@ keep the name "Client Jobs".
 - [x] Client Job status **Silent** (2026-11-24): in use, but no active work order right now. Active will mean it has an
       active work order. Set by hand for now (the automation is in Tasks.md, Later). Silent jobs can still be chosen
       for work orders and quotes (only Inactive is hidden); badges everywhere use the shared status colours
+- [x] Fix (live test, 2026-11-24): the app shell was cut in half (desktop) and the bottom menu jumped (phone) after
+      Full → Simplified on a work order invoice. The browser scrolled the page itself (the lock only stops scrolling by
+      hand), moving the whole shell up. Shell is now pinned to the screen (fixed inset-0, not when printing) and the
+      locked body clips instead of hiding overflow. Checked headless: old code moved the shell 533px, now 0; print OK
 
 ## Phase 6 – Services and Items
 Decisions (2026-11-11): item prices link to a specific service by id (like Jobs already do);
