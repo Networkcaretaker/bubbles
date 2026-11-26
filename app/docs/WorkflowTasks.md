@@ -419,6 +419,9 @@ own collection (`packages`); a package line can be ticked "stain can't be remove
       and white. James's "Package with logo" designs use the uploaded Lavafast logo. Checks 26/26 and labels 26/26
 - [x] Marketing label (James, 2026-11-19): a fifth built-in kind for trying layouts with QR codes; fixed text and client
       fields only, not printed from anything yet (linked to marketing features later). Labels checks 27/27
+- [x] Test printing from a label design (James, 2026-11-26): Print test label prints the design as shown with the example
+      data on one page the label's size (browser print dialog, Brother driver). Edge outline and Turned (29 × 62 page)
+      switches for the first tries; to be tried on the QL-810W at work
 - Next: printing (a print page sized 62 × 29 mm, one label per page, through the Brother driver; from a PC first,
   then try phones), from the batch and the work order;
   partly packed (from 5d)

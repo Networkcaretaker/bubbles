@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowDown, ArrowLeft, ArrowUp, Copy, MoveVertical, Plus, RotateCcw, Star, Tag, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Copy, MoveVertical, Plus, Printer, RotateCcw, Star, Tag, Trash2 } from 'lucide-react';
 import type { LabelColour, LabelDesign, LabelField, LabelLine, LabelTextSize, LabelWeight } from '../../types/label_interface';
 import { Badge } from '../../components/ui/Badge';
 import { Page as BasePage } from '../../components/ui/Page';
@@ -11,6 +11,8 @@ import { Button } from '../../components/ui/Button';
 import { CheckChip, Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { LabelPreview } from '../../components/labels/LabelPreview';
+import { LabelPrintSheet } from '../../components/labels/LabelPrint';
+import { labelPageSize, useLabelPrint } from '../../hooks/useLabelPrint';
 import {
   DEFAULT_LABEL_DESIGNS,
   FIELDS_FOR_KIND,
@@ -90,6 +92,10 @@ function DesignEditor({ design, isDefault, backButton }: { design: LabelDesign; 
   const [imageWidth, setImageWidth] = useState(numberToText(savedImage?.widthMm ?? DEFAULT_IMAGE_WIDTH_MM));
   const { choices: imageChoices, isLoading: imagesLoading } = useLabelImageChoices();
   const [error, setError] = useState<string>();
+  // Printing a test label: a thin edge outline and a turned page help the first tries on the printer
+  const [printOutline, setPrintOutline] = useState(false);
+  const [printTurned, setPrintTurned] = useState(false);
+  const printLabel = useLabelPrint();
 
   const kind = LABEL_KIND_OPTIONS.find((option) => option.value === design.kind);
   const fieldOptions = LABEL_FIELD_OPTIONS.filter((option) => FIELDS_FOR_KIND[design.kind].includes(option.value));
@@ -103,6 +109,7 @@ function DesignEditor({ design, isDefault, backButton }: { design: LabelDesign; 
   const imageWidthMm = imageKey ? toPositiveNumber(imageWidth) : null;
   const imageFields = labelImageFields(imageSource && imageId && imageWidthMm ? { source: imageSource, id: imageId, widthMm: imageWidthMm } : null);
   const imageTooTall = Boolean(chosenImage && imageWidthMm && !imageFits(imageWidthMm, chosenImage.aspect, previewSize.heightMm));
+  const shownDesign = { ...previewSize, lines, ...imageFields };
 
   const update = (index: number, changes: Partial<LabelLine>) => setLines(lines.map((line, i) => (i === index ? { ...line, ...changes } : line)));
   const move = (index: number, by: -1 | 1) => {
@@ -218,11 +225,32 @@ function DesignEditor({ design, isDefault, backButton }: { design: LabelDesign; 
         </div>
         <p className="pb-2 text-xs text-accent-200">{kind?.description}. Preview with example data:</p>
         <div className="overflow-x-auto">
-          <LabelPreview design={{ ...previewSize, lines, ...imageFields }} data={SAMPLE_LABEL_DATA} />
+          <LabelPreview design={shownDesign} data={SAMPLE_LABEL_DATA} />
         </div>
         {tooTall && <p className="pt-2 text-xs text-warning-300">The lines may not all fit: make the label taller, the text smaller, or remove a line.</p>}
         {imageTooTall && <p className="pt-2 text-xs text-warning-300">The image is too tall for the label: make it narrower.</p>}
         {imageKey && !imagesLoading && !chosenImage && <p className="pt-2 text-xs text-warning-300">The chosen image has been deleted: choose another, or None.</p>}
+
+        {/* Print the label as shown (unsaved changes too), with the example data */}
+        <div className="mt-3 space-y-2 border-t border-accent-500/30 pt-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button icon={Printer} onClick={() => printLabel(labelPageSize(previewSize, printTurned))}>
+              Print test label
+            </Button>
+            <CheckChip checked={printOutline} onChange={() => setPrintOutline(!printOutline)}>
+              Edge outline
+            </CheckChip>
+            <CheckChip checked={printTurned} onChange={() => setPrintTurned(!printTurned)}>
+              Turned ({previewSize.heightMm} × {previewSize.widthMm} mm page)
+            </CheckChip>
+          </div>
+          <p className="text-xs text-muted-300">
+            Prints this design as shown, with the example data. In the print dialog choose the Brother QL-810W (or Save as PDF to
+            check the size). Edge outline adds a thin line just inside the edge, to see if the label comes out shifted or cut
+            off. If it prints sideways or shrunk, try Turned.
+          </p>
+        </div>
+        <LabelPrintSheet design={shownDesign} data={SAMPLE_LABEL_DATA} options={{ outline: printOutline, turned: printTurned }} />
       </Panel>
 
       <Section title="Design">

@@ -19,23 +19,24 @@ interface LabelPreviewProps {
   design: Pick<LabelDesign, 'widthMm' | 'heightMm' | 'lines' | 'logoId' | 'qrCodeId' | 'imageWidthMm'>;
   data: LabelData;
   pxPerMm?: number; // Scale on screen (4 = a 62 mm label is 248 px wide)
+  print?: boolean; // For printing: real millimetres, no shadow or rounded corners (the printer doesn't print the edge)
 }
 
 // A label drawn to scale from millimetres: white, the image (logo or QR code) on the left when the design has one,
-// and the text lines centred across and down the rest. The print page (later) uses the same sizes, so what's shown is
+// and the text lines centred across and down the rest. The printed label (LabelPrint) uses the same sizes, so what's shown is
 // what prints. Images are shown in black and white, as the printer prints them. Text that doesn't fit is cut off.
-export function LabelPreview({ design, data, pxPerMm = 4 }: LabelPreviewProps) {
-  const mm = (value: number) => `${value * pxPerMm}px`;
+export function LabelPreview({ design, data, pxPerMm = 4, print = false }: LabelPreviewProps) {
+  const mm = (value: number) => (print ? `${value}mm` : `${value * pxPerMm}px`);
   const image = useLabelImage(design);
   return (
     <div
-      className="flex shrink-0 items-center overflow-hidden bg-white text-center shadow-md ring-1 ring-black/20"
+      className={`flex shrink-0 items-center overflow-hidden bg-white text-center ${print ? '' : 'shadow-md ring-1 ring-black/20'}`}
       style={{
         width: mm(design.widthMm),
         height: mm(design.heightMm),
         padding: mm(LABEL_MARGIN_MM),
         gap: image ? mm(IMAGE_GAP_MM) : 0,
-        borderRadius: mm(LABEL_CORNER_MM),
+        borderRadius: print ? 0 : mm(LABEL_CORNER_MM),
       }}
       aria-label="Label preview"
     >
