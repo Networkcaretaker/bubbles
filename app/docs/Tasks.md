@@ -43,6 +43,14 @@ The workflow spec is [workflow.md](workflow.md).
       (die-cut), made today in P-touch Editor. Print from a PC first, phones later
 - [ ] Red text: check whether your labels can print red (as far as we know only Brother's black/red continuous roll,
       DK-22251, can; on the die-cut labels red would come out black)
+- [ ] Label printing test (2026-11-26, failed): the printer reported "the roll does not match". Loaded: 2.4" × 1.1"
+      die-cut (62 × 29 mm); the job arrived as **1.1" × 3.5"** (29 × 90 mm, the driver's default), even with Paper size
+      2.4" × 1.1" chosen in Chrome's print dialog. Next week, with the PC at work:
+      1. Windows → Printers → QL-810W: set 2.4" × 1.1" in **Printing preferences** and in Advanced → **Printing
+         defaults** (Brother's driver may use its own setting, not Chrome's)
+      2. Chrome dialog: Margins **None**; try Edge outline, then Turned
+      3. Still failing: print with the system dialog (Ctrl+Shift+P) and pick the size in Brother's own settings
+      4. Check a label prints from P-touch Editor (rules out the printer and roll)
 - [x] Invoicing software: **Express Invoice Plus** (2026-11-19)
 - [ ] What the gestor handles, VeriFactu
 
@@ -51,7 +59,13 @@ The workflow spec is [workflow.md](workflow.md).
       delivered), Silent when it has none; Pending and Inactive stay manual. Today only Pending → Active happens (first
       work order). Likely a Cloud Function on work order changes, plus a one-off pass over existing jobs
 - [ ] Production Firebase project (a completely new project). The current project stays as the dev environment,
-      where testing with the Claude test accounts is safe
+      where testing with the Claude test accounts is safe. Target: in use at the laundry within a couple of weeks of
+      the first demo (James, 2026-11-27)
+- [ ] Production costs (James, 2026-11-27): one laundry first, then work out the cost per laundry before any scaling
+      - Watch Firebase Usage (reads, writes, storage per day) from day one; a month gives the cost of one laundry
+      - Budget alert on the production project (Google Cloud Billing), so a spike emails before it costs much
+      - Keep reads light: screens load only what they need (e.g. only active work orders for the Clients counts)
+      - SaaS later: account portals and multi-tenancy from James's FirePWA setup, once one laundry runs well
 - [ ] Operator app (mobile wizards: counting, process steps, moving batches) and driver app
 - [ ] Driver role; roles and permissions across screens and rules (from ReworkTasks), done as one big task.
       Includes who can see the Users list and other people's user pages. Admin → Roles is ready (2026-11-23): added
