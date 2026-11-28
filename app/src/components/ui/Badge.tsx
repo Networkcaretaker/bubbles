@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { LucideIcon } from 'lucide-react';
 
 export type BadgeTone = 'accent' | 'brand' | 'success' | 'warning' | 'danger' | 'muted' | 'purple';
 
@@ -35,6 +36,15 @@ export function Avatar({ name, size = 'md' }: { name?: string; size?: keyof type
       className={`flex shrink-0 items-center justify-center rounded-full bg-accent-600 font-light text-accent-50 ${avatarSizes[size]}`}
     >
       {initial}
+    </div>
+  );
+}
+
+// Round icon in the same space as an initial, for records without a name to show (quotes, invoices)
+export function IconAvatar({ icon: Icon }: { icon: LucideIcon }) {
+  return (
+    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent-600 text-accent-50">
+      <Icon className="h-6 w-6" />
     </div>
   );
 }

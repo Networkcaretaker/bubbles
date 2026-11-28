@@ -76,6 +76,18 @@ export const updates: UpdateDay[] = [
         text: 'Batches can now be shown as cards, tiles or a table, and use the new filters, including a Work order filter. The list still opens on active batches; "All" shows every one.',
       },
       {
+        area: 'Quotes, Invoices',
+        text: 'Both lists now have cards, tiles and a table, with the same filters as the other lists. Quotes can also be filtered by client.',
+      },
+      {
+        area: 'Payments',
+        text: 'Each payment has its own page, showing the invoices it paid with a link to each. The payments list now has cards, tiles and a table, and can be filtered by method, type and client.',
+      },
+      {
+        area: 'Payments',
+        text: 'The "Owed to you" box has an "Unpaid invoices" button that opens the invoices still to be paid. The client credit amount opens the invoices with credit to move or refund.',
+      },
+      {
         area: 'Contacts',
         text: 'In the table, the "Linked to" column is now called "Parent".',
       },

@@ -1,6 +1,7 @@
 import type { Invoice, InvoicePaymentStatus } from '../types/invoice_interface';
 import type { PaymentMethod } from '../types/payment_interface';
 import type { BadgeTone } from '../components/ui/Badge';
+import { formatEuro } from './catalog_functions';
 import { labelFrom } from './shared_functions';
 import type { Option } from './shared_functions';
 
@@ -44,3 +45,9 @@ export const openInvoices = (invoices: Invoice[]) =>
   invoices.filter((invoice) => invoiceDue(invoice) > 0).sort((a, b) => a.issueDate.localeCompare(b.issueDate) || a.code.localeCompare(b.code));
 
 export const sumAmounts = (amounts: number[]) => round2(amounts.reduce((sum, amount) => sum + amount, 0));
+
+// "€120.00", or "€120.00 · €40.00 due" when part of it is still to pay
+export const invoiceAmounts = (invoice: Pick<Invoice, 'status' | 'correctsId' | 'total' | 'amountPaid'>) => {
+  const due = invoiceDue(invoice);
+  return `${formatEuro(invoice.total)}${due > 0 && due !== invoice.total ? ` · ${formatEuro(due)} due` : ''}`;
+};

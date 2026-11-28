@@ -33,6 +33,7 @@ import Updates from './views/dev/Updates';
 import Invoices from './views/invoices/Main';
 import InvoicePage from './views/invoices/Page';
 import Payments from './views/payments/Main';
+import PaymentPage from './views/payments/Page';
 import DeliveryZones from './views/delivery-zones/Main';
 import DeliveryZonePage from './views/delivery-zones/Page';
 import Vendors from './views/vendors/Main';
@@ -114,6 +115,7 @@ function App() {
               <Route path="invoices" element={<Invoices />} />
               <Route path="invoices/:id" element={<InvoicePage />} />
               <Route path="payments" element={<Payments />} />
+              <Route path="payments/:id" element={<PaymentPage />} />
               <Route path="quotes" element={<Quotes />} />
               <Route path="quotes/:id" element={<QuotePage />} />
               <Route path="labels" element={<Labels />} />

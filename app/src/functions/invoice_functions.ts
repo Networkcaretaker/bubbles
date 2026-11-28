@@ -95,3 +95,7 @@ export const isLiveInvoice = (invoice: Pick<Invoice, 'status' | 'correctsId'>) =
 
 // "21% IVA"
 export const ivaRateLabel = (rate: number) => `${Math.round(rate * 1000) / 10}% IVA`;
+
+// "Cancels F2026-0003" / "Cancelled by R2026-0001" ('' when neither)
+export const correctionText = (invoice: Pick<Invoice, 'correctsCode' | 'correctedByCode'>) =>
+  invoice.correctsCode ? `Cancels ${invoice.correctsCode}` : invoice.correctedByCode ? `Cancelled by ${invoice.correctedByCode}` : '';

@@ -17,6 +17,7 @@ const refresh = (queryClient: QueryClient) => {
 export const paymentHooks = {
   keys: crud.keys,
   useList: crud.useList,
+  useOne: crud.useOne,
 
   useForClient(clientId: string | undefined) {
     return useQuery({
