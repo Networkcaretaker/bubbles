@@ -6,10 +6,14 @@ import type { WorkOrder } from '../../types/work_order_interface';
 import { ClipboardList, Plus, Search } from 'lucide-react';
 import { Page } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
+import { FilterSummary } from '../../components/ui/FilterSummary';
+import { FilterField, FilterPanel } from '../../components/ui/FilterPanel';
 import { Panel } from '../../components/ui/Card';
 import { DataList } from '../../components/ui/DataList';
 import { EmptyState } from '../../components/ui/States';
-import { Field, FieldRow, Input, Select } from '../../components/ui/Form';
+import { Input, Select } from '../../components/ui/Form';
+import { useUrlFilters } from '../../hooks/useUrlFilters';
+import { labelFrom } from '../../functions/shared_functions';
 import { matchesSearch } from '../../lib/search';
 import { STATUS_FILTER_OPTIONS, bagLabels, matchesStatusFilter, workOrderName, workOrderNumber, workOrderReference } from '../../functions/work_order_functions';
 import { workOrderHooks } from '../../hooks/workOrderHooks';
@@ -34,30 +38,55 @@ export default function Main() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [adding, setAdding] = useState(searchParams.has('new'));
   const [showFilter, setShowFilter] = useState(false);
-  const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('');
-  const [clientFilter, setClientFilter] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  // Filters live in the address and stay applied when the panel closes; they show under the title.
+  // A Client Job card's Work Orders button opens /work-orders?job={id}&status=active.
+  const filters = useUrlFilters(['q', 'status', 'client', 'job']);
+  const { q: search, status, client: clientFilter, job: jobFilter } = filters.values;
 
   const clientNames = useMemo(() => new Map(clients.map((client) => [client.id, client.name])), [clients]);
   const jobById = useMemo(() => new Map(clientJobs.map((job) => [job.id, job])), [clientJobs]);
 
+  // The Job list follows the Client filter; with no client chosen, each job also shows its client's name
+  const jobOptions = clientJobs
+    .filter((job) => !clientFilter || job.clientId === clientFilter)
+    .map((job) => ({
+      value: job.id,
+      label: clientFilter || !job.clientId ? job.name : `${job.name} · ${clientNames.get(job.clientId) ?? ''}`,
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+
+  // Picking another client drops a job that belongs to a different client
+  const setClientFilter = (clientId: string) => {
+    const job = jobFilter ? jobById.get(jobFilter) : undefined;
+    const dropJob = Boolean(clientId && job && job.clientId !== clientId);
+    filters.setMany(dropJob ? { client: clientId, job: '' } : { client: clientId });
+  };
+
+  const summary = [
+    search && `“${search}”`,
+    // "Active (not handed back)" reads as just "Active" under the title
+    status && labelFrom(STATUS_FILTER_OPTIONS, status).replace(/ \(.*\)$/, ''),
+    clientFilter && (clientNames.get(clientFilter) ?? 'Client'),
+    jobFilter && (jobById.get(jobFilter)?.name ?? 'Client job'),
+  ].filter((part): part is string => Boolean(part));
+
   // Search also finds a bag label, e.g. "Villa Sol 2/3"
   const bagLabelsFor = (order: WorkOrder) => bagLabels(workOrderName(jobById.get(order.clientJobId), clientNames.get(order.clientId)), order.bagsCount);
 
-  const toggleFilter = () => {
-    // Closing the filter also clears it, so nothing stays hidden by accident
-    if (showFilter) {
-      setSearch('');
-      setStatus('');
-      setClientFilter('');
-    }
-    setShowFilter(!showFilter);
-  };
-
+  // Closing the form drops only the form's own address values, so the filters stay
   const closeForm = () => {
     setAdding(false);
-    if (searchParams.has('new')) setSearchParams({}, { replace: true });
+    if (searchParams.has('new'))
+      setSearchParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          ['new', 'clientId', 'clientJobId', 'quoteId'].forEach((key) => next.delete(key));
+          return next;
+        },
+        { replace: true },
+      );
   };
 
   const handleAdd = async (values: NewWorkOrderValues) => {
@@ -118,10 +147,19 @@ export default function Main() {
     <Page
       title="Work Orders"
       icon={ClipboardList}
+      subtitle={!adding && <FilterSummary parts={summary} onOpen={() => setShowFilter(true)} onClear={filters.clear} />}
       actions={
         <>
           <IconButton icon={Plus} label="New work order" active={adding} onClick={() => (adding ? closeForm() : setAdding(true))} />
-          {!adding && <IconButton icon={Search} label="Search and filter" active={showFilter} onClick={toggleFilter} />}
+          {!adding && (
+            <IconButton
+              icon={Search}
+              label="Search and filter"
+              active={showFilter}
+              dot={filters.active && !showFilter}
+              onClick={() => setShowFilter(!showFilter)}
+            />
+          )}
         </>
       }
     >
@@ -144,32 +182,33 @@ export default function Main() {
 
       {/* While adding, only the form is shown */}
       {!adding && showFilter && (
-        <Panel>
-          <div className="space-y-3">
-            <Field label="Search">
-              <Input
-                type="search"
-                placeholder="Number, reference, client or client job…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                autoFocus
-              />
-            </Field>
-            <FieldRow>
-              <Field label="Status">
-                <Select placeholder="All" options={STATUS_FILTER_OPTIONS} value={status} onChange={(e) => setStatus(e.target.value)} />
-              </Field>
-              <Field label="Client">
-                <Select
-                  placeholder="All clients"
-                  options={clients.map((client) => ({ value: client.id, label: client.name }))}
-                  value={clientFilter}
-                  onChange={(e) => setClientFilter(e.target.value)}
-                />
-              </Field>
-            </FieldRow>
-          </div>
-        </Panel>
+        <FilterPanel onClear={filters.clear} canClear={filters.active}>
+          <FilterField label="Search">
+            <Input
+              compact
+              type="search"
+              placeholder="Number, reference, client or job…"
+              value={search}
+              onChange={(e) => filters.set('q', e.target.value)}
+              autoFocus
+            />
+          </FilterField>
+          <FilterField label="Status">
+            <Select compact placeholder="All" options={STATUS_FILTER_OPTIONS} value={status} onChange={(e) => filters.set('status', e.target.value)} />
+          </FilterField>
+          <FilterField label="Client">
+            <Select
+              compact
+              placeholder="All clients"
+              options={clients.map((client) => ({ value: client.id, label: client.name }))}
+              value={clientFilter}
+              onChange={(e) => setClientFilter(e.target.value)}
+            />
+          </FilterField>
+          <FilterField label="Client job">
+            <Select compact placeholder="All jobs" options={jobOptions} value={jobFilter} onChange={(e) => filters.set('job', e.target.value)} />
+          </FilterField>
+        </FilterPanel>
       )}
 
       {!adding && (
@@ -179,7 +218,8 @@ export default function Main() {
           filter={(order) =>
             matchesSearch(search, workOrderNumber(order), order.reference, clientNames.get(order.clientId), jobById.get(order.clientJobId)?.name, ...bagLabelsFor(order)) &&
             matchesStatusFilter(order, status) &&
-            (!clientFilter || order.clientId === clientFilter)
+            (!clientFilter || order.clientId === clientFilter) &&
+            (!jobFilter || order.clientJobId === jobFilter)
           }
           empty={<EmptyState icon={ClipboardList} title="No work orders yet" message="Create one with the + button at the top." />}
           noMatchMessage="No work orders match your search or filters."

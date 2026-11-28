@@ -20,6 +20,7 @@ import { Input, Select } from '../../components/ui/Form';
 import { matchesSearch } from '../../lib/search';
 import { CLIENT_JOB_STATUS_OPTIONS, JOB_TYPE_OPTIONS, clientJobStatusLabel, jobTypeName } from '../../functions/client_functions';
 import { clientHooks, clientJobHooks } from '../../hooks/clientHooks';
+import { workOrderHooks } from '../../hooks/workOrderHooks';
 import { toast } from '../../stores/toastStore';
 import Card, { JobIcon, JobStatusBadge } from './Card';
 import Form from './Form';
@@ -44,6 +45,15 @@ export default function Main() {
   const { view, setView, views } = useListView('client-jobs');
 
   const clientNames = useMemo(() => new Map(clients.map((client) => [client.id, client.name])), [clients]);
+
+  // Active work orders per job, for the cards' Work Orders button (loaded only in cards view)
+  const activeOrders = workOrderHooks.useActive({ enabled: view === 'cards' });
+  const orderCounts = useMemo(() => {
+    if (!activeOrders.data) return undefined;
+    const counts = new Map<string, number>();
+    for (const order of activeOrders.data) counts.set(order.clientJobId, (counts.get(order.clientJobId) ?? 0) + 1);
+    return counts;
+  }, [activeOrders.data]);
 
   // The applied filters in words, for the line under the title
   const summary = [
@@ -192,6 +202,7 @@ export default function Main() {
               <Card
                 job={job}
                 clientName={clientName(job)}
+                activeOrders={orderCounts ? (orderCounts.get(job.id) ?? 0) : undefined}
                 expanded={expandedId === job.id}
                 onToggle={() => setExpandedId((current) => (current === job.id ? null : job.id))}
               />

@@ -56,6 +56,18 @@ export const updates: UpdateDay[] = [
         text: 'The button that opens the full page (Clients, Users, Contacts, Client Jobs) now has a brighter colour, so it stands out from the other buttons.',
       },
       {
+        area: 'Client Jobs',
+        text: 'Each client job card has a Work Orders button showing its active orders, e.g. "2 orders". It opens Work Orders showing just that job\'s active orders.',
+      },
+      {
+        area: 'Clients',
+        text: 'The Client Jobs button on a client card now reads e.g. "3 jobs" or "No jobs".',
+      },
+      {
+        area: 'Work Orders',
+        text: 'New "Client job" filter, plus the same filter style as the other lists: filters stay on, show under the title, and fit on one row on a computer.',
+      },
+      {
         area: 'Tables',
         text: 'The round initials before names in the Users, Clients and Contacts tables are smaller, so the rows are shorter.',
       },

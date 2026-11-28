@@ -1,4 +1,4 @@
-import { Building2, ClipboardCheck, Info, ListChecks, MapPin, StickyNote } from 'lucide-react';
+import { Building2, ClipboardCheck, ClipboardList, Info, ListChecks, MapPin, StickyNote } from 'lucide-react';
 import type { ClientJob } from '../../types/client_job_interface';
 import { Card as BaseCard, CardAction, CardActions, CardSection, DetailRow } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
@@ -9,6 +9,7 @@ import { latestNoteText } from '../../functions/note_functions';
 interface CardProps {
   job: ClientJob;
   clientName?: string;
+  activeOrders?: number; // How many active work orders; undefined while loading
   expanded: boolean;
   onToggle: () => void;
 }
@@ -27,7 +28,7 @@ export function JobStatusBadge({ job }: { job: Pick<ClientJob, 'status'> }) {
   return <Badge tone={JOB_STATUS_TONES[job.status]}>{clientJobStatusLabel(job.status)}</Badge>;
 }
 
-export default function Card({ job, clientName, expanded, onToggle }: CardProps) {
+export default function Card({ job, clientName, activeOrders, expanded, onToggle }: CardProps) {
   return (
     <BaseCard
       title={job.name}
@@ -45,6 +46,14 @@ export default function Card({ job, clientName, expanded, onToggle }: CardProps)
         {latestNoteText(job.notes) && <DetailRow icon={StickyNote}>{latestNoteText(job.notes)}</DetailRow>}
       </CardSection>
       <CardActions>
+        {/* The count is the active work orders, and the list opens filtered the same way */}
+        <CardAction
+          icon={ClipboardList}
+          label={`${job.name}'s active work orders`}
+          count={activeOrders}
+          countWord="order"
+          to={`/work-orders?job=${job.id}&status=active`}
+        />
         <CardAction icon={Info} label={`Open ${job.name}`} primary to={`/client-jobs/${job.id}`} />
       </CardActions>
     </BaseCard>

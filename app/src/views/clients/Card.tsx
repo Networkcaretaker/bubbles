@@ -30,7 +30,7 @@ export default function Card({ client, jobCount, expanded, onToggle }: CardProps
       </CardSection>
 
       <CardActions>
-        <CardAction icon={Briefcase} label={`${client.name}'s Client Jobs`} count={jobCount} to={`/client-jobs?client=${client.id}`} />
+        <CardAction icon={Briefcase} label={`${client.name}'s Client Jobs`} count={jobCount} countWord="job" to={`/client-jobs?client=${client.id}`} />
         <CardAction icon={Info} label={`Open ${client.name}`} primary to={`/clients/${client.id}`} />
       </CardActions>
     </BaseCard>
