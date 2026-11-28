@@ -7,12 +7,13 @@ import { formatAddress } from '../../functions/shared_functions';
 
 interface CardProps {
   client: Client;
+  jobCount?: number; // How many Client Jobs; undefined while loading
   expanded: boolean;
   onToggle: () => void;
 }
 
 // Call, email and WhatsApp are on the client's page only (James, 2026-11-23)
-export default function Card({ client, expanded, onToggle }: CardProps) {
+export default function Card({ client, jobCount, expanded, onToggle }: CardProps) {
   return (
     <BaseCard
       title={client.name}
@@ -29,8 +30,8 @@ export default function Card({ client, expanded, onToggle }: CardProps) {
       </CardSection>
 
       <CardActions>
-        <CardAction icon={Briefcase} label={`${client.name}'s Client Jobs`} to={`/client-jobs?client=${client.id}`} />
-        <CardAction icon={Info} label={`Open ${client.name}`} to={`/clients/${client.id}`} />
+        <CardAction icon={Briefcase} label={`${client.name}'s Client Jobs`} count={jobCount} to={`/client-jobs?client=${client.id}`} />
+        <CardAction icon={Info} label={`Open ${client.name}`} primary to={`/clients/${client.id}`} />
       </CardActions>
     </BaseCard>
   );

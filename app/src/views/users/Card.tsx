@@ -32,7 +32,7 @@ export default function Card({ user, isMe, expanded, onToggle }: CardProps) {
         <DetailRow icon={Mail}>{user.email}</DetailRow>
       </CardSection>
       <CardActions>
-        <CardAction icon={IdCard} label={`View ${user.name}'s profile`} to={`/users/${user.id}`} />
+        <CardAction icon={IdCard} label={`View ${user.name}'s profile`} primary to={`/users/${user.id}`} />
       </CardActions>
     </BaseCard>
   );

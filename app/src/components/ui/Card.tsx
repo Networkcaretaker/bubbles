@@ -114,19 +114,28 @@ export function CardActions({ children }: { children: ReactNode }) {
 type CardActionProps = {
   icon: ComponentType<{ className?: string }>; // Lucide icon or a custom one like WhatsApp
   label: string;
+  primary?: boolean; // The bright accent colour (like the workflow's "Mark as…" button), e.g. for "Open"
+  count?: number; // A number next to the icon, e.g. how many Client Jobs; nothing while it's still loading
 } & (
   | { to: string; href?: never; onClick?: never } // Page inside the app
   | { href: string; to?: never; onClick?: never } // Phone, email or external link
   | { onClick: () => void; disabled?: boolean; to?: never; href?: never }
 );
 
-const actionClass =
-  'flex flex-1 items-center justify-center rounded-md border border-accent-500 bg-gradient-to-t from-brand-700/60 to-brand-800/60 p-2 text-accent-500 transition-colors hover:border-accent-300 hover:from-brand-600/70 hover:to-brand-500/70 hover:text-accent-300';
+const actionBase = 'flex flex-1 items-center justify-center gap-1.5 rounded-md border border-accent-500 bg-gradient-to-t p-2 transition-colors';
+const plainActionClass = `${actionBase} from-brand-700/60 to-brand-800/60 text-accent-500 hover:border-accent-300 hover:from-brand-600/70 hover:to-brand-500/70 hover:text-accent-300`;
+const primaryActionClass = `${actionBase} from-accent-700 to-accent-500 text-accent-50 hover:border-accent-300 hover:from-accent-600 hover:to-accent-400`;
 
 export function CardAction(props: CardActionProps) {
-  const { icon: Icon, label, to, href, onClick } = props;
+  const { icon: Icon, label, to, href, onClick, primary = false, count } = props;
   const disabled = 'disabled' in props ? props.disabled : false;
-  const content = <Icon className="h-6 w-6" />;
+  const actionClass = primary ? primaryActionClass : plainActionClass;
+  const content = (
+    <>
+      <Icon className="h-6 w-6" />
+      {count !== undefined && <span className="text-base font-semibold">{count}</span>}
+    </>
+  );
 
   if (to) {
     return (

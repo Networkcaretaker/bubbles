@@ -23,7 +23,7 @@ export function Badge({ tone = 'accent', children }: { tone?: BadgeTone; childre
 }
 
 const avatarSizes = {
-  sm: 'h-8 w-8 text-base',
+  sm: 'h-6 w-6 text-xs',
   md: 'h-12 w-12 text-2xl',
 };
 

@@ -44,6 +44,22 @@ export const updates: UpdateDay[] = [
         text: 'The same filters as Client Jobs: they stay on when the panel is closed, show under the page title, and use the smaller filter panel.',
       },
       {
+        area: 'Clients',
+        text: 'The + button now opens a small menu: "New client" or "Walk-in". The separate walk-in button has gone, leaving more room for the page title.',
+      },
+      {
+        area: 'Clients',
+        text: "On a client's card, the Client Jobs button shows how many jobs the client has.",
+      },
+      {
+        area: 'Cards',
+        text: 'The button that opens the full page (Clients, Users, Contacts, Client Jobs) now has a brighter colour, so it stands out from the other buttons.',
+      },
+      {
+        area: 'Tables',
+        text: 'The round initials before names in the Users, Clients and Contacts tables are smaller, so the rows are shorter.',
+      },
+      {
         area: 'Menu',
         text: 'Trips is now shown as Logistics. The Logistics app link has been removed from Apps.',
       },

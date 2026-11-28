@@ -5,6 +5,7 @@ import { WalkInForm } from './BillingForms';
 import type { WalkInValues } from './BillingForms';
 import { Page } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
+import { MenuButton } from '../../components/ui/MenuButton';
 import { FilterSummary } from '../../components/ui/FilterSummary';
 import { FilterField, FilterPanel } from '../../components/ui/FilterPanel';
 import { Panel, Tile } from '../../components/ui/Card';
@@ -48,10 +49,9 @@ export default function Main() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const { view, setView, views } = useListView('clients');
 
-  // Counts for the table only (loaded once the table is shown): all Client Jobs, and only the active work orders
-  const showCounts = view === 'table';
-  const jobs = clientJobHooks.useList({ enabled: showCounts });
-  const activeOrders = workOrderHooks.useActive({ enabled: showCounts });
+  // Counts, loaded only when a view shows them: Client Jobs on the cards and the table; active work orders on the table
+  const jobs = clientJobHooks.useList({ enabled: view === 'table' || view === 'cards' });
+  const activeOrders = workOrderHooks.useActive({ enabled: view === 'table' });
   const jobCounts = useMemo(() => (jobs.data ? countByClient(jobs.data) : undefined), [jobs.data]);
   const orderCounts = useMemo(() => (activeOrders.data ? countByClient(activeOrders.data) : undefined), [activeOrders.data]);
 
@@ -99,13 +99,20 @@ export default function Main() {
       subtitle={!adding && <FilterSummary parts={summary} onOpen={() => setShowFilter(true)} onClear={filters.clear} />}
       actions={
         <>
-          <IconButton
-            icon={Footprints}
-            label="Quick add walk-in"
-            active={adding === 'walk-in'}
-            onClick={() => setAdding(adding === 'walk-in' ? null : 'walk-in')}
-          />
-          <IconButton icon={Plus} label="Add client" active={adding === 'full'} onClick={() => setAdding(adding === 'full' ? null : 'full')} />
+          {/* + opens a menu: a full new client or a quick walk-in. While a form shows, + closes it. */}
+          {adding ? (
+            <IconButton icon={Plus} label="Close the form" active onClick={() => setAdding(null)} />
+          ) : (
+            <MenuButton
+              icon={Plus}
+              label="Add client"
+              menuLabel="Add"
+              options={[
+                { key: 'full', label: 'New client', icon: Building2, onSelect: () => setAdding('full') },
+                { key: 'walk-in', label: 'Walk-in', icon: Footprints, onSelect: () => setAdding('walk-in') },
+              ]}
+            />
+          )}
           {!adding && <ViewSwitcher view={view} views={views} onChange={setView} />}
           {!adding && (
             <IconButton
@@ -200,6 +207,7 @@ export default function Main() {
             ) : (
               <Card
                 client={client}
+                jobCount={jobCounts ? (jobCounts.get(client.id) ?? 0) : undefined}
                 expanded={expandedId === client.id}
                 onToggle={() => setExpandedId((current) => (current === client.id ? null : client.id))}
               />

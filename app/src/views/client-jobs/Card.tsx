@@ -45,7 +45,7 @@ export default function Card({ job, clientName, expanded, onToggle }: CardProps)
         {latestNoteText(job.notes) && <DetailRow icon={StickyNote}>{latestNoteText(job.notes)}</DetailRow>}
       </CardSection>
       <CardActions>
-        <CardAction icon={Info} label={`Open ${job.name}`} to={`/client-jobs/${job.id}`} />
+        <CardAction icon={Info} label={`Open ${job.name}`} primary to={`/client-jobs/${job.id}`} />
       </CardActions>
     </BaseCard>
   );

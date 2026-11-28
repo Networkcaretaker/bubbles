@@ -35,7 +35,7 @@ export default function Card({ contact, linkedName, expanded, onToggle }: CardPr
       </CardSection>
       <CardActions>
         {linkedPage && <CardAction icon={LinkIcon} label={`Open ${linkedName ?? (contact.vendorId ? 'vendor' : 'client')}`} to={linkedPage} />}
-        <CardAction icon={IdCard} label={`Open ${contact.name}`} to={`/contacts/${contact.id}`} />
+        <CardAction icon={IdCard} label={`Open ${contact.name}`} primary to={`/contacts/${contact.id}`} />
       </CardActions>
     </BaseCard>
   );
