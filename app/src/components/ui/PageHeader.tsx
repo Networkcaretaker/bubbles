@@ -14,7 +14,7 @@ export function PageHeader({ title, icon: Icon, subtitle, actions }: PageHeaderP
       <div className="flex min-w-0 items-center gap-2 text-xl font-bold text-accent-400">
         {Icon && <Icon className="h-5 w-5 shrink-0" />}
         <div className="min-w-0">
-          <h1 className={`truncate ${subtitle ? 'leading-tight' : ''}`}>{title}</h1>
+          <h1 className={`truncate ${subtitle ? 'leading-[1.1]' : ''}`}>{title}</h1>
           {subtitle}
         </div>
       </div>

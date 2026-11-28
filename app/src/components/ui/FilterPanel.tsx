@@ -23,9 +23,11 @@ export function FilterPanel({ onClear, canClear, children }: FilterPanelProps) {
           disabled={!canClear}
           title="Clear filters"
           aria-label="Clear filters"
-          className="col-span-2 flex items-center justify-center justify-self-end rounded border border-accent-500 bg-brand-800/70 p-1.5 text-accent-400 transition-colors hover:border-accent-300 hover:text-accent-200 disabled:cursor-not-allowed disabled:opacity-40 md:shrink-0"
+          className="col-span-2 flex items-center justify-center gap-1.5 rounded border border-accent-500 bg-brand-800/70 p-1.5 text-sm text-accent-400 transition-colors hover:border-accent-300 hover:text-accent-200 disabled:cursor-not-allowed disabled:opacity-40 md:shrink-0"
         >
           <FunnelX className="h-4 w-4" />
+          {/* Phone: a full-width row, so it says what it does; desktop: icon only, at the end of the row */}
+          <span className="leading-4 md:hidden">Clear filters</span>
         </button>
       </div>
     </Panel>

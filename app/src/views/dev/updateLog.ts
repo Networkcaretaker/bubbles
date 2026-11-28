@@ -36,6 +36,10 @@ export const updates: UpdateDay[] = [
         text: 'Filters are kept in the page address, so Back, refresh and shared links keep the filtered list.',
       },
       {
+        area: 'Client Jobs',
+        text: 'The filter line sits closer to the page title. On a phone, the clear button is a full-width "Clear filters" button at the bottom of the filter panel.',
+      },
+      {
         area: 'Menu',
         text: 'Trips is now shown as Logistics. The Logistics app link has been removed from Apps.',
       },
