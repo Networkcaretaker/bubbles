@@ -4,6 +4,7 @@ import { Page } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { FilterSummary } from '../../components/ui/FilterSummary';
 import { FilterField, FilterPanel } from '../../components/ui/FilterPanel';
+import { ColumnPicker } from '../../components/ui/ColumnPicker';
 import { Panel, Tile } from '../../components/ui/Card';
 import { Avatar, Badge } from '../../components/ui/Badge';
 import { DataList } from '../../components/ui/DataList';
@@ -12,6 +13,7 @@ import type { TableColumn } from '../../components/ui/DataTable';
 import { ViewSwitcher } from '../../components/ui/ListView';
 import { useListView } from '../../hooks/useListView';
 import { useUrlFilters } from '../../hooks/useUrlFilters';
+import { useTableColumns } from '../../hooks/useTableColumns';
 import { EmptyState } from '../../components/ui/States';
 import { Input, Select } from '../../components/ui/Form';
 import { labelFrom } from '../../functions/shared_functions';
@@ -38,6 +40,8 @@ export default function Main() {
   const [showFilter, setShowFilter] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const { view, setView, views } = useListView('users');
+  // Table columns chosen in the filter panel (desktop), remembered on this device
+  const table = useTableColumns('users');
 
   const summary = [
     search && `“${search}”`,
@@ -64,6 +68,8 @@ export default function Main() {
     toast.success(`${displayNameFrom(values.nameFirst, values.nameLast, values.nameDisplay)} added. They can now sign in with their email and password.`);
     setAdding(false);
   };
+
+  const columns = tableColumns(displayName);
 
   return (
     <Page
@@ -99,7 +105,11 @@ export default function Main() {
 
       {/* While adding a user, only the form is shown */}
       {!adding && showFilter && (
-        <FilterPanel onClear={filters.clear} canClear={filters.active}>
+        <FilterPanel
+          onClear={filters.clear}
+          canClear={filters.active}
+          footer={view === 'table' && <ColumnPicker choices={table.choices(columns)} onToggle={table.toggle} />}
+        >
           <FilterField label="Search" wide>
             <Input
               compact
@@ -123,7 +133,7 @@ export default function Main() {
         <DataTable
           query={users}
           getKey={(user) => user.id}
-          columns={tableColumns(displayName)}
+          columns={table.visible(columns)}
           rowLink={(user) => `/users/${user.id}`}
           filter={listFilter}
           empty={empty}

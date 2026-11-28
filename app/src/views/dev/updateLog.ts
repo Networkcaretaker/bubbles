@@ -64,6 +64,10 @@ export const updates: UpdateDay[] = [
         text: 'The table view has two new columns: Active orders and Total orders for each job.',
       },
       {
+        area: 'Tables',
+        text: 'On a computer, the filter panel of the Clients, Client Jobs, Contacts and Users tables has a row of tick boxes to choose which columns are shown. Each computer remembers its own choice.',
+      },
+      {
         area: 'Clients',
         text: 'The Client Jobs button on a client card now reads e.g. "3 jobs" or "No jobs".',
       },

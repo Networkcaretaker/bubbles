@@ -8,6 +8,7 @@ import { IconButton } from '../../components/ui/IconButton';
 import { MenuButton } from '../../components/ui/MenuButton';
 import { FilterSummary } from '../../components/ui/FilterSummary';
 import { FilterField, FilterPanel } from '../../components/ui/FilterPanel';
+import { ColumnPicker } from '../../components/ui/ColumnPicker';
 import { Panel, Tile } from '../../components/ui/Card';
 import { Avatar, Badge } from '../../components/ui/Badge';
 import { DataList } from '../../components/ui/DataList';
@@ -16,6 +17,7 @@ import type { TableColumn } from '../../components/ui/DataTable';
 import { ViewSwitcher } from '../../components/ui/ListView';
 import { useListView } from '../../hooks/useListView';
 import { useUrlFilters } from '../../hooks/useUrlFilters';
+import { useTableColumns } from '../../hooks/useTableColumns';
 import { EmptyState } from '../../components/ui/States';
 import { Input, Select } from '../../components/ui/Form';
 import { matchesSearch } from '../../lib/search';
@@ -49,11 +51,19 @@ export default function Main() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const { view, setView, views } = useListView('clients');
 
-  // Counts, loaded only when a view shows them: Client Jobs on the cards and the table; active work orders on the table
-  const jobs = clientJobHooks.useList({ enabled: view === 'table' || view === 'cards' });
-  const activeOrders = workOrderHooks.useActive({ enabled: view === 'table' });
+  // Table columns chosen in the filter panel (desktop), remembered on this device
+  const table = useTableColumns('clients');
+
+  // Counts, loaded only when something shows them: Client Jobs on the cards and the table's Jobs column;
+  // active work orders for the table's Active orders column
+  const jobs = clientJobHooks.useList({ enabled: view === 'cards' || (view === 'table' && table.isShown('jobs')) });
+  const activeOrders = workOrderHooks.useActive({ enabled: view === 'table' && table.isShown('orders') });
   const jobCounts = useMemo(() => (jobs.data ? countByClient(jobs.data) : undefined), [jobs.data]);
   const orderCounts = useMemo(() => (activeOrders.data ? countByClient(activeOrders.data) : undefined), [activeOrders.data]);
+  const columns = tableColumns(
+    (client) => (jobCounts ? (jobCounts.get(client.id) ?? 0) : undefined),
+    (client) => (orderCounts ? (orderCounts.get(client.id) ?? 0) : undefined),
+  );
 
   const summary = [
     search && `“${search}”`,
@@ -152,7 +162,11 @@ export default function Main() {
 
       {/* While adding, only the form is shown */}
       {!adding && showFilter && (
-        <FilterPanel onClear={filters.clear} canClear={filters.active}>
+        <FilterPanel
+          onClear={filters.clear}
+          canClear={filters.active}
+          footer={view === 'table' && <ColumnPicker choices={table.choices(columns)} onToggle={table.toggle} />}
+        >
           <FilterField label="Search" wide>
             <Input
               compact
@@ -176,10 +190,7 @@ export default function Main() {
         <DataTable
           query={clients}
           getKey={(client) => client.id}
-          columns={tableColumns(
-            (client) => (jobCounts ? (jobCounts.get(client.id) ?? 0) : undefined),
-            (client) => (orderCounts ? (orderCounts.get(client.id) ?? 0) : undefined),
-          )}
+          columns={table.visible(columns)}
           rowLink={(client) => `/clients/${client.id}`}
           filter={listFilter}
           empty={empty}

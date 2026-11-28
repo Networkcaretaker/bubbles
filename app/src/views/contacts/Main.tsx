@@ -5,6 +5,7 @@ import { Page } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { FilterSummary } from '../../components/ui/FilterSummary';
 import { FilterField, FilterPanel } from '../../components/ui/FilterPanel';
+import { ColumnPicker } from '../../components/ui/ColumnPicker';
 import { Panel, Tile } from '../../components/ui/Card';
 import { Avatar, Badge } from '../../components/ui/Badge';
 import { DataList } from '../../components/ui/DataList';
@@ -13,6 +14,7 @@ import type { TableColumn } from '../../components/ui/DataTable';
 import { ViewSwitcher } from '../../components/ui/ListView';
 import { useListView } from '../../hooks/useListView';
 import { useUrlFilters } from '../../hooks/useUrlFilters';
+import { useTableColumns } from '../../hooks/useTableColumns';
 import { contactRoleLabel } from '../../functions/client_functions';
 import { EmptyState } from '../../components/ui/States';
 import { Input, Select } from '../../components/ui/Form';
@@ -44,6 +46,8 @@ export default function Main() {
   const [showFilter, setShowFilter] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const { view, setView, views } = useListView('contacts');
+  // Table columns chosen in the filter panel (desktop), remembered on this device
+  const table = useTableColumns('contacts');
 
   const clientNames = useMemo(() => new Map(clients.map((client) => [client.id, client.name])), [clients]);
   const vendorNames = useMemo(() => new Map(vendors.map((vendor) => [vendor.id, vendor.name])), [vendors]);
@@ -94,6 +98,8 @@ export default function Main() {
   const empty = <EmptyState icon={ContactIcon} title="No contacts yet" message="Add a contact with the button at the top." />;
   const noMatchMessage = 'No contacts match your search.';
 
+  const columns = tableColumns(linkedName);
+
   return (
     <Page
       title="Contacts"
@@ -133,7 +139,11 @@ export default function Main() {
 
       {/* While adding, only the form is shown */}
       {!adding && showFilter && (
-        <FilterPanel onClear={filters.clear} canClear={filters.active}>
+        <FilterPanel
+          onClear={filters.clear}
+          canClear={filters.active}
+          footer={view === 'table' && <ColumnPicker choices={table.choices(columns)} onToggle={table.toggle} />}
+        >
           <FilterField label="Search">
             <Input
               compact
@@ -166,7 +176,7 @@ export default function Main() {
         <DataTable
           query={contacts}
           getKey={(contact) => contact.id}
-          columns={tableColumns(linkedName)}
+          columns={table.visible(columns)}
           rowLink={(contact) => `/contacts/${contact.id}`}
           filter={listFilter}
           empty={empty}

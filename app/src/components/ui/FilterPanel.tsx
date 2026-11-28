@@ -6,13 +6,14 @@ interface FilterPanelProps {
   onClear: () => void;
   canClear: boolean; // False when nothing is filtered: the clear button is greyed out
   children: ReactNode; // FilterFields holding compact Inputs and Selects
+  footer?: ReactNode; // A second row under a line, e.g. a ColumnPicker in table view
 }
 
 // A list's search and filter fields. Two columns on a phone; one row on desktop, ending in a clear button.
 //   <FilterPanel onClear={filters.clear} canClear={filters.active}>
 //     <FilterField label="Search"><Input compact … /></FilterField>
 //   </FilterPanel>
-export function FilterPanel({ onClear, canClear, children }: FilterPanelProps) {
+export function FilterPanel({ onClear, canClear, children, footer }: FilterPanelProps) {
   return (
     <Panel>
       <div className="grid grid-cols-2 gap-2 md:flex md:items-end">
@@ -30,6 +31,7 @@ export function FilterPanel({ onClear, canClear, children }: FilterPanelProps) {
           <span className="leading-4 md:hidden">Clear filters</span>
         </button>
       </div>
+      {footer && <div className="mt-2 border-t border-accent-500/40 pt-2">{footer}</div>}
     </Panel>
   );
 }
