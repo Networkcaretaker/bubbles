@@ -66,8 +66,12 @@ The workflow spec is [workflow.md](workflow.md).
       stay. Full screen on every device, saved once at the end, optional steps can be skipped. Shared pieces:
       `components/wizard` (`useWizardSteps`: steps, Previous = phone back button; `WizardScreen`: progress, fixed
       buttons, big choices, review, done). Pattern from solid-slabs' add-card and inspection wizards
-  - [x] Add client: type → name → contact → address → billing → first Client Job (Pending) → review → done
-  - [ ] Add Client Job
+  - [x] Add client: type → name → contact → address → billing → first Client Job (Pending) → contact person → their
+        role (only with a contact) → review → done (New work order with a job, Add a Client Job without)
+  - [x] Add user: name → email, phone, WhatsApp → role → password → review → done (starts Active)
+  - [ ] Add Client Job (next; draft steps discussed 2026-11-28: client, type, name, location, standing instructions,
+        review, done; questions: also from the client's page? a New client option inside it?)
+  - [ ] Question for James: should the Client Jobs add form default new jobs to Pending, like the wizard?
   - [ ] Question for James: enquiry clients (quote quick add, 8h) are Prospect with a Pending job until their first
         work order; a job added to them later (e.g. from the quote form) now makes them Active. Keep, or change?
 - [x] New clients start as Prospect; a Client Job makes them Active (form, wizard, adding a job). Walk-ins are Active

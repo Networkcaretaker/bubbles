@@ -81,6 +81,18 @@ export const updates: UpdateDay[] = [
       },
       {
         area: 'Clients',
+        text: 'The Client wizard can also add a contact person (name, phone, email) and their role at the client. At the end it offers "New work order" when a Client Job was added, or "Add a Client Job" when not.',
+      },
+      {
+        area: 'Users',
+        text: 'New "User wizard" on the + button: add a user step by step on a phone. Name, email and phone (with WhatsApp), role and password. New users start as Active.',
+      },
+      {
+        area: 'Client Jobs',
+        text: 'The Client Jobs page can open straight onto the add form with the client already chosen (used by the Client wizard).',
+      },
+      {
+        area: 'Clients',
         text: 'New clients start as Prospect and become Active once they have a Client Job. The Status choice has gone from the New client form (it is still on the edit form). Walk-ins are Active straight away, as they get a General job.',
       },
       {

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Briefcase, Plus, Search } from 'lucide-react';
 import { Page } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
@@ -43,7 +43,10 @@ export default function Main() {
   const filters = useUrlFilters(['q', 'client', 'type', 'status']);
   const { q: search, client: clientFilter, type: typeFilter, status: statusFilter } = filters.values;
 
-  const [adding, setAdding] = useState(false);
+  // ?new=1(&clientId=…) opens the add form, with that client chosen (e.g. from the Add client wizard)
+  const [searchParams, setSearchParams] = useSearchParams();
+  const newForClient = searchParams.get('clientId') ?? undefined;
+  const [adding, setAdding] = useState(searchParams.has('new'));
   const [showFilter, setShowFilter] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const { view, setView, views } = useListView('client-jobs');
@@ -80,7 +83,21 @@ export default function Main() {
       return; // The error message is shown automatically; keep the form open
     }
     toast.success(`${values.name} added`);
+    closeForm();
+  };
+
+  // Closing the form drops only the form's own address values, so the filters stay
+  const closeForm = () => {
     setAdding(false);
+    if (searchParams.has('new'))
+      setSearchParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          ['new', 'clientId'].forEach((key) => next.delete(key));
+          return next;
+        },
+        { replace: true },
+      );
   };
 
   const matchesClient = (clientId?: string | null) =>
@@ -110,7 +127,7 @@ export default function Main() {
       subtitle={!adding && <FilterSummary parts={summary} onOpen={() => setShowFilter(true)} onClear={filters.clear} />}
       actions={
         <>
-          <IconButton icon={Plus} label="Add client job" active={adding} onClick={() => setAdding(!adding)} />
+          <IconButton icon={Plus} label="Add client job" active={adding} onClick={() => (adding ? closeForm() : setAdding(true))} />
           {!adding && <ViewSwitcher view={view} views={views} onChange={setView} />}
           {!adding && (
             <IconButton
@@ -130,8 +147,9 @@ export default function Main() {
             <p className="text-lg font-bold text-white">New client job</p>
             <Form
               clients={clients}
+              initial={newForClient ? { clientId: newForClient } : undefined}
               onSubmit={handleAdd}
-              onCancel={() => setAdding(false)}
+              onCancel={closeForm}
               submitLabel="Add client job"
               submitting={createJob.isPending}
             />

@@ -1,6 +1,5 @@
-import type { FormEvent, ReactNode } from 'react';
+import type { ComponentType, FormEvent, ReactNode } from 'react';
 import { ChevronRight, CircleCheck, X } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
 import { IconButton } from '../ui/IconButton';
 import { Spinner } from '../ui/States';
 
@@ -117,7 +116,7 @@ export function WizardChoices({ children, columns = 2 }: { children: ReactNode; 
 interface WizardChoiceProps {
   label: string;
   description?: string;
-  icon?: LucideIcon;
+  icon?: ComponentType<{ className?: string }>; // A Lucide icon, or another (e.g. WhatsApp)
   emoji?: string; // Instead of an icon, e.g. a client type's 🏠
   selected?: boolean;
   onClick: () => void;

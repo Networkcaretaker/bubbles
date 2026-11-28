@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Search, UserCog, UserPlus } from 'lucide-react';
+import { Search, UserCog, UserPlus, WandSparkles } from 'lucide-react';
 import { Page } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
+import { MenuButton } from '../../components/ui/MenuButton';
 import { FilterSummary } from '../../components/ui/FilterSummary';
 import { FilterField, FilterPanel } from '../../components/ui/FilterPanel';
 import { ColumnPicker } from '../../components/ui/ColumnPicker';
@@ -24,6 +25,7 @@ import { toast } from '../../stores/toastStore';
 import type { AppUser, UserRole, UserStatus } from '../../types/user_interface';
 import Card from './Card';
 import Form from './Form';
+import { UserWizard } from './UserWizard';
 import type { UserFormValues } from './Form';
 
 export default function Main() {
@@ -37,6 +39,7 @@ export default function Main() {
   const { q: search, role, status } = filters.values;
 
   const [adding, setAdding] = useState(false);
+  const [wizard, setWizard] = useState(false); // The step-by-step Add user wizard (full screen)
   const [showFilter, setShowFilter] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const { view, setView, views } = useListView('users');
@@ -78,9 +81,21 @@ export default function Main() {
       subtitle={!adding && <FilterSummary parts={summary} onOpen={() => setShowFilter(true)} onClear={filters.clear} />}
       actions={
         <>
-          {permissions?.canCreateUsers && (
-            <IconButton icon={UserPlus} label="Add user" active={adding} onClick={() => setAdding(!adding)} />
-          )}
+          {/* + opens a menu: the usual form or the step-by-step wizard. While the form shows, + closes it. */}
+          {permissions?.canCreateUsers &&
+            (adding ? (
+              <IconButton icon={UserPlus} label="Close the form" active onClick={() => setAdding(false)} />
+            ) : (
+              <MenuButton
+                icon={UserPlus}
+                label="Add user"
+                menuLabel="Add"
+                options={[
+                  { key: 'form', label: 'New user', icon: UserPlus, onSelect: () => setAdding(true) },
+                  { key: 'wizard', label: 'User wizard', icon: WandSparkles, onSelect: () => setWizard(true) },
+                ]}
+              />
+            ))}
           {!adding && <ViewSwitcher view={view} views={views} onChange={setView} />}
           {!adding && (
             <IconButton
@@ -169,6 +184,8 @@ export default function Main() {
           }
         />
       )}
+
+      {wizard && <UserWizard onClose={() => setWizard(false)} />}
     </Page>
   );
 }

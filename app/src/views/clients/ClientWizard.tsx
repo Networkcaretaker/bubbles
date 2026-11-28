@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { ClipboardList, Info, Plus } from 'lucide-react';
+import { Briefcase, ClipboardList, Info, Plus } from 'lucide-react';
 import type { ClientType, JobType, PaymentTerms } from '../../types/client_interface';
+import type { ContactRole } from '../../types/contact_interface';
 import type { Address } from '../../types/shared_interface';
 import { Field, FieldRow, Input, Select } from '../../components/ui/Form';
 import { AddressFields } from '../../components/forms/AddressFields';
@@ -17,6 +18,8 @@ import { useWizardSteps } from '../../components/wizard/useWizardSteps';
 import {
   CLIENT_TYPE_ICONS,
   CLIENT_TYPE_OPTIONS,
+  CONTACT_ROLE_OPTIONS,
+  contactRoleLabel,
   JOB_TYPE_OPTIONS,
   jobTypeName,
   PAYMENT_DAY_OPTIONS,
@@ -32,15 +35,19 @@ import { toast } from '../../stores/toastStore';
 
 // Add client, step by step (Clients → + → New client (wizard)). Built for phones; the usual form stays as it is.
 //
-//   type → name → contact (phone, email) → address → billing → first Client Job → review → save → done
+//   type → name → contact (phone, email) → address → billing → first Client Job → contact person → their role
+//   → review → save → done. The role step only shows when a contact person was added.
 //   Only the type and name are needed: the other steps can be skipped (their main button says Skip until
 //   something is filled in). The client is saved once, from the review step; nothing is saved before that.
-//   A Client Job added here (name and type) is saved with the client, as Pending until its first work order.
+//   A Client Job (name and type) and a contact person (name, email, phone, role) added here are saved with the
+//   client in the same write; the job as Pending until its first work order.
 //   The client is saved Active with a Client Job, Prospect without one (it becomes Active when a job is added).
 //   Review: tap a part to change it, then "Back to review".
-//   Done: open the client, start a work order (only when a Client Job was added), add another client, or close.
+//   Done: open the client, start a work order (with a Client Job) or add a Client Job (without one), add another
+//   client, or close.
 
-type Step = 'type' | 'name' | 'contact' | 'address' | 'billing' | 'job' | 'review' | 'done';
+// contact = the client's own phone and email; person = a contact person at the client, role = their role there
+type Step = 'type' | 'name' | 'contact' | 'address' | 'billing' | 'job' | 'person' | 'role' | 'review' | 'done';
 
 // The steps the progress bar counts (done isn't one)
 const PROGRESS: { step: Step; label: string }[] = [
@@ -50,6 +57,8 @@ const PROGRESS: { step: Step; label: string }[] = [
   { step: 'address', label: 'Address' },
   { step: 'billing', label: 'Billing' },
   { step: 'job', label: 'Client Job' },
+  { step: 'person', label: 'Contact person' },
+  { step: 'role', label: 'Role' },
   { step: 'review', label: 'Review' },
 ];
 
@@ -60,11 +69,13 @@ const STEP_TITLES: Record<Step, string> = {
   address: 'Where are they?',
   billing: 'How do they pay?',
   job: 'Add their first Client Job?',
+  person: 'Add a contact person?',
+  role: 'What is their role?',
   review: 'Check and save',
   done: 'Client added',
 };
 
-const NEXT: Partial<Record<Step, Step>> = { type: 'name', name: 'contact', contact: 'address', address: 'billing', billing: 'job', job: 'review' };
+const NEXT: Partial<Record<Step, Step>> = { type: 'name', name: 'contact', contact: 'address', address: 'billing', billing: 'job', job: 'person', person: 'role', role: 'review' };
 
 interface Values {
   clientType: ClientType | null;
@@ -79,6 +90,10 @@ interface Values {
   invoiceEmail: string;
   jobName: string; // The first Client Job: none when the name is empty
   jobType: JobType | null;
+  personName: string; // A contact person at the client: none when the name is empty
+  personEmail: string;
+  personPhone: string;
+  personRole: ContactRole | null;
 }
 
 const EMPTY: Values = {
@@ -94,6 +109,10 @@ const EMPTY: Values = {
   invoiceEmail: '',
   jobName: '',
   jobType: null,
+  personName: '',
+  personEmail: '',
+  personPhone: '',
+  personRole: null,
 };
 
 const hasAddress = (address: Address) => Object.values(address).some((part) => part?.trim());
@@ -101,13 +120,14 @@ const hasBilling = (values: Values) =>
   values.paymentTerms !== 'on-receipt' || Boolean(values.taxId.trim() || values.invoiceName.trim() || values.invoiceEmail.trim());
 
 export function ClientWizard({ onClose }: { onClose: () => void }) {
-  const createClient = clientHooks.useCreateWithJob();
+  const createClient = clientHooks.useCreateFromWizard();
   const [values, setValues] = useState<Values>(EMPTY);
-  const [errors, setErrors] = useState<{ name?: string; email?: string; invoiceEmail?: string; paymentDay?: string; jobType?: string }>({});
+  const [errors, setErrors] = useState<{ name?: string; email?: string; invoiceEmail?: string; paymentDay?: string; jobType?: string; personEmail?: string }>({});
   const [saved, setSaved] = useState<{ id: string; name: string; jobId: string | null } | null>(null);
 
   const set = <K extends keyof Values>(key: K, value: Values[K]) => setValues((current) => ({ ...current, [key]: value }));
   const started = values.clientType !== null || values.name.trim() !== '';
+  const hasPerson = Boolean(values.personName.trim());
 
   const wizard = useWizardSteps<Step>('type', {
     onClose,
@@ -124,6 +144,7 @@ export function ClientWizard({ onClose }: { onClose: () => void }) {
   const moveOn = () => {
     setErrors({});
     if (fromReview) wizard.back();
+    else if (step === 'person' && !values.personName.trim()) wizard.go('review'); // No contact person: no role to choose
     else if (NEXT[step]) wizard.go(NEXT[step] as Step);
   };
 
@@ -137,6 +158,7 @@ export function ClientWizard({ onClose }: { onClose: () => void }) {
       if (values.invoiceEmail.trim() && !isValidEmail(values.invoiceEmail)) next.invoiceEmail = 'Enter a valid email address';
     }
     if (step === 'job' && values.jobName.trim() && !values.jobType) next.jobType = 'Choose the job’s type';
+    if (step === 'person' && values.personEmail.trim() && !isValidEmail(values.personEmail)) next.personEmail = 'Enter a valid email address';
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -150,6 +172,9 @@ export function ClientWizard({ onClose }: { onClose: () => void }) {
     try {
       created = await createClient.mutateAsync({
         job: values.jobName.trim() && values.jobType ? { name: values.jobName.trim(), jobType: values.jobType } : null,
+        contact: hasPerson
+          ? { name: values.personName.trim(), email: values.personEmail.trim(), phone: values.personPhone.trim(), role: values.personRole }
+          : null,
         client: {
           name: values.name.trim(),
           clientType: values.clientType ?? 'other',
@@ -168,7 +193,7 @@ export function ClientWizard({ onClose }: { onClose: () => void }) {
     } catch {
       return; // The error message is shown automatically; stay on the review
     }
-    toast.success(created.job ? `${values.name.trim()} and ${created.job.name} added` : `${values.name.trim()} added`);
+    toast.success(`${[values.name.trim(), created.job?.name, created.contact?.name].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1')} added`);
     setSaved({ id: created.client.id, name: values.name.trim(), jobId: created.job?.id ?? null });
     wizard.reset(['done']); // Previous can't go back into a saved client
   };
@@ -385,6 +410,66 @@ export function ClientWizard({ onClose }: { onClose: () => void }) {
       );
       break;
 
+    case 'person':
+      isForm = true;
+      hint = 'Optional. Someone you deal with there, e.g. the owner, the captain or the property manager.';
+      content = (
+        <div className="space-y-3">
+          <Field label="Name">
+            <Input value={values.personName} onChange={(e) => set('personName', e.target.value)} autoComplete="off" autoFocus />
+          </Field>
+          <FieldRow>
+            <Field label="Phone">
+              <Input type="tel" inputMode="tel" value={values.personPhone} onChange={(e) => set('personPhone', e.target.value)} autoComplete="off" />
+            </Field>
+            <Field label="Email" error={errors.personEmail}>
+              <Input
+                type="email"
+                inputMode="email"
+                value={values.personEmail}
+                onChange={(e) => set('personEmail', e.target.value)}
+                autoComplete="off"
+                aria-invalid={Boolean(errors.personEmail)}
+              />
+            </Field>
+          </FieldRow>
+        </div>
+      );
+      actions = (
+        <>
+          {previous}
+          {nextButton(hasPerson)}
+        </>
+      );
+      break;
+
+    case 'role':
+      hint = `${values.personName.trim()} at ${values.name.trim()}. Tap one to choose it.`;
+      content = (
+        <WizardChoices columns={3}>
+          {CONTACT_ROLE_OPTIONS.map((option) => (
+            <WizardChoice
+              key={option.value}
+              label={option.label}
+              selected={values.personRole === option.value}
+              onClick={() => {
+                set('personRole', option.value);
+                moveOn();
+              }}
+            />
+          ))}
+        </WizardChoices>
+      );
+      actions = (
+        <>
+          {previous}
+          <WizardButton primary onClick={moveOn}>
+            {fromReview ? 'Back to review' : values.personRole ? 'Next' : 'Skip'}
+          </WizardButton>
+        </>
+      );
+      break;
+
     case 'review':
       hint = 'Tap a part to change it.';
       content = (
@@ -421,6 +506,14 @@ export function ClientWizard({ onClose }: { onClose: () => void }) {
               <WizardEmpty />
             )}
           </WizardReviewRow>
+          <WizardReviewRow label="Contact person" onEdit={() => wizard.go('person')}>
+            {hasPerson ? [values.personName.trim(), values.personPhone.trim(), values.personEmail.trim()].filter(Boolean).join(' · ') : <WizardEmpty />}
+          </WizardReviewRow>
+          {hasPerson && (
+            <WizardReviewRow label="Their role" onEdit={() => wizard.go('role')}>
+              {values.personRole ? contactRoleLabel(values.personRole) : <WizardEmpty>No role</WizardEmpty>}
+            </WizardReviewRow>
+          )}
         </div>
       );
       actions = (
@@ -438,16 +531,22 @@ export function ClientWizard({ onClose }: { onClose: () => void }) {
       content = saved && (
         <div className="space-y-4">
           <WizardDone title={`${saved.name} added`} message="What next?" />
-          {/* Two or three choices, filling the row either way */}
-          <WizardChoices columns={saved.jobId ? 3 : 2}>
+          <WizardChoices columns={3}>
             <WizardChoice icon={Info} label="Open the client" description="Add contacts and Client Jobs" onClick={() => wizard.leave(`/clients/${saved.id}`)} />
-            {/* A work order needs a Client Job, so only when one was added */}
-            {saved.jobId && (
+            {/* A work order needs a Client Job: start one when a job was added, otherwise add the job first */}
+            {saved.jobId ? (
               <WizardChoice
                 icon={ClipboardList}
                 label="New work order"
                 description={`Start one for ${saved.name}`}
                 onClick={() => wizard.leave(`/work-orders?new=1&clientId=${saved.id}&clientJobId=${saved.jobId}`)}
+              />
+            ) : (
+              <WizardChoice
+                icon={Briefcase}
+                label="Add a Client Job"
+                description="A villa, yacht or property, so work orders can start"
+                onClick={() => wizard.leave(`/client-jobs?new=1&clientId=${saved.id}&client=${saved.id}`)}
               />
             )}
             <WizardChoice icon={Plus} label="Add another client" description="Start the wizard again" onClick={addAnother} />
@@ -458,13 +557,14 @@ export function ClientWizard({ onClose }: { onClose: () => void }) {
       break;
   }
 
-  const position = PROGRESS.findIndex((entry) => entry.step === step);
+  const progressSteps = PROGRESS.filter((entry) => entry.step !== 'role' || hasPerson);
+  const position = progressSteps.findIndex((entry) => entry.step === step);
 
   return (
     <WizardScreen
       title="Add client"
       stepTitle={STEP_TITLES[step]}
-      progress={position >= 0 ? { index: position, total: PROGRESS.length, label: PROGRESS[position].label } : undefined}
+      progress={position >= 0 ? { index: position, total: progressSteps.length, label: progressSteps[position].label } : undefined}
       hint={hint}
       onClose={wizard.close}
       onSubmit={isForm ? submitStep : undefined}

@@ -7,6 +7,7 @@ import { assertNotInUse } from './firebase/usage';
 import { USED_BY } from './relationships';
 import type { Client, ClientType, JobType } from '../types/client_interface';
 import type { ClientJob } from '../types/client_job_interface';
+import type { Contact } from '../types/contact_interface';
 import { NEW_CLIENT_DEFAULTS, NEW_CLIENT_JOB_DEFAULTS } from '../functions/client_functions';
 
 const base = createCrudService<Client>('clients', { label: 'client', sort: [orderBy('name')] });
@@ -89,12 +90,70 @@ export const clientService = {
     );
   },
 
-  // The Add client wizard: the client with everything entered and, if one was added, its first Client Job
-  // (Pending until its first work order), saved together. Returns both (job null when none was added).
-  async createWithJob(client: NewRecord<Client>, job: Pick<ClientJob, 'name' | 'jobType'> | null): Promise<{ client: Client; job: ClientJob | null }> {
-    if (!job) return { client: await clientService.create(client), job: null };
-    if (!job.name.trim()) throw new AppError('Enter a name for the Client Job', 'invalid');
-    return addClientWithJob(client, { ...job, status: 'pending' }, 'add the client');
+  // The Add client wizard: the client with everything entered, plus its first Client Job (Pending until its first
+  // work order) and first contact when they were added, saved together in one write. Returns all three (null for a
+  // part that wasn't added).
+  async createFromWizard(
+    clientValues: NewRecord<Client>,
+    jobValues: Pick<ClientJob, 'name' | 'jobType'> | null,
+    contactValues: Pick<Contact, 'name' | 'email' | 'phone' | 'role'> | null,
+  ): Promise<{ client: Client; job: ClientJob | null; contact: Contact | null }> {
+    if (!clientValues.name.trim()) throw new AppError('Enter a name', 'invalid');
+    if (jobValues && !jobValues.name.trim()) throw new AppError('Enter a name for the Client Job', 'invalid');
+    if (contactValues && !contactValues.name.trim()) throw new AppError('Enter the contact’s name', 'invalid');
+    try {
+      const now = new Date().toISOString();
+      const createdBy = await currentUserStamp();
+      const stamps = { timestamp: { createdAt: now, updatedAt: now }, createdBy, updatedBy: createdBy };
+      const batch = writeBatch(db);
+
+      const clientRef = doc(collection(db, 'clients'));
+      const client: Client = { ...NEW_CLIENT_DEFAULTS, ...clientValues, id: clientRef.id, name: clientValues.name.trim(), ...stamps };
+      batch.set(clientRef, client);
+
+      let job: ClientJob | null = null;
+      if (jobValues) {
+        const jobRef = doc(collection(db, 'client-jobs'));
+        job = {
+          ...NEW_CLIENT_JOB_DEFAULTS,
+          ...jobValues,
+          status: 'pending',
+          id: jobRef.id,
+          name: jobValues.name.trim(),
+          clientId: clientRef.id,
+          address: {},
+          washProgramIds: [],
+          notes: [],
+          ...stamps,
+        };
+        batch.set(jobRef, job);
+      }
+
+      let contact: Contact | null = null;
+      if (contactValues) {
+        const contactRef = doc(collection(db, 'contacts'));
+        contact = {
+          ...contactValues,
+          id: contactRef.id,
+          name: contactValues.name.trim(),
+          email: contactValues.email.trim(),
+          phone: contactValues.phone.trim(),
+          clientId: clientRef.id,
+          vendorId: null,
+          notes: [],
+          ...stamps,
+        };
+        batch.set(contactRef, contact);
+      }
+
+      await batch.commit();
+      logRecord('create', 'clients', 'client', client.id, client.name);
+      if (job) logRecord('create', 'client-jobs', 'client job', job.id, `${job.name} (${client.name})`);
+      if (contact) logRecord('create', 'contacts', 'contact', contact.id, `${contact.name} (${client.name})`);
+      return { client, job, contact };
+    } catch (error) {
+      throw friendlyError('add the client', error);
+    }
   },
 
   // Deletes the client and its Client Jobs, and unlinks its contacts (contacts are kept). All in one go.

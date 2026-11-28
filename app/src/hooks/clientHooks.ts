@@ -6,6 +6,7 @@ import { clientJobService } from '../services/client_job_service';
 import type { NewRecord } from '../services/firebase/crud';
 import type { Client } from '../types/client_interface';
 import type { ClientJob } from '../types/client_job_interface';
+import type { Contact } from '../types/contact_interface';
 
 export const clientHooks = {
   ...createCrudHooks('clients', clientService),
@@ -37,14 +38,22 @@ export const clientHooks = {
   },
 
   // Walk-in quick add: creates a client and its "General" Client Job, so refresh both
-  // The Add client wizard: the client and, if added, its first Client Job, saved together
-  useCreateWithJob() {
+  // The Add client wizard: the client and, when added, its first Client Job and contact, saved together
+  useCreateFromWizard() {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationFn: ({ client, job }: { client: NewRecord<Client>; job: Pick<ClientJob, 'name' | 'jobType'> | null }) =>
-        clientService.createWithJob(client, job),
+      mutationFn: ({
+        client,
+        job,
+        contact,
+      }: {
+        client: NewRecord<Client>;
+        job: Pick<ClientJob, 'name' | 'jobType'> | null;
+        contact: Pick<Contact, 'name' | 'email' | 'phone' | 'role'> | null;
+      }) => clientService.createFromWizard(client, job, contact),
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: ['client-jobs'] });
+        queryClient.invalidateQueries({ queryKey: ['contacts'] });
         return queryClient.invalidateQueries({ queryKey: ['clients'] });
       },
     });
