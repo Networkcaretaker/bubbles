@@ -1,18 +1,22 @@
 import { useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Briefcase, Plus, Search } from 'lucide-react';
 import { Page } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
+import { FilterSummary } from '../../components/ui/FilterSummary';
+import { FilterField, FilterPanel } from '../../components/ui/FilterPanel';
 import { Panel, Tile } from '../../components/ui/Card';
 import { DataList } from '../../components/ui/DataList';
 import { DataTable } from '../../components/ui/DataTable';
 import type { TableColumn } from '../../components/ui/DataTable';
 import { ViewSwitcher } from '../../components/ui/ListView';
 import { useListView } from '../../hooks/useListView';
+import { useUrlFilters } from '../../hooks/useUrlFilters';
 import { formatIcon } from '../../functions/shared_functions';
-import type { ClientJob } from '../../types/client_job_interface';
+import type { ClientJob, ClientJobStatus } from '../../types/client_job_interface';
+import type { JobType } from '../../types/client_interface';
 import { EmptyState } from '../../components/ui/States';
-import { Field, FieldRow, Input, Select } from '../../components/ui/Form';
+import { Input, Select } from '../../components/ui/Form';
 import { matchesSearch } from '../../lib/search';
 import { CLIENT_JOB_STATUS_OPTIONS, JOB_TYPE_OPTIONS, clientJobStatusLabel, jobTypeName } from '../../functions/client_functions';
 import { clientHooks, clientJobHooks } from '../../hooks/clientHooks';
@@ -29,32 +33,25 @@ export default function Main() {
   const { data: clients = [] } = clientHooks.useList();
   const createJob = clientJobHooks.useCreate();
 
-  // A client card's Client Jobs button opens this list as /client-jobs?client={id}: the filter starts on that client
-  const [searchParams, setSearchParams] = useSearchParams();
-  const linkedClient = searchParams.get('client') ?? '';
+  // Filters live in the address and stay applied when the panel closes. A client card's Client Jobs button
+  // opens /client-jobs?client={id}: the list arrives filtered, with the client's name under the title.
+  const filters = useUrlFilters(['q', 'client', 'type', 'status']);
+  const { q: search, client: clientFilter, type: typeFilter, status: statusFilter } = filters.values;
 
   const [adding, setAdding] = useState(false);
-  const [showFilter, setShowFilter] = useState(Boolean(linkedClient));
-  const [search, setSearch] = useState('');
-  const [clientFilter, setClientFilter] = useState(linkedClient);
-  const [typeFilter, setTypeFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
+  const [showFilter, setShowFilter] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const { view, setView, views } = useListView('client-jobs');
 
   const clientNames = useMemo(() => new Map(clients.map((client) => [client.id, client.name])), [clients]);
 
-  const toggleFilter = () => {
-    // Closing the filter also clears it, so nothing stays hidden by accident
-    if (showFilter) {
-      setSearch('');
-      setClientFilter('');
-      setTypeFilter('');
-      setStatusFilter('');
-      if (searchParams.has('client')) setSearchParams({}, { replace: true });
-    }
-    setShowFilter(!showFilter);
-  };
+  // The applied filters in words, for the line under the title
+  const summary = [
+    search && `“${search}”`,
+    clientFilter && (clientFilter === NO_CLIENT ? 'No client' : (clientNames.get(clientFilter) ?? 'Client')),
+    typeFilter && jobTypeName(typeFilter as JobType),
+    statusFilter && clientJobStatusLabel(statusFilter as ClientJobStatus),
+  ].filter((part): part is string => Boolean(part));
 
   const handleAdd = async (values: ClientJobFormValues) => {
     try {
@@ -84,11 +81,20 @@ export default function Main() {
     <Page
       title="Client Jobs"
       icon={Briefcase}
+      subtitle={!adding && <FilterSummary parts={summary} onOpen={() => setShowFilter(true)} onClear={filters.clear} />}
       actions={
         <>
           <IconButton icon={Plus} label="Add client job" active={adding} onClick={() => setAdding(!adding)} />
           {!adding && <ViewSwitcher view={view} views={views} onChange={setView} />}
-          {!adding && <IconButton icon={Search} label="Search and filter" active={showFilter} onClick={toggleFilter} />}
+          {!adding && (
+            <IconButton
+              icon={Search}
+              label="Search and filter"
+              active={showFilter}
+              dot={filters.active && !showFilter}
+              onClick={() => setShowFilter(!showFilter)}
+            />
+          )}
         </>
       }
     >
@@ -109,48 +115,48 @@ export default function Main() {
 
       {/* While adding, only the form is shown */}
       {!adding && showFilter && (
-        <Panel>
-          <div className="space-y-3">
-            <FieldRow>
-              <Field label="Search">
-                <Input
-                  type="search"
-                  placeholder="Name, client or notes…"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  autoFocus
-                />
-              </Field>
-              <Field label="Client">
-                <Select
-                  placeholder="All clients"
-                  options={[
-                    { value: NO_CLIENT, label: 'No client' },
-                    ...clients.map((client) => ({ value: client.id, label: client.name })),
-                  ]}
-                  value={clientFilter}
-                  onChange={(e) => {
-                    setClientFilter(e.target.value);
-                    if (searchParams.has('client')) setSearchParams({}, { replace: true });
-                  }}
-                />
-              </Field>
-            </FieldRow>
-            <FieldRow>
-              <Field label="Type">
-                <Select placeholder="All" options={JOB_TYPE_OPTIONS} value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} />
-              </Field>
-              <Field label="Status">
-                <Select
-                  placeholder="All"
-                  options={CLIENT_JOB_STATUS_OPTIONS}
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                />
-              </Field>
-            </FieldRow>
-          </div>
-        </Panel>
+        <FilterPanel onClear={filters.clear} canClear={filters.active}>
+          <FilterField label="Search">
+            <Input
+              compact
+              type="search"
+              placeholder="Name, client or notes…"
+              value={search}
+              onChange={(e) => filters.set('q', e.target.value)}
+              autoFocus
+            />
+          </FilterField>
+          <FilterField label="Client">
+            <Select
+              compact
+              placeholder="All clients"
+              options={[
+                { value: NO_CLIENT, label: 'No client' },
+                ...clients.map((client) => ({ value: client.id, label: client.name })),
+              ]}
+              value={clientFilter}
+              onChange={(e) => filters.set('client', e.target.value)}
+            />
+          </FilterField>
+          <FilterField label="Type">
+            <Select
+              compact
+              placeholder="All"
+              options={JOB_TYPE_OPTIONS}
+              value={typeFilter}
+              onChange={(e) => filters.set('type', e.target.value)}
+            />
+          </FilterField>
+          <FilterField label="Status">
+            <Select
+              compact
+              placeholder="All"
+              options={CLIENT_JOB_STATUS_OPTIONS}
+              value={statusFilter}
+              onChange={(e) => filters.set('status', e.target.value)}
+            />
+          </FilterField>
+        </FilterPanel>
       )}
 
       {!adding && view === 'table' && (

@@ -54,6 +54,13 @@ The workflow spec is [workflow.md](workflow.md).
 - [x] Invoicing software: **Express Invoice Plus** (2026-11-19)
 - [ ] What the gestor handles, VeriFactu
 
+## Tweaks
+- [ ] List filters (2026-11-28): filters stay on when the panel closes, shown under the page title; compact panel
+      (one row on desktop). Shared pieces: `useUrlFilters`, `FilterSummary`, `FilterPanel`. Done on Client Jobs;
+      the other lists still to move over
+- [x] Dev → Updates (2026-11-28): day-by-day update log for people using the app, in `views/dev/updateLog.ts`.
+      Add the day's changes before each commit
+
 ## Later
 - [ ] Client Job status set by the app (James, 2026-11-24): Active while it has an active work order (not collected /
       delivered), Silent when it has none; Pending and Inactive stay manual. Today only Pending → Active happens (first

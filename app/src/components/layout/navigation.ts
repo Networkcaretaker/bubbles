@@ -16,10 +16,10 @@ import {
   Droplets,
   Handshake,
   Gauge,
-  Van,
   WashingMachineIcon,
   Users,
   Bubbles,
+  ScrollText,
   Tag,
   Image as ImageIcon,
   QrCode,
@@ -55,7 +55,7 @@ export const navigation: NavGroup[] = [
       { name: 'Work Orders', href: '/work-orders', icon: ClipboardList, pinned: true },
       { name: 'Batches', href: '/batches', icon: Layers, pinned: true  },
       { name: 'Machines', href: '/machines', icon: Gauge, pinned: true },
-      { name: 'Trips', href: '/trips', icon: Route },
+      { name: 'Logistics', href: '/trips', icon: Route },
       { name: 'Outsourcing', href: '/outsourcing', icon: Truck },
     ],
   },
@@ -102,8 +102,13 @@ export const navigation: NavGroup[] = [
     title: 'Apps',
     items: [
       { name: 'Laundry', href: '/laundry-app', icon: WashingMachineIcon },
-      { name: 'Logistics', href: '/logistics-app', icon: Van },
       { name: 'Client', href: '/client-app', icon: Users },
+    ],
+  },
+  {
+    title: 'Dev',
+    items: [
+      { name: 'Updates', href: '/dev/updates', icon: ScrollText },
     ],
   },
 ];

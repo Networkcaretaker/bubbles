@@ -61,7 +61,7 @@ export default function Main() {
   ];
 
   return (
-    <Page title="Trips" icon={Route}>
+    <Page title="Logistics" icon={Route}>
       <Panel>
         <FieldRow>
           <Field label="Day">

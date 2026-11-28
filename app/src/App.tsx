@@ -29,6 +29,7 @@ import ProductPage from './views/products/Page';
 import WashPrograms from './views/wash-programs/Main';
 import WashProgramPage from './views/wash-programs/Page';
 import Trips from './views/trips/Main';
+import Updates from './views/dev/Updates';
 import Invoices from './views/invoices/Main';
 import InvoicePage from './views/invoices/Page';
 import Payments from './views/payments/Main';
@@ -109,6 +110,7 @@ function App() {
               <Route path="machines" element={<Machines />} />
               <Route path="outsourcing" element={<OutsourcingList />} />
               <Route path="trips" element={<Trips />} />
+              <Route path="dev/updates" element={<Updates />} />
               <Route path="invoices" element={<Invoices />} />
               <Route path="invoices/:id" element={<InvoicePage />} />
               <Route path="payments" element={<Payments />} />

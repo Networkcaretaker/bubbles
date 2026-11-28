@@ -1,0 +1,48 @@
+// The update log shown on Dev → Updates. Add a new day at the TOP before each commit.
+// Written for people using the app (not developers): what changed and where to find it.
+
+export interface UpdateItem {
+  area: string; // Where in the app, e.g. "Client Jobs"
+  text: string;
+}
+
+export interface UpdateDay {
+  date: string; // "2026-11-28"
+  items: UpdateItem[];
+}
+
+export const updates: UpdateDay[] = [
+  {
+    date: '2026-11-28',
+    items: [
+      {
+        area: 'Client Jobs',
+        text: 'Filters now stay on when the filter panel is closed. The applied filters are shown under the page title, e.g. "First Impressions · Residential · Active".',
+      },
+      {
+        area: 'Client Jobs',
+        text: 'Tap the filter line under the title to change the filters, or the × next to it to clear them. A dot on the search button shows when the list is filtered.',
+      },
+      {
+        area: 'Client Jobs',
+        text: 'The filter panel is smaller. On a computer, all the filters fit on one row, with a button at the end to clear them.',
+      },
+      {
+        area: 'Client Jobs',
+        text: "A client's Client Jobs button now opens the list already filtered to that client, without opening the filter panel.",
+      },
+      {
+        area: 'Client Jobs',
+        text: 'Filters are kept in the page address, so Back, refresh and shared links keep the filtered list.',
+      },
+      {
+        area: 'Menu',
+        text: 'Trips is now shown as Logistics. The Logistics app link has been removed from Apps.',
+      },
+      {
+        area: 'Dev',
+        text: 'New Updates page (this page): a day-by-day log of changes to the app.',
+      },
+    ],
+  },
+];

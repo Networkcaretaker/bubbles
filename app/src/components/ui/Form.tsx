@@ -11,8 +11,11 @@ export interface SectionFormProps<Values> {
   submitting?: boolean;
 }
 
-const controlClass =
-  'w-full rounded border border-accent-500 bg-brand-800/70 px-3 py-2 text-accent-50 placeholder:text-muted-400 focus:outline-none focus:ring-2 focus:ring-brand-500 aria-[invalid=true]:border-danger-500 disabled:opacity-50';
+const controlBase =
+  'w-full rounded border border-accent-500 bg-brand-800/70 text-accent-50 placeholder:text-muted-400 focus:outline-none focus:ring-2 focus:ring-brand-500 aria-[invalid=true]:border-danger-500 disabled:opacity-50';
+const controlClass = `${controlBase} px-3 py-2`;
+// Smaller text and padding, e.g. for filter panels (pass compact to Input or Select)
+const compactControlClass = `${controlBase} px-2 py-1 text-sm`;
 
 interface FieldProps {
   label: string;
@@ -41,8 +44,8 @@ export function Field({ label, required, error, hint, className = '', children }
   );
 }
 
-export function Input({ className = '', ...props }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={`${controlClass} ${className}`} {...props} />;
+export function Input({ compact = false, className = '', ...props }: InputHTMLAttributes<HTMLInputElement> & { compact?: boolean }) {
+  return <input className={`${compact ? compactControlClass : controlClass} ${className}`} {...props} />;
 }
 
 export function Textarea({ className = '', ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
@@ -57,11 +60,12 @@ export interface SelectOption {
 interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   options: SelectOption[];
   placeholder?: string; // First, empty option, e.g. "All" or "Choose…"
+  compact?: boolean; // Smaller text and padding, e.g. for filter panels
 }
 
-export function Select({ options, placeholder, className = '', ...props }: SelectProps) {
+export function Select({ options, placeholder, compact = false, className = '', ...props }: SelectProps) {
   return (
-    <select className={`${controlClass} ${className}`} {...props}>
+    <select className={`${compact ? compactControlClass : controlClass} ${className}`} {...props}>
       {placeholder !== undefined && <option value="">{placeholder}</option>}
       {options.map((option) => (
         <option key={option.value} value={option.value}>

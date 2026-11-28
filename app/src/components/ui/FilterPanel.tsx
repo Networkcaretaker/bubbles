@@ -1,0 +1,43 @@
+import type { ReactNode } from 'react';
+import { FunnelX } from 'lucide-react';
+import { Panel } from './Card';
+
+interface FilterPanelProps {
+  onClear: () => void;
+  canClear: boolean; // False when nothing is filtered: the clear button is greyed out
+  children: ReactNode; // FilterFields holding compact Inputs and Selects
+}
+
+// A list's search and filter fields. Two columns on a phone; one row on desktop, ending in a clear button.
+//   <FilterPanel onClear={filters.clear} canClear={filters.active}>
+//     <FilterField label="Search"><Input compact … /></FilterField>
+//   </FilterPanel>
+export function FilterPanel({ onClear, canClear, children }: FilterPanelProps) {
+  return (
+    <Panel>
+      <div className="grid grid-cols-2 gap-2 md:flex md:items-end">
+        {children}
+        <button
+          type="button"
+          onClick={onClear}
+          disabled={!canClear}
+          title="Clear filters"
+          aria-label="Clear filters"
+          className="col-span-2 flex items-center justify-center justify-self-end rounded border border-accent-500 bg-brand-800/70 p-1.5 text-accent-400 transition-colors hover:border-accent-300 hover:text-accent-200 disabled:cursor-not-allowed disabled:opacity-40 md:shrink-0"
+        >
+          <FunnelX className="h-4 w-4" />
+        </button>
+      </div>
+    </Panel>
+  );
+}
+
+// A small label over a compact control; shares the row equally on desktop
+export function FilterField({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="block min-w-0 md:flex-1">
+      <span className="mb-0.5 block text-[11px] font-medium text-accent-400">{label}</span>
+      {children}
+    </label>
+  );
+}
