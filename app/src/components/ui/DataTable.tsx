@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ComponentType, MouseEvent, ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { ListStates } from './DataList';
 import type { ListQuery } from './DataList';
@@ -134,8 +134,19 @@ export function TableAction({
   );
 }
 
-// A count cell, e.g. a number of jobs: a dash for none, "…" while the counts are still loading
-export function CountCell({ count }: { count: number | undefined }) {
+// A link inside a table cell (a count, or a client's name): no underline, a highlight on hover.
+// For text links add "-mx-2" so the text still lines up with the column header.
+export const cellLinkClass = 'rounded px-2 py-0.5 hover:bg-accent-500/40 hover:text-accent-200';
+
+// A count cell, e.g. a number of jobs: a dash for none, "…" while the counts are still loading.
+// to: the number is a link to that list (e.g. the client's jobs) instead of opening the row
+export function CountCell({ count, to }: { count: number | undefined; to?: string }) {
   if (count === undefined) return <span className="text-muted-300">…</span>;
-  return count ? <span className="font-medium text-white">{count}</span> : <span className="text-muted-300">–</span>;
+  if (!count) return <span className="text-muted-300">–</span>;
+  if (!to) return <span className="font-medium text-white">{count}</span>;
+  return (
+    <Link to={to} className={`${cellLinkClass} font-medium text-white`}>
+      {count}
+    </Link>
+  );
 }

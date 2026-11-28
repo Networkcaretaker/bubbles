@@ -8,7 +8,7 @@ import { FilterField, FilterPanel } from '../../components/ui/FilterPanel';
 import { ColumnPicker } from '../../components/ui/ColumnPicker';
 import { Panel, Tile } from '../../components/ui/Card';
 import { DataList } from '../../components/ui/DataList';
-import { CountCell, DataTable } from '../../components/ui/DataTable';
+import { CountCell, DataTable, cellLinkClass } from '../../components/ui/DataTable';
 import type { TableColumn } from '../../components/ui/DataTable';
 import { ViewSwitcher } from '../../components/ui/ListView';
 import { useListView } from '../../hooks/useListView';
@@ -269,7 +269,7 @@ function tableColumns(
         const name = clientName(job);
         if (!name || !job.clientId) return <span className="text-muted-300">No client</span>;
         return (
-          <Link to={`/clients/${job.clientId}`} className="hover:text-accent-300 hover:underline">
+          <Link to={`/clients/${job.clientId}`} className={`-mx-2 ${cellLinkClass}`}>
             {name}
           </Link>
         );
@@ -280,14 +280,14 @@ function tableColumns(
       header: 'Active orders',
       className: 'text-center whitespace-nowrap',
       sortValue: (job) => activeCount(job) ?? 0,
-      render: (job) => <CountCell count={activeCount(job)} />,
+      render: (job) => <CountCell count={activeCount(job)} to={`/work-orders?job=${job.id}&status=active`} />,
     },
     {
       key: 'total',
       header: 'Total orders',
       className: 'text-center whitespace-nowrap',
       sortValue: (job) => totalCount(job) ?? 0,
-      render: (job) => <CountCell count={totalCount(job)} />,
+      render: (job) => <CountCell count={totalCount(job)} to={`/work-orders?job=${job.id}`} />,
     },
     {
       key: 'status',

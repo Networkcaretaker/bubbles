@@ -68,6 +68,14 @@ export const updates: UpdateDay[] = [
         text: 'On a computer, the filter panel of the Clients, Client Jobs, Contacts and Users tables has a row of tick boxes to choose which columns are shown. Each computer remembers its own choice.',
       },
       {
+        area: 'Tables',
+        text: 'Counts in the Clients and Client Jobs tables can be clicked: a client\'s Jobs or Active orders, and a job\'s Active or Total orders, open that list already filtered.',
+      },
+      {
+        area: 'Client Jobs',
+        text: 'In the table, the client name link is highlighted on hover instead of underlined, the same as the clickable counts.',
+      },
+      {
         area: 'Clients',
         text: 'The Client Jobs button on a client card now reads e.g. "3 jobs" or "No jobs".',
       },
