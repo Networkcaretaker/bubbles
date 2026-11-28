@@ -50,8 +50,8 @@ export default function Card({ batch, name, orderLabel, bagsCount, clientJob, wa
         )}
       </CardSection>
       <CardActions>
-        <CardAction icon={Info} label={`Open ${batchLabel(batch)}`} to={`/batches/${batch.id}`} />
         <CardAction icon={ClipboardList} label="Open the work order" to={`/work-orders/${batch.workOrderId}`} />
+        <CardAction icon={Info} label={`Open ${batchLabel(batch)}`} primary to={`/batches/${batch.id}`} />
       </CardActions>
     </BaseCard>
   );

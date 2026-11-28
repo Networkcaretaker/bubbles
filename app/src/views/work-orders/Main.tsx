@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ClientJob } from '../../types/client_job_interface';
 import type { WorkOrder } from '../../types/work_order_interface';
@@ -8,19 +8,40 @@ import { Page } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { FilterSummary } from '../../components/ui/FilterSummary';
 import { FilterField, FilterPanel } from '../../components/ui/FilterPanel';
-import { Panel } from '../../components/ui/Card';
+import { Panel, Tile } from '../../components/ui/Card';
+import { Badge } from '../../components/ui/Badge';
 import { DataList } from '../../components/ui/DataList';
+import { CountCell, DataTable, cellLinkClass } from '../../components/ui/DataTable';
+import type { TableColumn } from '../../components/ui/DataTable';
+import { ViewSwitcher } from '../../components/ui/ListView';
+import { ColumnPicker } from '../../components/ui/ColumnPicker';
+import { useListView } from '../../hooks/useListView';
+import { useTableColumns } from '../../hooks/useTableColumns';
 import { EmptyState } from '../../components/ui/States';
 import { Input, Select } from '../../components/ui/Form';
 import { useUrlFilters } from '../../hooks/useUrlFilters';
-import { labelFrom } from '../../functions/shared_functions';
+import { formatIcon, labelFrom } from '../../functions/shared_functions';
 import { matchesSearch } from '../../lib/search';
-import { STATUS_FILTER_OPTIONS, bagLabels, matchesStatusFilter, workOrderName, workOrderNumber, workOrderReference } from '../../functions/work_order_functions';
+import {
+  STATUS_FILTER_OPTIONS,
+  WORK_ORDER_STATUS_TONES,
+  bagLabels,
+  dueState,
+  formatDueDate,
+  logisticsLabel,
+  matchesStatusFilter,
+  workOrderName,
+  workOrderNumber,
+  workOrderReference,
+  workOrderStatusLabel,
+} from '../../functions/work_order_functions';
 import { workOrderHooks } from '../../hooks/workOrderHooks';
 import { batchHooks } from '../../hooks/batchHooks';
 import { clientHooks, clientJobHooks } from '../../hooks/clientHooks';
 import { toast } from '../../stores/toastStore';
 import Card from './Card';
+import { DueBadge } from './DueBadge';
+import { JobIcon } from '../client-jobs/Card';
 import { NewWorkOrderForm } from './Form';
 import type { NewWorkOrderValues } from './Form';
 
@@ -39,6 +60,18 @@ export default function Main() {
   const [adding, setAdding] = useState(searchParams.has('new'));
   const [showFilter, setShowFilter] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const { view, setView, views } = useListView('work-orders');
+  // Table columns chosen in the filter panel (desktop), remembered on this device
+  const table = useTableColumns('work-orders');
+
+  // Batches per work order, for the cards' Batches button and the table's Batches column (loaded only then)
+  const batches = batchHooks.useList({ enabled: view === 'cards' || (view === 'table' && table.isShown('batches')) });
+  const batchCounts = useMemo(() => {
+    if (!batches.data) return undefined;
+    const counts = new Map<string, number>();
+    for (const batch of batches.data) counts.set(batch.workOrderId, (counts.get(batch.workOrderId) ?? 0) + 1);
+    return counts;
+  }, [batches.data]);
 
   // Filters live in the address and stay applied when the panel closes; they show under the title.
   // A Client Job card's Work Orders button opens /work-orders?job={id}&status=active.
@@ -143,6 +176,20 @@ export default function Main() {
     navigate(`/work-orders/${created.id}`);
   };
 
+  const listFilter = (order: WorkOrder) =>
+    matchesSearch(search, workOrderNumber(order), order.reference, clientNames.get(order.clientId), jobById.get(order.clientJobId)?.name, ...bagLabelsFor(order)) &&
+    matchesStatusFilter(order, status) &&
+    (!clientFilter || order.clientId === clientFilter) &&
+    (!jobFilter || order.clientJobId === jobFilter);
+  const empty = <EmptyState icon={ClipboardList} title="No work orders yet" message="Create one with the + button at the top." />;
+  const noMatchMessage = 'No work orders match your search or filters.';
+  const columns = tableColumns(
+    (order) => workOrderName(jobById.get(order.clientJobId), clientNames.get(order.clientId)),
+    (order) => jobById.get(order.clientJobId),
+    (order) => clientNames.get(order.clientId),
+    (order) => (batchCounts ? (batchCounts.get(order.id) ?? 0) : undefined),
+  );
+
   return (
     <Page
       title="Work Orders"
@@ -151,6 +198,7 @@ export default function Main() {
       actions={
         <>
           <IconButton icon={Plus} label="New work order" active={adding} onClick={() => (adding ? closeForm() : setAdding(true))} />
+          {!adding && <ViewSwitcher view={view} views={views} onChange={setView} />}
           {!adding && (
             <IconButton
               icon={Search}
@@ -182,7 +230,11 @@ export default function Main() {
 
       {/* While adding, only the form is shown */}
       {!adding && showFilter && (
-        <FilterPanel onClear={filters.clear} canClear={filters.active}>
+        <FilterPanel
+          onClear={filters.clear}
+          canClear={filters.active}
+          footer={view === 'table' && <ColumnPicker choices={table.choices(columns)} onToggle={table.toggle} />}
+        >
           <FilterField label="Search">
             <Input
               compact
@@ -211,29 +263,129 @@ export default function Main() {
         </FilterPanel>
       )}
 
-      {!adding && (
+      {!adding && view === 'table' && (
+        <DataTable
+          query={orders}
+          getKey={(order) => order.id}
+          columns={table.visible(columns)}
+          rowLink={(order) => `/work-orders/${order.id}`}
+          filter={listFilter}
+          empty={empty}
+          noMatchMessage={noMatchMessage}
+        />
+      )}
+
+      {!adding && view !== 'table' && (
         <DataList
           query={orders}
           getKey={(order) => order.id}
-          filter={(order) =>
-            matchesSearch(search, workOrderNumber(order), order.reference, clientNames.get(order.clientId), jobById.get(order.clientJobId)?.name, ...bagLabelsFor(order)) &&
-            matchesStatusFilter(order, status) &&
-            (!clientFilter || order.clientId === clientFilter) &&
-            (!jobFilter || order.clientJobId === jobFilter)
+          layout={view === 'tiles' ? 'tiles' : 'list'}
+          filter={listFilter}
+          empty={empty}
+          noMatchMessage={noMatchMessage}
+          renderItem={(order) =>
+            view === 'tiles' ? (
+              <Tile
+                to={`/work-orders/${order.id}`}
+                title={workOrderName(jobById.get(order.clientJobId), clientNames.get(order.clientId))}
+                subtitle={workOrderNumber(order)}
+                avatar={<JobIcon job={{ jobType: jobById.get(order.clientJobId)?.jobType ?? 'residential' }} />}
+                badge={<Badge tone={WORK_ORDER_STATUS_TONES[order.status]}>{workOrderStatusLabel(order.status)}</Badge>}
+              />
+            ) : (
+              <Card
+                order={order}
+                clientName={clientNames.get(order.clientId)}
+                clientJob={jobById.get(order.clientJobId)}
+                batchCount={batchCounts ? (batchCounts.get(order.id) ?? 0) : undefined}
+                expanded={expandedId === order.id}
+                onToggle={() => setExpandedId((current) => (current === order.id ? null : order.id))}
+              />
+            )
           }
-          empty={<EmptyState icon={ClipboardList} title="No work orders yet" message="Create one with the + button at the top." />}
-          noMatchMessage="No work orders match your search or filters."
-          renderItem={(order) => (
-            <Card
-              order={order}
-              clientName={clientNames.get(order.clientId)}
-              clientJob={jobById.get(order.clientJobId)}
-              expanded={expandedId === order.id}
-              onToggle={() => setExpandedId((current) => (current === order.id ? null : order.id))}
-            />
-          )}
         />
       )}
     </Page>
   );
+}
+
+// Table view (desktop only): a row opens the work order; the client and the batch count are links of their own.
+// Due, number, the counts and status can be sorted.
+function tableColumns(
+  name: (order: WorkOrder) => string,
+  job: (order: WorkOrder) => ClientJob | undefined,
+  clientName: (order: WorkOrder) => string | undefined,
+  batchCount: (order: WorkOrder) => number | undefined,
+): TableColumn<WorkOrder>[] {
+  return [
+    {
+      key: 'name',
+      header: 'Work order',
+      sortValue: (order) => name(order),
+      render: (order) => (
+        <div className="flex items-center gap-2">
+          <span className="text-lg leading-none">{formatIcon(job(order)?.jobType ?? 'residential')}</span>
+          <span className="font-medium text-white">{name(order)}</span>
+        </div>
+      ),
+    },
+    {
+      key: 'number',
+      header: 'Number',
+      className: 'whitespace-nowrap',
+      sortValue: (order) => workOrderNumber(order),
+      render: (order) => workOrderNumber(order),
+    },
+    {
+      key: 'client',
+      header: 'Client',
+      sortValue: (order) => clientName(order),
+      render: (order) => {
+        const client = clientName(order);
+        if (!client) return <span className="text-muted-300">Unknown client</span>;
+        return (
+          <Link to={`/clients/${order.clientId}`} className={`-mx-2 ${cellLinkClass}`}>
+            {client}
+          </Link>
+        );
+      },
+    },
+    {
+      key: 'due',
+      header: 'Due',
+      className: 'whitespace-nowrap',
+      sortValue: (order) => order.dueDate,
+      render: (order) => (
+        <span className="flex items-center gap-2">
+          {formatDueDate(order.dueDate)} <DueBadge state={dueState(order)} />
+        </span>
+      ),
+    },
+    {
+      key: 'logistics',
+      header: 'Logistics',
+      sortValue: (order) => logisticsLabel(order.logistics),
+      render: (order) => (order.logistics === 'none' ? <span className="text-muted-300">–</span> : logisticsLabel(order.logistics)),
+    },
+    {
+      key: 'bags',
+      header: 'Bags',
+      className: 'text-center',
+      sortValue: (order) => order.bagsCount ?? 0,
+      render: (order) => <CountCell count={order.bagsCount ?? 0} />,
+    },
+    {
+      key: 'batches',
+      header: 'Batches',
+      className: 'text-center',
+      sortValue: (order) => batchCount(order) ?? 0,
+      render: (order) => <CountCell count={batchCount(order)} to={`/batches?order=${order.id}&status=all`} />,
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      sortValue: (order) => workOrderStatusLabel(order.status),
+      render: (order) => <Badge tone={WORK_ORDER_STATUS_TONES[order.status]}>{workOrderStatusLabel(order.status)}</Badge>,
+    },
+  ];
 }

@@ -9,7 +9,7 @@ import { ColumnPicker } from '../../components/ui/ColumnPicker';
 import { Panel, Tile } from '../../components/ui/Card';
 import { Avatar, Badge } from '../../components/ui/Badge';
 import { DataList } from '../../components/ui/DataList';
-import { DataTable } from '../../components/ui/DataTable';
+import { DataTable, cellLinkClass } from '../../components/ui/DataTable';
 import type { TableColumn } from '../../components/ui/DataTable';
 import { ViewSwitcher } from '../../components/ui/ListView';
 import { useListView } from '../../hooks/useListView';
@@ -216,7 +216,7 @@ export default function Main() {
   );
 }
 
-// Table view (desktop only): a row opens the contact; the linked client or vendor is a link of its own
+// Table view (desktop only): a row opens the contact; the parent (linked client or vendor) is a link of its own
 function tableColumns(linkedName: (contact: Contact) => string | undefined): TableColumn<Contact>[] {
   return [
     {
@@ -232,14 +232,14 @@ function tableColumns(linkedName: (contact: Contact) => string | undefined): Tab
     },
     {
       key: 'linked',
-      header: 'Linked to',
+      header: 'Parent',
       sortValue: (contact) => linkedName(contact),
       render: (contact) => {
         const name = linkedName(contact);
         const page = contact.clientId ? `/clients/${contact.clientId}` : contact.vendorId ? `/vendors/${contact.vendorId}` : undefined;
         if (!name || !page) return <span className="text-muted-300">Not linked</span>;
         return (
-          <Link to={page} className="hover:text-accent-300 hover:underline">
+          <Link to={page} className={`-mx-2 ${cellLinkClass}`}>
             {name}
           </Link>
         );

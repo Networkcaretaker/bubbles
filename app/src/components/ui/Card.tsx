@@ -2,7 +2,6 @@ import type { ComponentType, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { plural } from '../../functions/shared_functions';
 
 const panelClass =
   'rounded-xl border border-accent-500 bg-gradient-to-r from-brand-900/80 to-brand-500/90 p-3 transition-colors hover:border-accent-300';
@@ -118,6 +117,7 @@ type CardActionProps = {
   primary?: boolean; // The bright accent colour (like the workflow's "Mark as…" button), e.g. for "Open"
   count?: number; // A count next to the icon, e.g. "2 jobs" or "No jobs"; nothing while it's still loading
   countWord?: string; // What is counted, singular: "job" (default "item")
+  countPlural?: string; // When adding "s" is wrong: "batches"
 } & (
   | { to: string; href?: never; onClick?: never } // Page inside the app
   | { href: string; to?: never; onClick?: never } // Phone, email or external link
@@ -129,14 +129,14 @@ const plainActionClass = `${actionBase} from-brand-700/60 to-brand-800/60 text-a
 const primaryActionClass = `${actionBase} from-accent-700 to-accent-500 text-accent-50 hover:border-accent-300 hover:from-accent-600 hover:to-accent-400`;
 
 export function CardAction(props: CardActionProps) {
-  const { icon: Icon, label, to, href, onClick, primary = false, count, countWord = 'item' } = props;
+  const { icon: Icon, label, to, href, onClick, primary = false, count, countWord = 'item', countPlural = `${countWord}s` } = props;
   const disabled = 'disabled' in props ? props.disabled : false;
   const actionClass = primary ? primaryActionClass : plainActionClass;
   const content = (
     <>
       <Icon className="h-6 w-6" />
       {count !== undefined && (
-        <span className="text-sm font-semibold">{count === 0 ? `No ${countWord}s` : plural(count, countWord)}</span>
+        <span className="text-sm font-semibold">{count === 0 ? `No ${countPlural}` : `${count} ${count === 1 ? countWord : countPlural}`}</span>
       )}
     </>
   );

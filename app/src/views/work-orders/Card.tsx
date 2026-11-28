@@ -1,4 +1,4 @@
-import { Building2, CalendarClock, Info, Package, Truck } from 'lucide-react';
+import { Building2, CalendarClock, Info, Layers, Package, Truck } from 'lucide-react';
 import type { WorkOrder } from '../../types/work_order_interface';
 import type { ClientJob } from '../../types/client_job_interface';
 import { Card as BaseCard, CardAction, CardActions, CardSection, DetailRow } from '../../components/ui/Card';
@@ -20,11 +20,12 @@ interface CardProps {
   order: WorkOrder;
   clientName?: string;
   clientJob?: ClientJob;
+  batchCount?: number; // How many batches; undefined while loading
   expanded: boolean;
   onToggle: () => void;
 }
 
-export default function Card({ order, clientName, clientJob, expanded, onToggle }: CardProps) {
+export default function Card({ order, clientName, clientJob, batchCount, expanded, onToggle }: CardProps) {
   const counts = [
     order.bagsCount != null ? plural(order.bagsCount, 'bag') : null,
     order.itemsCount != null ? plural(order.itemsCount, 'item') : null,
@@ -51,7 +52,16 @@ export default function Card({ order, clientName, clientJob, expanded, onToggle 
         {counts.length > 0 && <DetailRow icon={Package}>{counts.join(' · ')}</DetailRow>}
       </CardSection>
       <CardActions>
-        <CardAction icon={Info} label={`Open ${workOrderNumber(order)}`} to={`/work-orders/${order.id}`} />
+        {/* Counts every batch of the order, so the list opens on all statuses */}
+        <CardAction
+          icon={Layers}
+          label={`${workOrderNumber(order)}'s batches`}
+          count={batchCount}
+          countWord="batch"
+          countPlural="batches"
+          to={`/batches?order=${order.id}&status=all`}
+        />
+        <CardAction icon={Info} label={`Open ${workOrderNumber(order)}`} primary to={`/work-orders/${order.id}`} />
       </CardActions>
     </BaseCard>
   );

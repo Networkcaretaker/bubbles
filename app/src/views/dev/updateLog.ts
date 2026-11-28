@@ -68,6 +68,18 @@ export const updates: UpdateDay[] = [
         text: 'On a computer, the filter panel of the Clients, Client Jobs, Contacts and Users tables has a row of tick boxes to choose which columns are shown. Each computer remembers its own choice.',
       },
       {
+        area: 'Work Orders',
+        text: 'Work orders can now be shown as cards, tiles or a table. Cards and the table show how many batches each order has; tap the number to see those batches.',
+      },
+      {
+        area: 'Batches',
+        text: 'Batches can now be shown as cards, tiles or a table, and use the new filters, including a Work order filter. The list still opens on active batches; "All" shows every one.',
+      },
+      {
+        area: 'Contacts',
+        text: 'In the table, the "Linked to" column is now called "Parent".',
+      },
+      {
         area: 'Tables',
         text: 'Counts in the Clients and Client Jobs tables can be clicked: a client\'s Jobs or Active orders, and a job\'s Active or Total orders, open that list already filtered.',
       },
