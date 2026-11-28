@@ -60,6 +60,10 @@ export const updates: UpdateDay[] = [
         text: 'Each client job card has a Work Orders button showing its active orders, e.g. "2 orders". It opens Work Orders showing just that job\'s active orders.',
       },
       {
+        area: 'Client Jobs',
+        text: 'The table view has two new columns: Active orders and Total orders for each job.',
+      },
+      {
         area: 'Clients',
         text: 'The Client Jobs button on a client card now reads e.g. "3 jobs" or "No jobs".',
       },

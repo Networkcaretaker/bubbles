@@ -11,7 +11,7 @@ import { FilterField, FilterPanel } from '../../components/ui/FilterPanel';
 import { Panel, Tile } from '../../components/ui/Card';
 import { Avatar, Badge } from '../../components/ui/Badge';
 import { DataList } from '../../components/ui/DataList';
-import { DataTable } from '../../components/ui/DataTable';
+import { CountCell, DataTable } from '../../components/ui/DataTable';
 import type { TableColumn } from '../../components/ui/DataTable';
 import { ViewSwitcher } from '../../components/ui/ListView';
 import { useListView } from '../../hooks/useListView';
@@ -224,12 +224,6 @@ function countByClient(records: { clientId?: string | null }[] = []): Map<string
   const counts = new Map<string, number>();
   for (const record of records) if (record.clientId) counts.set(record.clientId, (counts.get(record.clientId) ?? 0) + 1);
   return counts;
-}
-
-// A count cell: a dash for none, "…" while the counts are still loading
-function CountCell({ count }: { count: number | undefined }) {
-  if (count === undefined) return <span className="text-muted-300">…</span>;
-  return count ? <span className="font-medium text-white">{count}</span> : <span className="text-muted-300">–</span>;
 }
 
 // Table view (desktop only): a row opens the client. Name, type, the counts and status can be sorted.

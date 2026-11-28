@@ -133,3 +133,9 @@ export function TableAction({
     </a>
   );
 }
+
+// A count cell, e.g. a number of jobs: a dash for none, "…" while the counts are still loading
+export function CountCell({ count }: { count: number | undefined }) {
+  if (count === undefined) return <span className="text-muted-300">…</span>;
+  return count ? <span className="font-medium text-white">{count}</span> : <span className="text-muted-300">–</span>;
+}

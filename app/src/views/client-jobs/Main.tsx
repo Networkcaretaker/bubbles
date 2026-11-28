@@ -7,13 +7,15 @@ import { FilterSummary } from '../../components/ui/FilterSummary';
 import { FilterField, FilterPanel } from '../../components/ui/FilterPanel';
 import { Panel, Tile } from '../../components/ui/Card';
 import { DataList } from '../../components/ui/DataList';
-import { DataTable } from '../../components/ui/DataTable';
+import { CountCell, DataTable } from '../../components/ui/DataTable';
 import type { TableColumn } from '../../components/ui/DataTable';
 import { ViewSwitcher } from '../../components/ui/ListView';
 import { useListView } from '../../hooks/useListView';
 import { useUrlFilters } from '../../hooks/useUrlFilters';
 import { formatIcon } from '../../functions/shared_functions';
 import type { ClientJob, ClientJobStatus } from '../../types/client_job_interface';
+import type { WorkOrder } from '../../types/work_order_interface';
+import { isActiveWorkOrder } from '../../functions/work_order_functions';
 import type { JobType } from '../../types/client_interface';
 import { EmptyState } from '../../components/ui/States';
 import { Input, Select } from '../../components/ui/Form';
@@ -46,14 +48,18 @@ export default function Main() {
 
   const clientNames = useMemo(() => new Map(clients.map((client) => [client.id, client.name])), [clients]);
 
-  // Active work orders per job, for the cards' Work Orders button (loaded only in cards view)
+  // Work order counts per job, loaded only when a view shows them. Cards: active orders only (a lighter read).
+  // Table: every order, so it can show both active and total.
   const activeOrders = workOrderHooks.useActive({ enabled: view === 'cards' });
-  const orderCounts = useMemo(() => {
-    if (!activeOrders.data) return undefined;
-    const counts = new Map<string, number>();
-    for (const order of activeOrders.data) counts.set(order.clientJobId, (counts.get(order.clientJobId) ?? 0) + 1);
-    return counts;
-  }, [activeOrders.data]);
+  const allOrders = workOrderHooks.useList({ enabled: view === 'table' });
+  const orderCounts = useMemo(() => (activeOrders.data ? countByJob(activeOrders.data) : undefined), [activeOrders.data]);
+  const tableCounts = useMemo(
+    () =>
+      allOrders.data
+        ? { active: countByJob(allOrders.data.filter(isActiveWorkOrder)), total: countByJob(allOrders.data) }
+        : undefined,
+    [allOrders.data],
+  );
 
   // The applied filters in words, for the line under the title
   const summary = [
@@ -173,7 +179,11 @@ export default function Main() {
         <DataTable
           query={jobs}
           getKey={(job) => job.id}
-          columns={tableColumns(clientName)}
+          columns={tableColumns(
+            clientName,
+            (job) => (tableCounts ? (tableCounts.active.get(job.id) ?? 0) : undefined),
+            (job) => (tableCounts ? (tableCounts.total.get(job.id) ?? 0) : undefined),
+          )}
           rowLink={(job) => `/client-jobs/${job.id}`}
           filter={listFilter}
           empty={empty}
@@ -214,8 +224,20 @@ export default function Main() {
   );
 }
 
-// Table view (desktop only): a row opens the job; the client is a link of its own
-function tableColumns(clientName: (job: ClientJob) => string | undefined): TableColumn<ClientJob>[] {
+// Work orders per Client Job
+function countByJob(orders: WorkOrder[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const order of orders) counts.set(order.clientJobId, (counts.get(order.clientJobId) ?? 0) + 1);
+  return counts;
+}
+
+// Table view (desktop only): a row opens the job; the client is a link of its own.
+// Active orders = not handed back yet; Total = every order (both undefined while loading).
+function tableColumns(
+  clientName: (job: ClientJob) => string | undefined,
+  activeCount: (job: ClientJob) => number | undefined,
+  totalCount: (job: ClientJob) => number | undefined,
+): TableColumn<ClientJob>[] {
   return [
     {
       key: 'name',
@@ -242,6 +264,20 @@ function tableColumns(clientName: (job: ClientJob) => string | undefined): Table
           </Link>
         );
       },
+    },
+    {
+      key: 'active',
+      header: 'Active orders',
+      className: 'text-center whitespace-nowrap',
+      sortValue: (job) => activeCount(job) ?? 0,
+      render: (job) => <CountCell count={activeCount(job)} />,
+    },
+    {
+      key: 'total',
+      header: 'Total orders',
+      className: 'text-center whitespace-nowrap',
+      sortValue: (job) => totalCount(job) ?? 0,
+      render: (job) => <CountCell count={totalCount(job)} />,
     },
     {
       key: 'status',
