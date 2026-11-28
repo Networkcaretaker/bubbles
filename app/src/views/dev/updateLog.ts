@@ -76,6 +76,10 @@ export const updates: UpdateDay[] = [
         text: 'Batches can now be shown as cards, tiles or a table, and use the new filters, including a Work order filter. The list still opens on active batches; "All" shows every one.',
       },
       {
+        area: 'Machines',
+        text: 'Machines can now be shown as cards, tiles or a table, and filtered by type and status (free, running, out of service). A running machine\'s card shows what it is doing and the time left, with a Finish button.',
+      },
+      {
         area: 'Setup',
         text: 'Services, Items, Equipment, Products, Wash recipes, Delivery zones and Vendors now have cards, tiles and a table, with the same filters as the other lists.',
       },

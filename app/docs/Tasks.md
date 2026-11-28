@@ -55,14 +55,19 @@ The workflow spec is [workflow.md](workflow.md).
 - [ ] What the gestor handles, VeriFactu
 
 ## Tweaks
-- [ ] List filters (2026-11-28): filters stay on when the panel closes, shown under the page title; compact panel
-      (one row on desktop). Shared pieces: `useUrlFilters`, `FilterSummary`, `FilterPanel`. Done on Client Jobs,
-      Users, Contacts, Clients, Work Orders, Batches, Quotes, Invoices, Payments and the setup lists (Services,
-      Items, Equipment, Products, Wash recipes, Delivery zones, Vendors). Not planned: Labels, Logos, QR codes
+- [x] List layouts (2026-11-28): every list section on one pattern. Filters stay on when the panel closes and show
+      under the page title (`useUrlFilters`, `FilterSummary`, compact `FilterPanel`); cards / tiles / table
+      (`ViewSwitcher`, `DataTable`) with a column choice saved per device (`useTableColumns`, `ColumnPicker`);
+      the card button that opens the record is primary and last; counts link to the filtered list (`CountCell`).
+      Done: Clients, Client Jobs, Contacts, Users, Work Orders, Batches, Machines, Quotes, Invoices, Payments (with
+      a payment page), Services, Items, Equipment, Products, Wash recipes, Delivery zones, Vendors.
+      Left as they are: Labels, Logos, QR codes. Logistics and Outsourcing later, with their own ideas (James)
+- [ ] Next: wizards (James, 2026-11-28, to discuss after deploying)
 - [x] Dev → Updates (2026-11-28): day-by-day update log for people using the app, in `views/dev/updateLog.ts`.
       Add the day's changes before each commit
 
 ## Later
+- [ ] Delivery zone filter on Client Jobs, so a zone's Client Jobs count (Delivery zones table) can link to them
 - [ ] Client Job status set by the app (James, 2026-11-24): Active while it has an active work order (not collected /
       delivered), Silent when it has none; Pending and Inactive stay manual. Today only Pending → Active happens (first
       work order). Likely a Cloud Function on work order changes, plus a one-off pass over existing jobs
