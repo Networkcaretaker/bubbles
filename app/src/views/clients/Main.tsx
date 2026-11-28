@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, Footprints, Plus, Search } from 'lucide-react';
+import { Building2, Footprints, Plus, Search, WandSparkles } from 'lucide-react';
 import { WalkInForm } from './BillingForms';
+import { ClientWizard } from './ClientWizard';
 import type { WalkInValues } from './BillingForms';
 import { Page } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
@@ -47,6 +48,7 @@ export default function Main() {
   const { q: search, status, type: clientType } = filters.values;
 
   const [adding, setAdding] = useState<'full' | 'walk-in' | null>(null);
+  const [wizard, setWizard] = useState(false); // The step-by-step Add client wizard (full screen)
   const [showFilter, setShowFilter] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const { view, setView, views } = useListView('clients');
@@ -120,6 +122,7 @@ export default function Main() {
               options={[
                 { key: 'full', label: 'New client', icon: Building2, onSelect: () => setAdding('full') },
                 { key: 'walk-in', label: 'Walk-in', icon: Footprints, onSelect: () => setAdding('walk-in') },
+                { key: 'wizard', label: 'Client wizard', icon: WandSparkles, onSelect: () => setWizard(true) },
               ]}
             />
           )}
@@ -141,7 +144,8 @@ export default function Main() {
           <div className="space-y-3">
             <p className="text-lg font-bold text-white">New client</p>
             <DetailsForm
-              initial={{ name: '', clientType: 'residential', status: 'active' }}
+              initial={{ name: '', clientType: 'residential', status: 'prospect' }}
+              hideStatus
               onSubmit={handleAdd}
               onCancel={() => setAdding(null)}
               submitLabel="Add client"
@@ -226,6 +230,8 @@ export default function Main() {
           }
         />
       )}
+
+      {wizard && <ClientWizard onClose={() => setWizard(false)} />}
     </Page>
   );
 }

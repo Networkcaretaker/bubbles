@@ -62,7 +62,15 @@ The workflow spec is [workflow.md](workflow.md).
       Done: Clients, Client Jobs, Contacts, Users, Work Orders, Batches, Machines, Quotes, Invoices, Payments (with
       a payment page), Services, Items, Equipment, Products, Wash recipes, Delivery zones, Vendors.
       Left as they are: Labels, Logos, QR codes. Logistics and Outsourcing later, with their own ideas (James)
-- [ ] Next: wizards (James, 2026-11-28, to discuss after deploying)
+- [ ] Wizards (James, 2026-11-28): step-by-step adding for phones, opened from a section's + menu; the usual forms
+      stay. Full screen on every device, saved once at the end, optional steps can be skipped. Shared pieces:
+      `components/wizard` (`useWizardSteps`: steps, Previous = phone back button; `WizardScreen`: progress, fixed
+      buttons, big choices, review, done). Pattern from solid-slabs' add-card and inspection wizards
+  - [x] Add client: type → name → contact → address → billing → first Client Job (Pending) → review → done
+  - [ ] Add Client Job
+  - [ ] Question for James: enquiry clients (quote quick add, 8h) are Prospect with a Pending job until their first
+        work order; a job added to them later (e.g. from the quote form) now makes them Active. Keep, or change?
+- [x] New clients start as Prospect; a Client Job makes them Active (form, wizard, adding a job). Walk-ins are Active
 - [x] Dev → Updates (2026-11-28): day-by-day update log for people using the app, in `views/dev/updateLog.ts`.
       Add the day's changes before each commit
 

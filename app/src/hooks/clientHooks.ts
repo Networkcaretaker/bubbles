@@ -3,6 +3,9 @@ import { createCrudHooks } from './createCrudHooks';
 import { clientService } from '../services/client_service';
 import { contactService } from '../services/contact_service';
 import { clientJobService } from '../services/client_job_service';
+import type { NewRecord } from '../services/firebase/crud';
+import type { Client } from '../types/client_interface';
+import type { ClientJob } from '../types/client_job_interface';
 
 export const clientHooks = {
   ...createCrudHooks('clients', clientService),
@@ -34,6 +37,19 @@ export const clientHooks = {
   },
 
   // Walk-in quick add: creates a client and its "General" Client Job, so refresh both
+  // The Add client wizard: the client and, if added, its first Client Job, saved together
+  useCreateWithJob() {
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationFn: ({ client, job }: { client: NewRecord<Client>; job: Pick<ClientJob, 'name' | 'jobType'> | null }) =>
+        clientService.createWithJob(client, job),
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ['client-jobs'] });
+        return queryClient.invalidateQueries({ queryKey: ['clients'] });
+      },
+    });
+  },
+
   useQuickAddWalkIn() {
     const queryClient = useQueryClient();
     return useMutation({
@@ -46,8 +62,22 @@ export const clientHooks = {
   },
 };
 
+const clientJobCrud = createCrudHooks('client-jobs', clientJobService);
+
 export const clientJobHooks = {
-  ...createCrudHooks('client-jobs', clientJobService),
+  ...clientJobCrud,
+
+  // Adding a job can make its Prospect client Active, so the clients refresh too
+  useCreate() {
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationFn: clientJobService.create,
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ['clients'] });
+        return queryClient.invalidateQueries({ queryKey: clientJobCrud.keys.all });
+      },
+    });
+  },
 
   // Client Jobs linked to one client. Refreshes automatically after any Client Job change.
   useForClient(clientId: string | undefined) {

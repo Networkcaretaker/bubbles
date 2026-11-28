@@ -76,6 +76,14 @@ export const updates: UpdateDay[] = [
         text: 'Batches can now be shown as cards, tiles or a table, and use the new filters, including a Work order filter. The list still opens on active batches; "All" shows every one.',
       },
       {
+        area: 'Clients',
+        text: 'New "Client wizard" on the + button: add a client step by step, made for phones. Type, name, contact, address, billing and their first Client Job; only the type and name are needed. Everything is checked on one screen before saving.',
+      },
+      {
+        area: 'Clients',
+        text: 'New clients start as Prospect and become Active once they have a Client Job. The Status choice has gone from the New client form (it is still on the edit form). Walk-ins are Active straight away, as they get a General job.',
+      },
+      {
         area: 'Machines',
         text: 'Machines can now be shown as cards, tiles or a table, and filtered by type and status (free, running, out of service). A running machine\'s card shows what it is doing and the time left, with a Finish button.',
       },

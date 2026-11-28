@@ -35,6 +35,22 @@ export const CLIENT_TYPE_OPTIONS: { value: ClientType; label: string }[] = [
   { value: 'other', label: 'Other' },
 ];
 
+// An emoji per client type, for big choice buttons (e.g. the Add client wizard), like the Client Job types have
+export const CLIENT_TYPE_ICONS: Record<ClientType, string> = {
+  residential: '🏠',
+  individual: '👤',
+  'private-yacht': '🛥️',
+  'yacht-charters': '⛵',
+  'yacht-cleaning': '🧽',
+  'yacht-maintenance': '🔧',
+  'property-management': '🏘️',
+  'hotel-resort': '🏨',
+  restaurant: '🍽️',
+  'sport-club': '🏅',
+  corporate: '🏢',
+  other: '✳️',
+};
+
 export const JOB_TYPE_OPTIONS: { value: JobType; label: string }[] = [
   { value: 'general', label: '🧺 General' },
   { value: 'residential', label: '🏠 Residential' },

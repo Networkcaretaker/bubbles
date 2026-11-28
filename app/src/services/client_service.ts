@@ -11,9 +11,10 @@ import { NEW_CLIENT_DEFAULTS, NEW_CLIENT_JOB_DEFAULTS } from '../functions/clien
 
 const base = createCrudService<Client>('clients', { label: 'client', sort: [orderBy('name')] });
 
-// A client and its first Client Job, created together (one write), with the usual defaults
+// A client and its first Client Job, created together (one write), with the usual defaults.
+// The client can also bring its other details (email, address, billing…), e.g. from the Add client wizard.
 async function addClientWithJob(
-  clientValues: Pick<Client, 'name' | 'phone' | 'clientType' | 'status'>,
+  clientValues: Pick<Client, 'name' | 'phone' | 'clientType' | 'status'> & Partial<NewRecord<Client>>,
   jobValues: Pick<ClientJob, 'name' | 'jobType' | 'status'>,
   action: string,
 ): Promise<{ client: Client; job: ClientJob }> {
@@ -30,8 +31,8 @@ async function addClientWithJob(
       id: clientRef.id,
       name: clientValues.name.trim(),
       phone: (clientValues.phone ?? '').trim(),
-      email: '',
-      address: {},
+      email: clientValues.email ?? '',
+      address: clientValues.address ?? {},
       timestamp,
       createdBy,
       updatedBy: createdBy,
@@ -86,6 +87,14 @@ export const clientService = {
       { name: values.jobName, jobType: values.jobType, status: 'pending' },
       'add the new client',
     );
+  },
+
+  // The Add client wizard: the client with everything entered and, if one was added, its first Client Job
+  // (Pending until its first work order), saved together. Returns both (job null when none was added).
+  async createWithJob(client: NewRecord<Client>, job: Pick<ClientJob, 'name' | 'jobType'> | null): Promise<{ client: Client; job: ClientJob | null }> {
+    if (!job) return { client: await clientService.create(client), job: null };
+    if (!job.name.trim()) throw new AppError('Enter a name for the Client Job', 'invalid');
+    return addClientWithJob(client, { ...job, status: 'pending' }, 'add the client');
   },
 
   // Deletes the client and its Client Jobs, and unlinks its contacts (contacts are kept). All in one go.

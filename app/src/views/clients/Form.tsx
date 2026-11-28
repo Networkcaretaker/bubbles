@@ -8,7 +8,7 @@ import { CLIENT_STATUS_OPTIONS, CLIENT_TYPE_OPTIONS } from '../../functions/clie
 import type { SectionFormProps } from '../../components/ui/Form';
 import { isValidEmail } from '../../functions/shared_functions';
 
-// ---------- Details: name, type, status (also used to add a new client) ----------
+// ---------- Details: name, type, status (also used to add a new client, without the status) ----------
 
 export interface DetailsValues {
   name: string;
@@ -16,7 +16,15 @@ export interface DetailsValues {
   status: ClientStatus;
 }
 
-export function DetailsForm({ initial, onSubmit, onCancel, submitLabel = 'Save', submitting }: SectionFormProps<DetailsValues>) {
+// hideStatus: adding a client. New clients start as Prospect, and become Active when they get a Client Job.
+export function DetailsForm({
+  initial,
+  onSubmit,
+  onCancel,
+  submitLabel = 'Save',
+  submitting,
+  hideStatus = false,
+}: SectionFormProps<DetailsValues> & { hideStatus?: boolean }) {
   const [values, setValues] = useState(initial);
   const [nameError, setNameError] = useState<string>();
 
@@ -29,31 +37,48 @@ export function DetailsForm({ initial, onSubmit, onCancel, submitLabel = 'Save',
     await onSubmit({ ...values, name: values.name.trim() });
   };
 
+  const nameField = (
+    <Field label="Name" required error={nameError}>
+      <Input
+        value={values.name}
+        onChange={(e) => setValues({ ...values, name: e.target.value })}
+        aria-invalid={Boolean(nameError)}
+      />
+    </Field>
+  );
+  const typeField = (
+    <Field label="Type">
+      <Select
+        options={CLIENT_TYPE_OPTIONS}
+        value={values.clientType}
+        onChange={(e) => setValues({ ...values, clientType: e.target.value as ClientType })}
+      />
+    </Field>
+  );
+
+  // Adding (no status): name and type side by side on a computer. Editing: the name, then type and status.
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-3">
-      <Field label="Name" required error={nameError}>
-        <Input
-          value={values.name}
-          onChange={(e) => setValues({ ...values, name: e.target.value })}
-          aria-invalid={Boolean(nameError)}
-        />
-      </Field>
-      <FieldRow>
-        <Field label="Type">
-          <Select
-            options={CLIENT_TYPE_OPTIONS}
-            value={values.clientType}
-            onChange={(e) => setValues({ ...values, clientType: e.target.value as ClientType })}
-          />
-        </Field>
-        <Field label="Status">
-          <Select
-            options={CLIENT_STATUS_OPTIONS}
-            value={values.status}
-            onChange={(e) => setValues({ ...values, status: e.target.value as ClientStatus })}
-          />
-        </Field>
-      </FieldRow>
+      {hideStatus ? (
+        <FieldRow>
+          {nameField}
+          {typeField}
+        </FieldRow>
+      ) : (
+        <>
+          {nameField}
+          <FieldRow>
+            {typeField}
+            <Field label="Status">
+              <Select
+                options={CLIENT_STATUS_OPTIONS}
+                value={values.status}
+                onChange={(e) => setValues({ ...values, status: e.target.value as ClientStatus })}
+              />
+            </Field>
+          </FieldRow>
+        </>
+      )}
       <FormActions onCancel={onCancel} submitting={submitting} submitLabel={submitLabel} />
     </form>
   );
