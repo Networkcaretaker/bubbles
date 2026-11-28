@@ -40,6 +40,10 @@ export const updates: UpdateDay[] = [
         text: 'The filter line sits closer to the page title. On a phone, the clear button is a full-width "Clear filters" button at the bottom of the filter panel.',
       },
       {
+        area: 'Users, Contacts, Clients',
+        text: 'The same filters as Client Jobs: they stay on when the panel is closed, show under the page title, and use the smaller filter panel.',
+      },
+      {
         area: 'Menu',
         text: 'Trips is now shown as Logistics. The Logistics app link has been removed from Apps.',
       },

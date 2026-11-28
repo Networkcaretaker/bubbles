@@ -5,6 +5,8 @@ import { WalkInForm } from './BillingForms';
 import type { WalkInValues } from './BillingForms';
 import { Page } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
+import { FilterSummary } from '../../components/ui/FilterSummary';
+import { FilterField, FilterPanel } from '../../components/ui/FilterPanel';
 import { Panel, Tile } from '../../components/ui/Card';
 import { Avatar, Badge } from '../../components/ui/Badge';
 import { DataList } from '../../components/ui/DataList';
@@ -12,8 +14,9 @@ import { DataTable } from '../../components/ui/DataTable';
 import type { TableColumn } from '../../components/ui/DataTable';
 import { ViewSwitcher } from '../../components/ui/ListView';
 import { useListView } from '../../hooks/useListView';
+import { useUrlFilters } from '../../hooks/useUrlFilters';
 import { EmptyState } from '../../components/ui/States';
-import { Field, FieldRow, Input, Select } from '../../components/ui/Form';
+import { Input, Select } from '../../components/ui/Form';
 import { matchesSearch } from '../../lib/search';
 import {
   CLIENT_STATUS_OPTIONS,
@@ -22,7 +25,7 @@ import {
   clientStatusLabel,
   clientTypeLabel,
 } from '../../functions/client_functions';
-import type { Client } from '../../types/client_interface';
+import type { Client, ClientStatus, ClientType } from '../../types/client_interface';
 import { clientHooks, clientJobHooks } from '../../hooks/clientHooks';
 import { workOrderHooks } from '../../hooks/workOrderHooks';
 import { toast } from '../../stores/toastStore';
@@ -36,11 +39,12 @@ export default function Main() {
   const createClient = clientHooks.useCreate();
   const quickAdd = clientHooks.useQuickAddWalkIn();
 
+  // Filters live in the address and stay applied when the panel closes; they show under the title
+  const filters = useUrlFilters(['q', 'status', 'type']);
+  const { q: search, status, type: clientType } = filters.values;
+
   const [adding, setAdding] = useState<'full' | 'walk-in' | null>(null);
   const [showFilter, setShowFilter] = useState(false);
-  const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('');
-  const [clientType, setClientType] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const { view, setView, views } = useListView('clients');
 
@@ -51,15 +55,11 @@ export default function Main() {
   const jobCounts = useMemo(() => (jobs.data ? countByClient(jobs.data) : undefined), [jobs.data]);
   const orderCounts = useMemo(() => (activeOrders.data ? countByClient(activeOrders.data) : undefined), [activeOrders.data]);
 
-  const toggleFilter = () => {
-    // Closing the filter also clears it, so nothing stays hidden by accident
-    if (showFilter) {
-      setSearch('');
-      setStatus('');
-      setClientType('');
-    }
-    setShowFilter(!showFilter);
-  };
+  const summary = [
+    search && `“${search}”`,
+    clientType && clientTypeLabel(clientType as ClientType),
+    status && clientStatusLabel(status as ClientStatus),
+  ].filter((part): part is string => Boolean(part));
 
   const listFilter = (client: Client) =>
     matchesSearch(search, client.name, client.email, client.phone) &&
@@ -96,6 +96,7 @@ export default function Main() {
     <Page
       title="Clients"
       icon={Building2}
+      subtitle={!adding && <FilterSummary parts={summary} onOpen={() => setShowFilter(true)} onClear={filters.clear} />}
       actions={
         <>
           <IconButton
@@ -106,7 +107,15 @@ export default function Main() {
           />
           <IconButton icon={Plus} label="Add client" active={adding === 'full'} onClick={() => setAdding(adding === 'full' ? null : 'full')} />
           {!adding && <ViewSwitcher view={view} views={views} onChange={setView} />}
-          {!adding && <IconButton icon={Search} label="Search and filter" active={showFilter} onClick={toggleFilter} />}
+          {!adding && (
+            <IconButton
+              icon={Search}
+              label="Search and filter"
+              active={showFilter}
+              dot={filters.active && !showFilter}
+              onClick={() => setShowFilter(!showFilter)}
+            />
+          )}
         </>
       }
     >
@@ -136,27 +145,24 @@ export default function Main() {
 
       {/* While adding, only the form is shown */}
       {!adding && showFilter && (
-        <Panel>
-          <div className="space-y-3">
-            <Field label="Search">
-              <Input
-                type="search"
-                placeholder="Name, email or phone…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                autoFocus
-              />
-            </Field>
-            <FieldRow>
-              <Field label="Status">
-                <Select placeholder="All" options={CLIENT_STATUS_OPTIONS} value={status} onChange={(e) => setStatus(e.target.value)} />
-              </Field>
-              <Field label="Type">
-                <Select placeholder="All" options={CLIENT_TYPE_OPTIONS} value={clientType} onChange={(e) => setClientType(e.target.value)} />
-              </Field>
-            </FieldRow>
-          </div>
-        </Panel>
+        <FilterPanel onClear={filters.clear} canClear={filters.active}>
+          <FilterField label="Search" wide>
+            <Input
+              compact
+              type="search"
+              placeholder="Name, email or phone…"
+              value={search}
+              onChange={(e) => filters.set('q', e.target.value)}
+              autoFocus
+            />
+          </FilterField>
+          <FilterField label="Type">
+            <Select compact placeholder="All" options={CLIENT_TYPE_OPTIONS} value={clientType} onChange={(e) => filters.set('type', e.target.value)} />
+          </FilterField>
+          <FilterField label="Status">
+            <Select compact placeholder="All" options={CLIENT_STATUS_OPTIONS} value={status} onChange={(e) => filters.set('status', e.target.value)} />
+          </FilterField>
+        </FilterPanel>
       )}
 
       {!adding && view === 'table' && (

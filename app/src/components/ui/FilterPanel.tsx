@@ -34,10 +34,11 @@ export function FilterPanel({ onClear, canClear, children }: FilterPanelProps) {
   );
 }
 
-// A small label over a compact control; shares the row equally on desktop
-export function FilterField({ label, children }: { label: string; children: ReactNode }) {
+// A small label over a compact control; shares the row equally on desktop.
+// wide: takes the full width on a phone (e.g. Search, when the other fields are an even number)
+export function FilterField({ label, wide = false, children }: { label: string; wide?: boolean; children: ReactNode }) {
   return (
-    <label className="block min-w-0 md:flex-1">
+    <label className={`block min-w-0 md:flex-1 ${wide ? 'col-span-2 md:col-span-1' : ''}`}>
       <span className="mb-0.5 block text-[11px] font-medium text-accent-400">{label}</span>
       {children}
     </label>

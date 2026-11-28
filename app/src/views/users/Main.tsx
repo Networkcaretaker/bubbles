@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Search, UserCog, UserPlus } from 'lucide-react';
 import { Page } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
+import { FilterSummary } from '../../components/ui/FilterSummary';
+import { FilterField, FilterPanel } from '../../components/ui/FilterPanel';
 import { Panel, Tile } from '../../components/ui/Card';
 import { Avatar, Badge } from '../../components/ui/Badge';
 import { DataList } from '../../components/ui/DataList';
@@ -9,13 +11,15 @@ import { DataTable } from '../../components/ui/DataTable';
 import type { TableColumn } from '../../components/ui/DataTable';
 import { ViewSwitcher } from '../../components/ui/ListView';
 import { useListView } from '../../hooks/useListView';
+import { useUrlFilters } from '../../hooks/useUrlFilters';
 import { EmptyState } from '../../components/ui/States';
-import { Field, FieldRow, Input, Select } from '../../components/ui/Form';
+import { Input, Select } from '../../components/ui/Form';
+import { labelFrom } from '../../functions/shared_functions';
 import { matchesSearch } from '../../lib/search';
 import { ROLE_OPTIONS, ROLE_TONES, USER_STATUS_OPTIONS, displayNameFrom, permissionsFor, roleLabel, userStatus } from '../../functions/user_functions';
 import { useCurrentUser, userHooks } from '../../hooks/userHooks';
 import { toast } from '../../stores/toastStore';
-import type { AppUser } from '../../types/user_interface';
+import type { AppUser, UserRole, UserStatus } from '../../types/user_interface';
 import Card from './Card';
 import Form from './Form';
 import type { UserFormValues } from './Form';
@@ -26,23 +30,20 @@ export default function Main() {
   const { data: me } = useCurrentUser();
   const permissions = me ? permissionsFor(me) : null;
 
+  // Filters live in the address and stay applied when the panel closes; they show under the title
+  const filters = useUrlFilters(['q', 'role', 'status']);
+  const { q: search, role, status } = filters.values;
+
   const [adding, setAdding] = useState(false);
   const [showFilter, setShowFilter] = useState(false);
-  const [search, setSearch] = useState('');
-  const [role, setRole] = useState('');
-  const [status, setStatus] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const { view, setView, views } = useListView('users');
 
-  const toggleFilter = () => {
-    // Closing the filter also clears it, so nothing stays hidden by accident
-    if (showFilter) {
-      setSearch('');
-      setRole('');
-      setStatus('');
-    }
-    setShowFilter(!showFilter);
-  };
+  const summary = [
+    search && `“${search}”`,
+    role && roleLabel(role as UserRole),
+    status && labelFrom(USER_STATUS_OPTIONS, status as UserStatus),
+  ].filter((part): part is string => Boolean(part));
 
   const toggleCard = (id: string) => {
     setExpandedId((current) => (current === id ? null : id));
@@ -68,6 +69,7 @@ export default function Main() {
     <Page
       title="Users"
       icon={UserCog}
+      subtitle={!adding && <FilterSummary parts={summary} onOpen={() => setShowFilter(true)} onClear={filters.clear} />}
       actions={
         <>
           {permissions?.canCreateUsers && (
@@ -75,7 +77,13 @@ export default function Main() {
           )}
           {!adding && <ViewSwitcher view={view} views={views} onChange={setView} />}
           {!adding && (
-            <IconButton icon={Search} label="Search and filter" active={showFilter} onClick={toggleFilter} />
+            <IconButton
+              icon={Search}
+              label="Search and filter"
+              active={showFilter}
+              dot={filters.active && !showFilter}
+              onClick={() => setShowFilter(!showFilter)}
+            />
           )}
         </>
       }
@@ -91,25 +99,24 @@ export default function Main() {
 
       {/* While adding a user, only the form is shown */}
       {!adding && showFilter && (
-        <Panel>
-          <FieldRow>
-            <Field label="Search">
-              <Input
-                type="search"
-                placeholder="Name, email or phone…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                autoFocus
-              />
-            </Field>
-            <Field label="Role">
-              <Select placeholder="All roles" options={ROLE_OPTIONS} value={role} onChange={(e) => setRole(e.target.value)} />
-            </Field>
-            <Field label="Status">
-              <Select placeholder="All" options={USER_STATUS_OPTIONS} value={status} onChange={(e) => setStatus(e.target.value)} />
-            </Field>
-          </FieldRow>
-        </Panel>
+        <FilterPanel onClear={filters.clear} canClear={filters.active}>
+          <FilterField label="Search" wide>
+            <Input
+              compact
+              type="search"
+              placeholder="Name, email or phone…"
+              value={search}
+              onChange={(e) => filters.set('q', e.target.value)}
+              autoFocus
+            />
+          </FilterField>
+          <FilterField label="Role">
+            <Select compact placeholder="All roles" options={ROLE_OPTIONS} value={role} onChange={(e) => filters.set('role', e.target.value)} />
+          </FilterField>
+          <FilterField label="Status">
+            <Select compact placeholder="All" options={USER_STATUS_OPTIONS} value={status} onChange={(e) => filters.set('status', e.target.value)} />
+          </FilterField>
+        </FilterPanel>
       )}
 
       {!adding && view === 'table' && (

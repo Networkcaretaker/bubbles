@@ -56,8 +56,8 @@ The workflow spec is [workflow.md](workflow.md).
 
 ## Tweaks
 - [ ] List filters (2026-11-28): filters stay on when the panel closes, shown under the page title; compact panel
-      (one row on desktop). Shared pieces: `useUrlFilters`, `FilterSummary`, `FilterPanel`. Done on Client Jobs;
-      the other lists still to move over
+      (one row on desktop). Shared pieces: `useUrlFilters`, `FilterSummary`, `FilterPanel`. Done on Client Jobs,
+      Users, Contacts and Clients; the other lists still to move over
 - [x] Dev → Updates (2026-11-28): day-by-day update log for people using the app, in `views/dev/updateLog.ts`.
       Add the day's changes before each commit
 
