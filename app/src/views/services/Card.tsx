@@ -36,7 +36,7 @@ export default function Card({ service, expanded, onToggle }: CardProps) {
       </CardSection>
       {service.description && <CardSection>{service.description}</CardSection>}
       <CardActions>
-        <CardAction icon={Info} label={`Open ${service.name}`} to={`/services/${service.id}`} />
+        <CardAction icon={Info} label={`Open ${service.name}`} primary to={`/services/${service.id}`} />
       </CardActions>
     </BaseCard>
   );

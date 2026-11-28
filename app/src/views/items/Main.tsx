@@ -3,10 +3,22 @@ import { Link, useNavigate } from 'react-router-dom';
 import { AlertTriangle, ChevronDown, Plus, Search, Shirt } from 'lucide-react';
 import { Page } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
-import { Panel } from '../../components/ui/Card';
+import { Panel, Tile } from '../../components/ui/Card';
+import { Avatar, Badge } from '../../components/ui/Badge';
+import { FilterSummary } from '../../components/ui/FilterSummary';
+import { FilterField, FilterPanel } from '../../components/ui/FilterPanel';
+import { ColumnPicker } from '../../components/ui/ColumnPicker';
+import { CountCell, DataTable } from '../../components/ui/DataTable';
+import type { TableColumn } from '../../components/ui/DataTable';
+import { ViewSwitcher } from '../../components/ui/ListView';
+import { useListView } from '../../hooks/useListView';
+import { useTableColumns } from '../../hooks/useTableColumns';
+import { useUrlFilters } from '../../hooks/useUrlFilters';
+import { labelFrom } from '../../functions/shared_functions';
+import { dryingLabel, formatProcess, itemSizeLabel, usualServices } from '../../functions/catalog_functions';
 import { DataList } from '../../components/ui/DataList';
 import { EmptyState } from '../../components/ui/States';
-import { Field, FieldRow, Input, Select } from '../../components/ui/Form';
+import { Input, Select } from '../../components/ui/Form';
 import { matchesSearch } from '../../lib/search';
 import { ITEM_CATEGORY_OPTIONS, STATUS_OPTIONS, catalogueIssues, itemCategoryLabel } from '../../functions/catalog_functions';
 import type { CatalogItem } from '../../types/item_interface';
@@ -54,22 +66,16 @@ export default function Main() {
 
   const [adding, setAdding] = useState(false);
   const [showFilter, setShowFilter] = useState(false);
-  const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('');
-  const [status, setStatus] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const { view, setView, views } = useListView('items');
+  // Table columns chosen in the filter panel (desktop), remembered on this device
+  const table = useTableColumns('items');
+
+  // Filters live in the address and stay applied when the panel closes; they show under the title
+  const filters = useUrlFilters(['q', 'category', 'status']);
+  const { q: search, category, status } = filters.values;
 
   const serviceById = useMemo(() => new Map(services.map((service) => [service.id, service])), [services]);
-
-  const toggleFilter = () => {
-    // Closing the filter also clears it, so nothing stays hidden by accident
-    if (showFilter) {
-      setSearch('');
-      setCategory('');
-      setStatus('');
-    }
-    setShowFilter(!showFilter);
-  };
 
   // New items start with the basics; sizes and prices are added on their page
   const handleAdd = async (details: ItemDetailsValues) => {
@@ -83,14 +89,38 @@ export default function Main() {
     navigate(`/items/${created.id}`);
   };
 
+  const summary = [
+    search && `“${search}”`,
+    category && labelFrom<string>(ITEM_CATEGORY_OPTIONS, category),
+    status && labelFrom<string>(STATUS_OPTIONS, status),
+  ].filter((part): part is string => Boolean(part));
+
+  const listFilter = (item: CatalogItem) =>
+    matchesSearch(search, item.name, itemCategoryLabel(item.category)) &&
+    (!category || item.category === category) &&
+    (!status || item.status === status);
+  const empty = <EmptyState icon={Shirt} title="No items yet" message="Add an item with the + button at the top." />;
+  const noMatchMessage = 'No items match your search or filters.';
+  const columns = tableColumns(serviceById);
+
   return (
     <Page
       title="Items"
       icon={Shirt}
+      subtitle={!adding && <FilterSummary parts={summary} onOpen={() => setShowFilter(true)} onClear={filters.clear} />}
       actions={
         <>
           <IconButton icon={Plus} label="Add item" active={adding} onClick={() => setAdding(!adding)} />
-          {!adding && <IconButton icon={Search} label="Search and filter" active={showFilter} onClick={toggleFilter} />}
+          {!adding && <ViewSwitcher view={view} views={views} onChange={setView} />}
+          {!adding && (
+            <IconButton
+              icon={Search}
+              label="Search and filter"
+              active={showFilter}
+              dot={filters.active && !showFilter}
+              onClick={() => setShowFilter(!showFilter)}
+            />
+          )}
         </>
       }
     >
@@ -113,44 +143,101 @@ export default function Main() {
 
       {/* While adding, only the form is shown */}
       {!adding && showFilter && (
-        <Panel>
-          <div className="space-y-3">
-            <Field label="Search">
-              <Input type="search" placeholder="Item name…" value={search} onChange={(e) => setSearch(e.target.value)} autoFocus />
-            </Field>
-            <FieldRow>
-              <Field label="Category">
-                <Select placeholder="All" options={ITEM_CATEGORY_OPTIONS} value={category} onChange={(e) => setCategory(e.target.value)} />
-              </Field>
-              <Field label="Status">
-                <Select placeholder="All" options={STATUS_OPTIONS} value={status} onChange={(e) => setStatus(e.target.value)} />
-              </Field>
-            </FieldRow>
-          </div>
-        </Panel>
+        <FilterPanel
+          onClear={filters.clear}
+          canClear={filters.active}
+          footer={view === 'table' && <ColumnPicker choices={table.choices(columns)} onToggle={table.toggle} />}
+        >
+          <FilterField label="Search" wide>
+            <Input compact type="search" placeholder="Item name…" value={search} onChange={(e) => filters.set('q', e.target.value)} autoFocus />
+          </FilterField>
+          <FilterField label="Category">
+            <Select compact placeholder="All" options={ITEM_CATEGORY_OPTIONS} value={category} onChange={(e) => filters.set('category', e.target.value)} />
+          </FilterField>
+          <FilterField label="Status">
+            <Select compact placeholder="All" options={STATUS_OPTIONS} value={status} onChange={(e) => filters.set('status', e.target.value)} />
+          </FilterField>
+        </FilterPanel>
       )}
 
-      {!adding && (
+      {!adding && view === 'table' && (
+        <DataTable
+          query={items}
+          getKey={(item) => item.id}
+          columns={table.visible(columns)}
+          rowLink={(item) => `/items/${item.id}`}
+          filter={listFilter}
+          empty={empty}
+          noMatchMessage={noMatchMessage}
+        />
+      )}
+
+      {!adding && view !== 'table' && (
         <DataList
           query={items}
           getKey={(item) => item.id}
-          filter={(item) =>
-            matchesSearch(search, item.name, itemCategoryLabel(item.category)) &&
-            (!category || item.category === category) &&
-            (!status || item.status === status)
+          layout={view === 'tiles' ? 'tiles' : 'list'}
+          filter={listFilter}
+          empty={empty}
+          noMatchMessage={noMatchMessage}
+          renderItem={(item) =>
+            view === 'tiles' ? (
+              <Tile
+                to={`/items/${item.id}`}
+                title={item.name}
+                subtitle={itemCategoryLabel(item.category)}
+                avatar={<Avatar name={item.name} />}
+                badge={item.status === 'inactive' ? <Badge tone="muted">Inactive</Badge> : undefined}
+              />
+            ) : (
+              <Card
+                item={item}
+                services={serviceById}
+                expanded={expandedId === item.id}
+                onToggle={() => setExpandedId((current) => (current === item.id ? null : item.id))}
+              />
+            )
           }
-          empty={<EmptyState icon={Shirt} title="No items yet" message="Add an item with the + button at the top." />}
-          noMatchMessage="No items match your search or filters."
-          renderItem={(item) => (
-            <Card
-              item={item}
-              services={serviceById}
-              expanded={expandedId === item.id}
-              onToggle={() => setExpandedId((current) => (current === item.id ? null : item.id))}
-            />
-          )}
         />
       )}
     </Page>
   );
+}
+
+// Table view (desktop only): a row opens the item
+function tableColumns(services: Map<string, Service>): TableColumn<CatalogItem>[] {
+  return [
+    {
+      key: 'name',
+      header: 'Name',
+      sortValue: (item) => item.name,
+      render: (item) => (
+        <div className="flex items-center gap-2">
+          <Avatar name={item.name} size="sm" />
+          <span className="font-medium text-white">{item.name}</span>
+        </div>
+      ),
+    },
+    { key: 'category', header: 'Category', sortValue: (item) => itemCategoryLabel(item.category), render: (item) => itemCategoryLabel(item.category) },
+    {
+      key: 'process',
+      header: 'Usual services',
+      render: (item) => (usualServices(item).length ? formatProcess(usualServices(item), services) : <span className="text-muted-300">–</span>),
+    },
+    { key: 'drying', header: 'Drying', sortValue: (item) => (item.drying ? dryingLabel(item.drying) : undefined), render: (item) => (item.drying ? dryingLabel(item.drying) : <span className="text-muted-300">–</span>) },
+    { key: 'sizes', header: 'Sizes', render: (item) => ((item.sizes ?? []).length ? (item.sizes ?? []).map(itemSizeLabel).join(', ') : <span className="text-muted-300">–</span>) },
+    {
+      key: 'prices',
+      header: 'Prices',
+      className: 'text-center',
+      sortValue: (item) => (item.prices ?? []).length,
+      render: (item) => <CountCell count={(item.prices ?? []).length} />,
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      sortValue: (item) => item.status,
+      render: (item) => (item.status === 'inactive' ? <Badge tone="muted">Inactive</Badge> : <span className="text-muted-300">Active</span>),
+    },
+  ];
 }

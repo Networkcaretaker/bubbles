@@ -41,7 +41,7 @@ export default function Card({ program, productNames, expanded, onToggle }: Card
         </CardSection>
       )}
       <CardActions>
-        <CardAction icon={Info} label={`Open ${program.name}`} to={`/wash-programs/${program.id}`} />
+        <CardAction icon={Info} label={`Open ${program.name}`} primary to={`/wash-programs/${program.id}`} />
       </CardActions>
     </BaseCard>
   );

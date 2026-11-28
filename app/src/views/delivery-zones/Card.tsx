@@ -32,7 +32,7 @@ export default function Card({ zone, jobCount, expanded, onToggle }: CardProps) 
         <p className={jobCount ? '' : 'text-muted-300'}>{jobCount ? `${jobCount} use this as their usual zone` : 'None use it yet.'}</p>
       </CardSection>
       <CardActions>
-        <CardAction icon={Info} label={`Open ${zone.name}`} to={`/delivery-zones/${zone.id}`} />
+        <CardAction icon={Info} label={`Open ${zone.name}`} primary to={`/delivery-zones/${zone.id}`} />
       </CardActions>
     </BaseCard>
   );

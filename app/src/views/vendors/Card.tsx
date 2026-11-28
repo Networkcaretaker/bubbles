@@ -40,7 +40,7 @@ export default function Card({ vendor, expanded, onToggle }: CardProps) {
         {vendor.phone && <CardAction icon={Phone} label={`Call ${vendor.name}`} href={`tel:${vendor.phone}`} />}
         {vendor.email && <CardAction icon={Mail} label={`Email ${vendor.name}`} href={`mailto:${vendor.email}`} />}
         {whatsapp && <CardAction icon={WhatsApp} label={`WhatsApp ${vendor.name}`} href={`https://wa.me/${whatsapp}`} />}
-        <CardAction icon={Info} label={`Open ${vendor.name}`} to={`/vendors/${vendor.id}`} />
+        <CardAction icon={Info} label={`Open ${vendor.name}`} primary to={`/vendors/${vendor.id}`} />
       </CardActions>
     </BaseCard>
   );

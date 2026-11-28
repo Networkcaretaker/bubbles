@@ -76,6 +76,14 @@ export const updates: UpdateDay[] = [
         text: 'Batches can now be shown as cards, tiles or a table, and use the new filters, including a Work order filter. The list still opens on active batches; "All" shows every one.',
       },
       {
+        area: 'Setup',
+        text: 'Services, Items, Equipment, Products, Wash recipes, Delivery zones and Vendors now have cards, tiles and a table, with the same filters as the other lists.',
+      },
+      {
+        area: 'Menu',
+        text: 'The Apps links are now called "Laundry App" and "Client App".',
+      },
+      {
         area: 'Quotes, Invoices',
         text: 'Both lists now have cards, tiles and a table, with the same filters as the other lists. Quotes can also be filtered by client.',
       },

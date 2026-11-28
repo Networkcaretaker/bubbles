@@ -43,7 +43,7 @@ export default function Card({ equipment, status, expanded, onToggle }: CardProp
       </CardSection>
       {latestNoteText(equipment.notes) && <CardSection title="Latest note">{latestNoteText(equipment.notes)}</CardSection>}
       <CardActions>
-        <CardAction icon={Info} label={`Open ${equipment.name}`} to={`/equipment/${equipment.id}`} />
+        <CardAction icon={Info} label={`Open ${equipment.name}`} primary to={`/equipment/${equipment.id}`} />
       </CardActions>
     </BaseCard>
   );

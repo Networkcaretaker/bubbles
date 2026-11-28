@@ -101,8 +101,8 @@ export const navigation: NavGroup[] = [
   {
     title: 'Apps',
     items: [
-      { name: 'Laundry', href: '/laundry-app', icon: WashingMachineIcon },
-      { name: 'Client', href: '/client-app', icon: Users },
+      { name: 'Laundry App', href: '/laundry-app', icon: WashingMachineIcon },
+      { name: 'Client App', href: '/client-app', icon: Users },
     ],
   },
   {

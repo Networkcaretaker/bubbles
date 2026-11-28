@@ -42,7 +42,7 @@ export default function Card({ item, services, expanded, onToggle }: CardProps) 
         ))}
       </CardSection>
       <CardActions>
-        <CardAction icon={Info} label={`Open ${item.name}`} to={`/items/${item.id}`} />
+        <CardAction icon={Info} label={`Open ${item.name}`} primary to={`/items/${item.id}`} />
       </CardActions>
     </BaseCard>
   );

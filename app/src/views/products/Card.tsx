@@ -28,7 +28,7 @@ export default function Card({ product, expanded, onToggle }: CardProps) {
       </CardSection>
       {latestNoteText(product.notes) && <CardSection title="Latest note">{latestNoteText(product.notes)}</CardSection>}
       <CardActions>
-        <CardAction icon={Info} label={`Open ${product.name}`} to={`/products/${product.id}`} />
+        <CardAction icon={Info} label={`Open ${product.name}`} primary to={`/products/${product.id}`} />
       </CardActions>
     </BaseCard>
   );
