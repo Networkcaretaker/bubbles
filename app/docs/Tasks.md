@@ -50,6 +50,8 @@ The workflow spec is [workflow.md](workflow.md).
 - [ ] Label printing in the app (2026-11-30): print all or selected labels from Work order → Labels, Batch → Packing
       and Outsourcing; a batch can choose its package label design. To test on the printer: several labels in one
       print (no blank label at the end), copies, and a batch with a non-default design
+- [ ] Package count on labels (2026-12-01): a "Package count (3/7)" field for package and stain designs, numbering
+      the packages across the whole batch in packing order. To check: James's new design with the count
 - [x] Invoicing software: **Express Invoice Plus** (2026-11-19)
 - [ ] What the gestor handles, VeriFactu
 

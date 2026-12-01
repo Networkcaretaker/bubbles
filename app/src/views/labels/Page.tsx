@@ -8,7 +8,7 @@ import { Page as BasePage } from '../../components/ui/Page';
 import { Panel, Section } from '../../components/ui/Card';
 import { IconButton } from '../../components/ui/IconButton';
 import { Button } from '../../components/ui/Button';
-import { CheckChip, Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
+import { CheckChip, Field, FieldRow, FormActions, Input, Select, Textarea } from '../../components/ui/Form';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { LabelPreview } from '../../components/labels/LabelPreview';
 import { LabelPrintSheet } from '../../components/labels/LabelPrint';
@@ -83,6 +83,7 @@ function DesignEditor({ design, isDefault, backButton }: { design: LabelDesign; 
   const createDesign = labelHooks.useCreate();
   const setDefault = labelHooks.useSetDefault();
   const [name, setName] = useState(design.name);
+  const [description, setDescription] = useState(design.description ?? '');
   const [width, setWidth] = useState(numberToText(design.widthMm));
   const [height, setHeight] = useState(numberToText(design.heightMm));
   const [lines, setLines] = useState<LabelLine[]>(design.lines);
@@ -130,7 +131,7 @@ function DesignEditor({ design, isDefault, backButton }: { design: LabelDesign; 
     try {
       await saveDesign.mutateAsync({
         id: design.id,
-        changes: { name: design.builtIn ? undefined : name, widthMm: widthMm as number, heightMm: heightMm as number, lines, ...imageFields },
+        changes: { name: design.builtIn ? undefined : name, description, widthMm: widthMm as number, heightMm: heightMm as number, lines, ...imageFields },
       });
     } catch {
       return; // The error message is shown automatically
@@ -178,6 +179,7 @@ function DesignEditor({ design, isDefault, backButton }: { design: LabelDesign; 
         widthMm: design.widthMm,
         heightMm: design.heightMm,
         lines: design.lines,
+        description: design.description,
         ...labelImageFields(labelImageOf(design)),
       });
     } catch {
@@ -260,6 +262,9 @@ function DesignEditor({ design, isDefault, backButton }: { design: LabelDesign; 
               <Input value={name} onChange={(e) => setName(e.target.value)} />
             </Field>
           )}
+          <Field label="Description" hint="Notes for the team, e.g. which jobs use this design.">
+            <Textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
+          </Field>
           <FieldRow>
             <Field label="Width (mm)" required>
               <Input inputMode="decimal" value={width} onChange={(e) => setWidth(e.target.value)} />

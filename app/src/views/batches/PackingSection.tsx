@@ -141,7 +141,7 @@ export default function PackingSection({ batch, order, clientJob, clientName }: 
 
       {/* Only when there's a choice: the package label design for this batch */}
       {packageDesigns.length > 1 && (
-        <Field label="Package label" hint="The design this batch’s packages print with. Stain packages use the Stain label.">
+        <Field label="Package label" hint="The design this batch’s packages print with. Stain packages use the Stained label.">
           <Select
             options={packageDesigns.map((design) => ({
               value: design.id,
@@ -209,7 +209,7 @@ function PackageLineForm({ initial, suggestions, onSubmit, onCancel, submitting 
         </Field>
       </FieldRow>
       <CheckChip checked={stain} onChange={() => setStain(!stain)}>
-        Stain can’t be removed (packed on its own, stain label)
+        Stain can’t be removed (packed on its own, stained label)
       </CheckChip>
       <FormActions onCancel={onCancel} submitting={submitting} submitLabel={initial ? 'Save' : 'Add package'} />
     </form>

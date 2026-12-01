@@ -11,6 +11,7 @@ import { toast } from '../../stores/toastStore';
 // Labels to print, each shown once to scale with its caption and copies ("× 2 labels"). Tap labels to select them,
 // then Print selected, or Print all. Copies are printed too (a package line × 3 prints 3 labels).
 // The print sheet only exists while printing, so several pickers on one page never print each other's labels.
+// Numbered package labels ("3/7") add a note: the numbers count the whole batch, so adding a package changes them.
 export function LabelPrintPicker({ labels, pxPerMm = 2.5 }: { labels: LabelToPrint[]; pxPerMm?: number }) {
   const print = useLabelPrint();
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -18,6 +19,7 @@ export function LabelPrintPicker({ labels, pxPerMm = 2.5 }: { labels: LabelToPri
 
   // Labels that are gone (e.g. a package line removed) drop out of the selection
   const chosen = labels.filter((label) => selected.has(label.key));
+  const numbered = labels.some((label) => label.data.packageCount);
   const count = (list: LabelToPrint[]) => list.reduce((total, label) => total + Math.max(1, label.copies), 0);
 
   // Open the print dialog once the sheet with these labels is on the page
@@ -64,6 +66,10 @@ export function LabelPrintPicker({ labels, pxPerMm = 2.5 }: { labels: LabelToPri
           <span className="text-xs text-muted-300">Tap labels to select them</span>
         )}
       </div>
+
+      {numbered && (
+        <p className="text-xs text-muted-300">Packages are numbered across their batch (1/7…). Added a package after printing? Print the batch’s labels again.</p>
+      )}
 
       <div className="overflow-x-auto pb-1">
         <div className="flex flex-wrap gap-3">

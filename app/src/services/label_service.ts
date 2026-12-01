@@ -26,7 +26,7 @@ import {
 const ref = (id: string) => doc(db, 'label-designs', id);
 
 export type LabelDesignChanges = Pick<LabelDesign, 'widthMm' | 'heightMm' | 'lines'> &
-  Partial<Pick<LabelDesign, 'logoId' | 'qrCodeId' | 'imageWidthMm'>> & { name?: string };
+  Partial<Pick<LabelDesign, 'logoId' | 'qrCodeId' | 'imageWidthMm' | 'description'>> & { name?: string };
 
 const notFound = () => new AppError('This label design doesn’t exist. It may have been deleted.', 'not-found');
 
@@ -94,7 +94,7 @@ export const labelService = {
   },
 
   // A new design of your own: from scratch (the kind's main field, at the label size) or a clone (pass size and lines)
-  async create(data: { name: string; kind: LabelKind } & Partial<Pick<LabelDesign, 'widthMm' | 'heightMm' | 'lines' | 'logoId' | 'qrCodeId' | 'imageWidthMm'>>): Promise<LabelDesign> {
+  async create(data: { name: string; kind: LabelKind } & Partial<Pick<LabelDesign, 'widthMm' | 'heightMm' | 'lines' | 'logoId' | 'qrCodeId' | 'imageWidthMm' | 'description'>>): Promise<LabelDesign> {
     const changes: LabelDesignChanges = {
       name: data.name,
       widthMm: data.widthMm ?? LABEL_WIDTH_MM,
@@ -111,6 +111,7 @@ export const labelService = {
         id: newRef.id,
         kind: data.kind,
         name: data.name.trim(),
+        description: data.description?.trim() || null,
         builtIn: false,
         isDefault: false,
         widthMm: changes.widthMm,
@@ -128,7 +129,7 @@ export const labelService = {
     }
   },
 
-  // Saves size and lines (and the name of your own designs). A built-in's first save creates its record.
+  // Saves size, lines and description (and the name of your own designs). Description left out = kept. A built-in's first save creates its record.
   async save(id: string, changes: LabelDesignChanges): Promise<LabelDesign> {
     const builtIn = isBuiltInId(id);
     validate(changes, builtIn);
@@ -142,6 +143,7 @@ export const labelService = {
         id,
         kind: builtIn ? id : (previous?.kind as LabelKind),
         name: builtIn ? labelKindLabel(id) : (changes.name?.trim() ?? previous?.name ?? ''),
+        description: changes.description !== undefined ? changes.description?.trim() || null : (previous?.description ?? null),
         builtIn,
         isDefault: builtIn ? false : Boolean(previous?.isDefault),
         widthMm: changes.widthMm,
@@ -153,7 +155,7 @@ export const labelService = {
         updatedBy: await currentUserStamp(),
       };
       await setDoc(ref(id), record);
-      const fields = changedFields(previous, { name: record.name, widthMm: record.widthMm, heightMm: record.heightMm, lines: record.lines, ...image });
+      const fields = changedFields(previous, { name: record.name, description: record.description, widthMm: record.widthMm, heightMm: record.heightMm, lines: record.lines, ...image });
       if (fields.length || !previous) logRecord('update', 'label-designs', 'label design', id, record.name, { fields: fields.length ? fields : undefined });
       return record;
     } catch (error) {

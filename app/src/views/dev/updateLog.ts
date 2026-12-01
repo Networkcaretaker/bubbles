@@ -13,6 +13,23 @@ export interface UpdateDay {
 
 export const updates: UpdateDay[] = [
   {
+    date: '2026-12-01',
+    items: [
+      {
+        area: 'Labels',
+        text: 'New "Package count" line for package and stained label designs, e.g. "3/7". Packages are numbered across their whole batch, so a missing package is easy to spot. Each numbered label can be reprinted on its own and keeps its number.',
+      },
+      {
+        area: 'Labels',
+        text: 'The "Stain can’t be removed" label is now called "Stained label".',
+      },
+      {
+        area: 'Labels',
+        text: 'Each label design has a description box for notes, e.g. which jobs use that design. The description shows on the Labels list.',
+      },
+    ],
+  },
+  {
     date: '2026-11-30',
     items: [
       {

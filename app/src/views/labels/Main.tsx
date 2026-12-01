@@ -34,6 +34,7 @@ export default function Main() {
         widthMm: design.widthMm,
         heightMm: design.heightMm,
         lines: design.lines,
+        description: design.description,
         ...labelImageFields(labelImageOf(design)),
       });
     } catch {
@@ -100,6 +101,7 @@ export default function Main() {
                         {design.widthMm} × {design.heightMm} mm · {textLines} {textLines === 1 ? 'line' : 'lines'}
                         {{ logo: ' · logo', qr: ' · QR code', none: '' }[labelImageOf(design)?.source ?? 'none']}
                       </p>
+                      {design.description && <p className="whitespace-pre-line text-sm text-accent-100">{design.description}</p>}
                     </div>
                     {!isDefault && <IconButton icon={Star} label={`Make ${design.name} the default`} onClick={() => makeDefault(design)} disabled={setDefault.isPending} />}
                     <IconButton icon={Copy} label={`Clone ${design.name}`} onClick={() => clone(design)} disabled={createDesign.isPending} />

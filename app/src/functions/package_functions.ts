@@ -3,7 +3,7 @@ import type { LabelDesign, LabelKind } from '../types/label_interface';
 import type { Batch } from '../types/batch_interface';
 import type { WorkOrder } from '../types/work_order_interface';
 import type { Outsourcing } from '../types/outsourcing_interface';
-import { defaultDesignFor } from './label_functions';
+import { defaultDesignFor, showsPackageCount } from './label_functions';
 import type { LabelData } from './label_functions';
 import { bagLabels, formatDueDate, workOrderNumber } from './work_order_functions';
 
@@ -118,7 +118,10 @@ export function packageDesignFor(batch: Pick<Batch, 'packageLabelId'> | undefine
 }
 
 // The package labels for some package lines: one entry per line, with its quantity as copies. Packages print with
-// their batch's package design; a stain that can't be removed prints the Stain label.
+// their batch's package design; a stain that can't be removed prints the Stained label.
+// A design with the package count numbers every package across its batch, in packing order (stain packages too):
+// "1/7"… "7/7". Each package is then its own label, so reprinting one keeps its number. The lines must be in packing
+// order and include all of the batch's lines.
 export function packageLabels(
   lines: PackageLine[],
   batches: Map<string, Pick<Batch, 'name' | 'packageLabelId'>>,
@@ -126,10 +129,25 @@ export function packageLabels(
   names: LabelNames,
   designs: LabelDesign[],
 ): LabelToPrint[] {
+  // Each batch's total, and how many of its packages come before the line being labelled
+  const totals = new Map<string, number>();
+  for (const line of lines) totals.set(line.batchId, (totals.get(line.batchId) ?? 0) + line.quantity);
+  const before = new Map<string, number>();
+
   return lines.flatMap((line) => {
     const batch = batches.get(line.batchId);
     const design = line.stain ? defaultDesignFor('stain', designs) : packageDesignFor(batch, designs);
+    const first = (before.get(line.batchId) ?? 0) + 1;
+    before.set(line.batchId, first - 1 + line.quantity);
     if (!design) return [];
-    return [{ key: line.id, design, copies: line.quantity, caption: `${line.description} × ${line.quantity}`, data: packageLabelData(line, batch, order, names) }];
+    const data = packageLabelData(line, batch, order, names);
+    if (!showsPackageCount(design)) {
+      return [{ key: line.id, design, copies: line.quantity, caption: `${line.description} × ${line.quantity}`, data }];
+    }
+    const total = totals.get(line.batchId) ?? line.quantity;
+    return Array.from({ length: line.quantity }, (_, index) => {
+      const count = `${first + index}/${total}`;
+      return { key: `${line.id}-${first + index}`, design, copies: 1, caption: `${line.description} ${count}`, data: { ...data, packageCount: count } };
+    });
   });
 }

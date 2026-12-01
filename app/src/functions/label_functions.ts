@@ -6,7 +6,7 @@ import type { Option } from './shared_functions';
 
 export const LABEL_KIND_OPTIONS: (Option<LabelKind> & { description: string })[] = [
   { value: 'package', label: 'Package label', description: 'One per package when a batch is packed' },
-  { value: 'stain', label: 'Stain can’t be removed', description: 'For an item packed on its own because a stain couldn’t be removed' },
+  { value: 'stain', label: 'Stained label', description: 'For an item packed on its own because a stain couldn’t be removed' },
   { value: 'intake-bag', label: 'Intake bag label', description: 'One per bag when laundry arrives, e.g. "Villa Sol 1/3"' },
   { value: 'vendor', label: 'Vendor label', description: 'On laundry going out to a vendor (outsourcing)' },
   { value: 'marketing', label: 'Marketing label', description: 'Our details and a QR code, e.g. to the website (linked to marketing features later)' },
@@ -22,6 +22,7 @@ export const LABEL_FIELD_OPTIONS: Option<LabelField>[] = [
   { value: 'client-job', label: 'Client Job' },
   { value: 'batch', label: 'Batch' },
   { value: 'package', label: 'Package description' },
+  { value: 'package-count', label: 'Package count (3/7)' },
   { value: 'bag', label: 'Bag (Villa Sol 1/3)' },
   { value: 'vendor', label: 'Vendor' },
   { value: 'work-order', label: 'Work order number' },
@@ -33,8 +34,8 @@ export const labelFieldLabel = (field?: LabelField) => labelFrom(LABEL_FIELD_OPT
 
 // Which fields make sense on each kind (an intake bag has no batch or package yet)
 export const FIELDS_FOR_KIND: Record<LabelKind, LabelField[]> = {
-  package: ['client-and-job', 'client', 'client-job', 'batch', 'package', 'work-order', 'due-date', 'text'],
-  stain: ['client-and-job', 'client', 'client-job', 'batch', 'package', 'work-order', 'due-date', 'text'],
+  package: ['client-and-job', 'client', 'client-job', 'batch', 'package', 'package-count', 'work-order', 'due-date', 'text'],
+  stain: ['client-and-job', 'client', 'client-job', 'batch', 'package', 'package-count', 'work-order', 'due-date', 'text'],
   'intake-bag': ['client-and-job', 'client', 'client-job', 'bag', 'work-order', 'due-date', 'text'],
   vendor: ['client-and-job', 'client', 'client-job', 'batch', 'vendor', 'work-order', 'due-date', 'text'],
   // Not tied to an order: fixed text, and the client for labels made for one
@@ -210,6 +211,7 @@ export interface LabelData {
   clientJob?: string;
   batch?: string;
   package?: string;
+  packageCount?: string; // "3/7": this package's number in its batch, and the batch's total
   bag?: string; // "Villa Sol 1/3"
   vendor?: string; // The vendor's name (vendor labels)
   workOrder?: string; // "WO-0012"
@@ -222,6 +224,7 @@ export const SAMPLE_LABEL_DATA: LabelData = {
   clientJob: 'Villa Sol',
   batch: 'Master Bedroom',
   package: 'Superking Set',
+  packageCount: '1/2',
   bag: 'Villa Sol 1/3',
   vendor: 'CleanCo Dry Cleaners',
   workOrder: 'WO-0012',
@@ -241,6 +244,8 @@ export function labelLineText(entry: LabelLine, data: LabelData): string {
       return data.batch ?? '';
     case 'package':
       return data.package ?? '';
+    case 'package-count':
+      return data.packageCount ?? '';
     case 'bag':
       return data.bag ?? '';
     case 'vendor':
@@ -255,6 +260,9 @@ export function labelLineText(entry: LabelLine, data: LabelData): string {
       return '';
   }
 }
+
+// Whether a design shows the package count (its labels then differ copy by copy)
+export const showsPackageCount = (design: Pick<LabelDesign, 'lines'>) => design.lines.some((entry) => entry.field === 'package-count');
 
 // Roughly how much height the lines need (text height + a little spacing), to warn when they won't fit
 export const linesHeightMm = (lines: LabelLine[]) => lines.reduce((total, entry) => total + lineHeightMm(entry), 0);

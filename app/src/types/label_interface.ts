@@ -11,7 +11,9 @@ export type LabelKind = 'package' | 'stain' | 'intake-bag' | 'vendor' | 'marketi
 // What a line of the label shows. 'text' is fixed wording typed into the design (e.g. "STAIN CANNOT BE REMOVED").
 // 'space' is an empty gap between lines: small 2 mm, medium 4 mm, large 6 mm.
 // 'vendor' is the vendor's name (vendor labels).
-export type LabelField = 'client-and-job' | 'client' | 'client-job' | 'batch' | 'package' | 'bag' | 'vendor' | 'work-order' | 'due-date' | 'text' | 'space';
+// 'package-count' numbers the batch's packages, "3/7" (James, 2026-12-01): across the whole batch, so a missing package
+// shows.
+export type LabelField = 'client-and-job' | 'client' | 'client-job' | 'batch' | 'package' | 'package-count' | 'bag' | 'vendor' | 'work-order' | 'due-date' | 'text' | 'space';
 
 // 'tiny' for small print like a phone / email footer (James, 2026-11-19)
 export type LabelTextSize = 'tiny' | 'small' | 'medium' | 'large';
@@ -42,6 +44,7 @@ export interface LabelDesign {
   id: string;
   kind: LabelKind;
   name: string; // Built-ins use the kind's name
+  description?: string | null; // Notes for the team, e.g. which jobs use this design (James, 2026-12-01)
   builtIn: boolean;
   isDefault?: boolean; // Only set on your own designs; a built-in is the default when none of its kind is
   widthMm: number;
