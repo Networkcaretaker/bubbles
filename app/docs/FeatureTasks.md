@@ -57,3 +57,10 @@ steps (which time the machines and steps, not the people).
 - [ ] Quantity starts at 1, with − / + buttons
 - [ ] Per-item services: only the ones the item has prices for, its default process ticked (fits the pricing review)
 - [ ] "Add and next": saves the line and keeps the form open with category, size and group remembered
+
+## Phase 5 – Label designs by job type *(idea, James 2026-12-01; to think about later)*
+- [ ] Link label designs to Client Job types, so each job type has its own default design (e.g. General uses the
+      simple design; a motor yacht with separate cabins uses one with more data)
+- [ ] The batch still lets you change the design; the job type's default just saves time
+- [ ] To decide: which label kinds (package only, or intake bags and stained too); where it's set (on the label design,
+      or in Setup per job type); how it fits with each kind's Default
