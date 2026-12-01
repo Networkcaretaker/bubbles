@@ -84,9 +84,9 @@ html.shell-locked body {
         overflow: visible;
     }
 
-    /* Printing a label (components/labels/LabelPrint.tsx): only the label, on one page its size (the page size is
-       added while printing). The app is taken out completely so it can't add blank pages (blank labels), and the
-       label is fixed to the top of the page so it can't run onto a second one. */
+    /* Printing labels (components/labels/LabelPrint.tsx): only the labels, one per page the label's size (the page
+       size is added while printing). The app is taken out completely so it can't add blank pages (blank labels).
+       Each label is a touch shorter than its page and breaks to the next page after it, except the last. */
     html.printing-label body > *:not(.label-print-root) {
         display: none !important;
     }
@@ -100,11 +100,17 @@ html.shell-locked body {
     }
     html.printing-label .label-print-root {
         display: block;
-        position: fixed;
-        top: 0;
-        left: 0;
-        overflow: hidden;
         visibility: visible;
+    }
+    html.printing-label .label-print-page {
+        overflow: hidden;
+        break-after: page;
+        page-break-after: always;
+        break-inside: avoid;
+    }
+    html.printing-label .label-print-page:last-child {
+        break-after: auto;
+        page-break-after: auto;
     }
     html.printing-label .label-print-root * {
         visibility: visible;

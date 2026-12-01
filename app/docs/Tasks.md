@@ -43,14 +43,13 @@ The workflow spec is [workflow.md](workflow.md).
       (die-cut), made today in P-touch Editor. Print from a PC first, phones later
 - [ ] Red text: check whether your labels can print red (as far as we know only Brother's black/red continuous roll,
       DK-22251, can; on the die-cut labels red would come out black)
-- [ ] Label printing test (2026-11-26, failed): the printer reported "the roll does not match". Loaded: 2.4" × 1.1"
-      die-cut (62 × 29 mm); the job arrived as **1.1" × 3.5"** (29 × 90 mm, the driver's default), even with Paper size
-      2.4" × 1.1" chosen in Chrome's print dialog. Next week, with the PC at work:
-      1. Windows → Printers → QL-810W: set 2.4" × 1.1" in **Printing preferences** and in Advanced → **Printing
-         defaults** (Brother's driver may use its own setting, not Chrome's)
-      2. Chrome dialog: Margins **None**; try Edge outline, then Turned
-      3. Still failing: print with the system dialog (Ctrl+Shift+P) and pick the size in Brother's own settings
-      4. Check a label prints from P-touch Editor (rules out the printer and roll)
+- [x] Label printing works (2026-11-30): set the label size (62 × 29 mm) in the printer's own **Printing
+      preferences**. The app then prints labels as designed (not turned, no outline). The original P-touch software
+      then printed its labels portrait and stopped; setting its pages to **landscape** fixed it, so both print.
+      Phones: not tried yet
+- [ ] Label printing in the app (2026-11-30): print all or selected labels from Work order → Labels, Batch → Packing
+      and Outsourcing; a batch can choose its package label design. To test on the printer: several labels in one
+      print (no blank label at the end), copies, and a batch with a non-default design
 - [x] Invoicing software: **Express Invoice Plus** (2026-11-19)
 - [ ] What the gestor handles, VeriFactu
 

@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Eye, EyeOff } from 'lucide-react';
+import { EyeOff, Printer } from 'lucide-react';
 import type { Batch } from '../../types/batch_interface';
 import type { ClientJob } from '../../types/client_job_interface';
 import type { WorkOrder } from '../../types/work_order_interface';
 import { Section } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
-import { LabelCards } from '../../components/labels/LabelCards';
+import { LabelPrintPicker } from '../../components/labels/LabelPrintPicker';
 import { plural } from '../../functions/shared_functions';
 import { batchLabel } from '../../functions/batch_functions';
 import { intakeBagLabels, labelNames, packageCount, packageLabels, vendorLabels } from '../../functions/package_functions';
@@ -25,7 +25,7 @@ interface LabelsSectionProps {
 }
 
 // Every label for the work order in one place: the intake bag labels, then each batch's package labels, and the
-// number of packages to hand over. Printing comes later (from here and from each batch).
+// number of packages to hand over. Each group opens to print all its labels, or the ones selected.
 export default function LabelsSection({ order, batches, clientJob, clientName, name }: LabelsSectionProps) {
   const { data: lines = [] } = packageHooks.useForWorkOrder(order.id);
   const { data: designs = [] } = labelHooks.useList();
@@ -44,6 +44,16 @@ export default function LabelsSection({ order, batches, clientJob, clientName, n
     [outsourcing, batchById, vendors, order, names, designs],
   );
   const labelTotal = bagLabels.length + total + toVendors.length;
+  // Every package label, batch by batch, each captioned with its batch
+  const allPackageLabels = packedBatches.flatMap((batch) =>
+    packageLabels(
+      lines.filter((line) => line.batchId === batch.id),
+      batchById,
+      order,
+      names,
+      designs,
+    ).map((label) => ({ ...label, caption: `${batchLabel(batch)}: ${label.caption}` })),
+  );
 
   return (
     <Section title={`Labels${labelTotal ? ` (${labelTotal})` : ''}`}>
@@ -54,16 +64,12 @@ export default function LabelsSection({ order, batches, clientJob, clientName, n
             <span className="font-bold">Intake bags:</span> {bagLabels.length ? plural(bagLabels.length, 'label') : <span className="text-muted-300">no bags counted</span>}
           </span>
           {bagLabels.length > 0 && (
-            <Button variant="secondary" icon={show === 'bags' ? EyeOff : Eye} onClick={() => setShow(show === 'bags' ? null : 'bags')}>
-              {show === 'bags' ? 'Hide' : 'Show'}
+            <Button variant="secondary" icon={show === 'bags' ? EyeOff : Printer} onClick={() => setShow(show === 'bags' ? null : 'bags')}>
+              {show === 'bags' ? 'Hide' : 'Labels'}
             </Button>
           )}
         </p>
-        {show === 'bags' && (
-          <div className="overflow-x-auto">
-            <LabelCards labels={bagLabels} />
-          </div>
-        )}
+        {show === 'bags' && <LabelPrintPicker labels={bagLabels} />}
       </div>
 
       {/* To vendors: batches being sent out (or at the vendor) */}
@@ -73,15 +79,11 @@ export default function LabelsSection({ order, batches, clientJob, clientName, n
             <span>
               <span className="font-bold">To vendors:</span> {plural(toVendors.length, 'label')} ({toVendors.map((label) => label.caption).join(', ')})
             </span>
-            <Button variant="secondary" icon={show === 'vendors' ? EyeOff : Eye} onClick={() => setShow(show === 'vendors' ? null : 'vendors')}>
-              {show === 'vendors' ? 'Hide' : 'Show'}
+            <Button variant="secondary" icon={show === 'vendors' ? EyeOff : Printer} onClick={() => setShow(show === 'vendors' ? null : 'vendors')}>
+              {show === 'vendors' ? 'Hide' : 'Labels'}
             </Button>
           </p>
-          {show === 'vendors' && (
-            <div className="overflow-x-auto">
-              <LabelCards labels={toVendors} />
-            </div>
-          )}
+          {show === 'vendors' && <LabelPrintPicker labels={toVendors} />}
         </div>
       )}
 
@@ -92,8 +94,8 @@ export default function LabelsSection({ order, batches, clientJob, clientName, n
             <span className="font-bold">Packages:</span> {total ? `${plural(total, 'label')} to hand over` : <span className="text-muted-300">nothing packed yet</span>}
           </span>
           {total > 0 && (
-            <Button variant="secondary" icon={show === 'packages' ? EyeOff : Eye} onClick={() => setShow(show === 'packages' ? null : 'packages')}>
-              {show === 'packages' ? 'Hide' : 'Show'}
+            <Button variant="secondary" icon={show === 'packages' ? EyeOff : Printer} onClick={() => setShow(show === 'packages' ? null : 'packages')}>
+              {show === 'packages' ? 'Hide' : 'Labels'}
             </Button>
           )}
         </p>
@@ -107,14 +109,10 @@ export default function LabelsSection({ order, batches, clientJob, clientName, n
                 </Link>
                 <span className="text-muted-300"> · {plural(packageCount(ofBatch), 'package')}: {ofBatch.map((line) => `${line.description} × ${line.quantity}`).join(', ')}</span>
               </p>
-              {show === 'packages' && (
-                <div className="overflow-x-auto pb-1">
-                  <LabelCards labels={packageLabels(ofBatch, batchById, order, names, designs)} />
-                </div>
-              )}
             </div>
           );
         })}
+        {show === 'packages' && <LabelPrintPicker labels={allPackageLabels} />}
       </div>
     </Section>
   );

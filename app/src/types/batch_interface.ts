@@ -61,6 +61,7 @@ export interface Batch {
   loads?: number | null; // Size, for per-load services and choosing machines
   weightKg?: number | null; // For per-kg services
   tag?: string; // Net or tag number when it shares a machine with other batches
+  packageLabelId?: string | null; // The package label design its packages print with (James, 2026-11-30); missing = the Default
   itemLines: BatchItemLine[];
   chargeBy?: BatchChargeBy; // Not set = by load
   extraServices?: BatchService[]; // Added to the batch by hand (e.g. a per-batch charge), not from its items

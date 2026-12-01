@@ -13,6 +13,31 @@ export interface UpdateDay {
 
 export const updates: UpdateDay[] = [
   {
+    date: '2026-11-30',
+    items: [
+      {
+        area: 'Labels',
+        text: 'Labels now print on the Brother label printer, from the app and from the original P-touch software.',
+      },
+      {
+        area: 'Work Orders',
+        text: 'Labels: each group (intake bags, to vendors, packages) has a Labels button. Print all the labels at once, or tap the ones you need and print just those. Copies are included, e.g. "Superking Set × 3" prints 3 labels.',
+      },
+      {
+        area: 'Batches',
+        text: 'Packing: the package labels print from here too, all or the ones selected.',
+      },
+      {
+        area: 'Batches',
+        text: 'Packing: each batch can choose which package label design it prints with. Batches left on the Default follow the Default design.',
+      },
+      {
+        area: 'Outsourcing',
+        text: 'The vendor label prints the same way as the other labels.',
+      },
+    ],
+  },
+  {
     date: '2026-11-28',
     items: [
       {

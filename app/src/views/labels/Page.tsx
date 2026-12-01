@@ -250,7 +250,7 @@ function DesignEditor({ design, isDefault, backButton }: { design: LabelDesign; 
             off. If it prints sideways or shrunk, try Turned.
           </p>
         </div>
-        <LabelPrintSheet design={shownDesign} data={SAMPLE_LABEL_DATA} options={{ outline: printOutline, turned: printTurned }} />
+        <LabelPrintSheet labels={[{ design: shownDesign, data: SAMPLE_LABEL_DATA, copies: 1 }]} options={{ outline: printOutline, turned: printTurned }} />
       </Panel>
 
       <Section title="Design">

@@ -2,11 +2,11 @@ import { useMemo, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { CostBlock } from './CostBlock';
 import { Link } from 'react-router-dom';
-import { Check, Eye, EyeOff, PackageCheck, Pencil, Send, Trash2, Truck, X } from 'lucide-react';
+import { Check, EyeOff, PackageCheck, Pencil, Printer, Send, Trash2, Truck, X } from 'lucide-react';
 import type { Batch } from '../../types/batch_interface';
 import type { WorkOrder } from '../../types/work_order_interface';
 import type { ClientJob } from '../../types/client_job_interface';
-import { LabelCards } from '../../components/labels/LabelCards';
+import { LabelPrintPicker } from '../../components/labels/LabelPrintPicker';
 import { labelNames, vendorLabels } from '../../functions/package_functions';
 import { labelHooks } from '../../hooks/labelHooks';
 import type { Outsourcing } from '../../types/outsourcing_interface';
@@ -133,18 +133,16 @@ export default function OutsourcingSection({ batch, order, clientJob, clientName
 
       {isSubBatch(batch) && open?.status === 'sent' && <p className="text-xs text-muted-300">The main batch waits for this sub-batch while it's at the vendor.</p>}
 
-      {/* The vendor label for what's going out (printing comes with the label printer) */}
+      {/* The vendor label for what's going out, to print */}
       {open && (
         <>
-          <Button variant="secondary" icon={showLabel ? EyeOff : Eye} onClick={() => setShowLabel(!showLabel)}>
-            {showLabel ? 'Hide vendor label' : 'Show vendor label'}
+          <Button variant="secondary" icon={showLabel ? EyeOff : Printer} onClick={() => setShowLabel(!showLabel)}>
+            {showLabel ? 'Hide vendor label' : 'Vendor label'}
           </Button>
           {showLabel && (
-            <div className="overflow-x-auto">
-              <LabelCards
-                labels={vendorLabels([open], new Map([[batch.id, batch]]), new Map(vendors.map((v) => [v.id, v.name])), order, labelNames(clientName, clientJob), designs)}
-              />
-            </div>
+            <LabelPrintPicker
+              labels={vendorLabels([open], new Map([[batch.id, batch]]), new Map(vendors.map((v) => [v.id, v.name])), order, labelNames(clientName, clientJob), designs)}
+            />
           )}
         </>
       )}

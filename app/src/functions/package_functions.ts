@@ -111,17 +111,25 @@ export function vendorLabels(
   });
 }
 
-// The package labels for some package lines: one entry per line, with its quantity as copies
+// The package design a batch prints with: the one chosen on the batch, else the Package label's Default
+export function packageDesignFor(batch: Pick<Batch, 'packageLabelId'> | undefined, designs: LabelDesign[]): LabelDesign | undefined {
+  const chosen = batch?.packageLabelId ? designs.find((design) => design.id === batch.packageLabelId && design.kind === 'package') : undefined;
+  return chosen ?? defaultDesignFor('package', designs);
+}
+
+// The package labels for some package lines: one entry per line, with its quantity as copies. Packages print with
+// their batch's package design; a stain that can't be removed prints the Stain label.
 export function packageLabels(
   lines: PackageLine[],
-  batches: Map<string, Pick<Batch, 'name'>>,
+  batches: Map<string, Pick<Batch, 'name' | 'packageLabelId'>>,
   order: Pick<WorkOrder, 'number' | 'dueDate'> | undefined,
   names: LabelNames,
   designs: LabelDesign[],
 ): LabelToPrint[] {
   return lines.flatMap((line) => {
-    const design = defaultDesignFor(packageLabelKind(line), designs);
+    const batch = batches.get(line.batchId);
+    const design = line.stain ? defaultDesignFor('stain', designs) : packageDesignFor(batch, designs);
     if (!design) return [];
-    return [{ key: line.id, design, copies: line.quantity, caption: `${line.description} × ${line.quantity}`, data: packageLabelData(line, batches.get(line.batchId), order, names) }];
+    return [{ key: line.id, design, copies: line.quantity, caption: `${line.description} × ${line.quantity}`, data: packageLabelData(line, batch, order, names) }];
   });
 }

@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Eye, EyeOff, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Pencil, Plus, Printer, Trash2, X } from 'lucide-react';
 import type { Batch } from '../../types/batch_interface';
 import type { ClientJob } from '../../types/client_job_interface';
 import type { WorkOrder } from '../../types/work_order_interface';
@@ -9,13 +9,15 @@ import { Section } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { IconButton } from '../../components/ui/IconButton';
-import { CheckChip, Field, FieldRow, FormActions, Input } from '../../components/ui/Form';
+import { CheckChip, Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
 import { ErrorState, Spinner } from '../../components/ui/States';
-import { LabelCards } from '../../components/labels/LabelCards';
+import { LabelPrintPicker } from '../../components/labels/LabelPrintPicker';
 import { plural, toPositiveWholeNumber } from '../../functions/shared_functions';
-import { labelNames, packageCount, packageLabels, usedDescriptions } from '../../functions/package_functions';
+import { labelNames, packageCount, packageDesignFor, packageLabels, usedDescriptions } from '../../functions/package_functions';
+import { defaultDesignFor } from '../../functions/label_functions';
 import { packageHooks } from '../../hooks/packageHooks';
 import { labelHooks } from '../../hooks/labelHooks';
+import { batchHooks } from '../../hooks/batchHooks';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 
@@ -27,7 +29,8 @@ interface PackingSectionProps {
 }
 
 // How the batch goes back: package lines ("Superking Set × 2") and the labels they print. Packing happens batch by
-// batch as each one is finished; the Client Job's packing style says how.
+// batch as each one is finished; the Client Job's packing style says how. The batch can use any of the package label
+// designs (saved on the batch; the Default otherwise), and its labels print from here: all, or the ones selected.
 export default function PackingSection({ batch, order, clientJob, clientName }: PackingSectionProps) {
   const lines = packageHooks.useForBatch(batch.id);
   const { data: allLines = [] } = packageHooks.useList();
@@ -35,6 +38,7 @@ export default function PackingSection({ batch, order, clientJob, clientName }: 
   const createLine = packageHooks.useCreate();
   const updateLine = packageHooks.useUpdate();
   const removeLine = packageHooks.useRemove();
+  const updateBatch = batchHooks.useUpdate();
   const [editing, setEditing] = useState<string | 'new' | null>(null);
   const [showLabels, setShowLabels] = useState(false);
 
@@ -46,6 +50,20 @@ export default function PackingSection({ batch, order, clientJob, clientName }: 
     [packed, batch, order, clientName, clientJob, designs],
   );
   const total = packageCount(packed);
+
+  // The package label designs to choose from, and the one this batch uses
+  const packageDesigns = designs.filter((design) => design.kind === 'package');
+  const defaultPackage = defaultDesignFor('package', designs);
+  const batchDesign = packageDesignFor(batch, designs);
+  const chooseDesign = async (id: string) => {
+    try {
+      // The Default is stored as "none", so the batch follows the Default if it changes later
+      await updateBatch.mutateAsync({ id: batch.id, changes: { packageLabelId: id === defaultPackage?.id ? null : id } });
+    } catch {
+      return; // The error message is shown automatically
+    }
+    toast.success(`Package labels: ${designs.find((design) => design.id === id)?.name ?? 'design'}`);
+  };
   const editingLine = editing && editing !== 'new' ? packed.find((line) => line.id === editing) : undefined;
 
   const save = async (values: Pick<PackageLine, 'description' | 'quantity' | 'stain'>) => {
@@ -121,16 +139,27 @@ export default function PackingSection({ batch, order, clientJob, clientName }: 
         </div>
       ))}
 
+      {/* Only when there's a choice: the package label design for this batch */}
+      {packageDesigns.length > 1 && (
+        <Field label="Package label" hint="The design this batch’s packages print with. Stain packages use the Stain label.">
+          <Select
+            options={packageDesigns.map((design) => ({
+              value: design.id,
+              label: design.id === defaultPackage?.id ? `${design.name} (Default)` : design.name,
+            }))}
+            value={batchDesign?.id ?? ''}
+            onChange={(e) => chooseDesign(e.target.value)}
+            disabled={updateBatch.isPending}
+          />
+        </Field>
+      )}
+
       {packed.length > 0 && (
         <>
-          <Button variant="secondary" icon={showLabels ? EyeOff : Eye} onClick={() => setShowLabels(!showLabels)}>
-            {showLabels ? 'Hide labels' : `Show labels (${total})`}
+          <Button variant="secondary" icon={Printer} onClick={() => setShowLabels(!showLabels)}>
+            {showLabels ? 'Hide labels' : `Labels (${total})`}
           </Button>
-          {showLabels && (
-            <div className="overflow-x-auto">
-              <LabelCards labels={labels} />
-            </div>
-          )}
+          {showLabels && <LabelPrintPicker labels={labels} />}
         </>
       )}
     </Section>
