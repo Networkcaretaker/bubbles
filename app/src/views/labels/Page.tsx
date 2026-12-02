@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowDown, ArrowLeft, ArrowUp, Copy, MoveVertical, Plus, Printer, RotateCcw, Star, Tag, Trash2 } from 'lucide-react';
+import type { JobType } from '../../types/client_interface';
 import type { LabelColour, LabelDesign, LabelField, LabelLine, LabelTextSize, LabelWeight } from '../../types/label_interface';
 import { Badge } from '../../components/ui/Badge';
 import { Page as BasePage } from '../../components/ui/Page';
@@ -37,6 +38,7 @@ import {
 } from '../../functions/label_functions';
 import type { LabelImageSource } from '../../functions/label_functions';
 import { useLabelImageChoices } from '../../hooks/labelImageHooks';
+import { JOB_TYPE_OPTIONS } from '../../functions/client_functions';
 import { numberToText, toPositiveNumber } from '../../functions/shared_functions';
 import { labelHooks } from '../../hooks/labelHooks';
 import { toast } from '../../stores/toastStore';
@@ -70,12 +72,13 @@ export default function Page() {
       key={`${designQuery.data.id}-${designQuery.data.timestamp?.updatedAt ?? 'default'}`}
       design={designQuery.data}
       isDefault={isDefaultDesign(designQuery.data, all)}
+      all={all}
       backButton={backButton}
     />
   );
 }
 
-function DesignEditor({ design, isDefault, backButton }: { design: LabelDesign; isDefault: boolean; backButton: ReactNode }) {
+function DesignEditor({ design, isDefault, all, backButton }: { design: LabelDesign; isDefault: boolean; all: LabelDesign[]; backButton: ReactNode }) {
   const navigate = useNavigate();
   const saveDesign = labelHooks.useSave();
   const resetDesign = labelHooks.useReset();
@@ -84,6 +87,7 @@ function DesignEditor({ design, isDefault, backButton }: { design: LabelDesign; 
   const setDefault = labelHooks.useSetDefault();
   const [name, setName] = useState(design.name);
   const [description, setDescription] = useState(design.description ?? '');
+  const [jobTypes, setJobTypes] = useState<JobType[]>(design.jobTypes ?? []);
   const [width, setWidth] = useState(numberToText(design.widthMm));
   const [height, setHeight] = useState(numberToText(design.heightMm));
   const [lines, setLines] = useState<LabelLine[]>(design.lines);
@@ -112,6 +116,12 @@ function DesignEditor({ design, isDefault, backButton }: { design: LabelDesign; 
   const imageTooTall = Boolean(chosenImage && imageWidthMm && !imageFits(imageWidthMm, chosenImage.aspect, previewSize.heightMm));
   const shownDesign = { ...previewSize, lines, ...imageFields };
 
+  // Package designs: the job types this design is the default for. A job type another design has moves here on save.
+  const toggleJobType = (jobType: JobType) =>
+    setJobTypes(jobTypes.includes(jobType) ? jobTypes.filter((type) => type !== jobType) : [...jobTypes, jobType]);
+  const jobTypeOwner = (jobType: JobType) => all.find((other) => other.id !== design.id && other.kind === 'package' && other.jobTypes?.includes(jobType));
+  const jobTypeName = (jobType: JobType) => JOB_TYPE_OPTIONS.find((option) => option.value === jobType)?.label ?? jobType;
+
   const update = (index: number, changes: Partial<LabelLine>) => setLines(lines.map((line, i) => (i === index ? { ...line, ...changes } : line)));
   const move = (index: number, by: -1 | 1) => {
     const next = [...lines];
@@ -131,12 +141,20 @@ function DesignEditor({ design, isDefault, backButton }: { design: LabelDesign; 
     try {
       await saveDesign.mutateAsync({
         id: design.id,
-        changes: { name: design.builtIn ? undefined : name, description, widthMm: widthMm as number, heightMm: heightMm as number, lines, ...imageFields },
+        changes: { name: design.builtIn ? undefined : name, description, ...(design.kind === 'package' ? { jobTypes } : {}), widthMm: widthMm as number, heightMm: heightMm as number, lines, ...imageFields },
       });
     } catch {
       return; // The error message is shown automatically
     }
-    toast.success(`${design.builtIn ? design.name : name.trim()} saved`);
+    // Job types taken from other designs, e.g. "🚤 Motor Yacht moved from Simple"
+    const moved =
+      design.kind === 'package'
+        ? jobTypes.flatMap((jobType) => {
+            const owner = jobTypeOwner(jobType);
+            return owner ? [`${jobTypeName(jobType)} moved from ${owner.name}`] : [];
+          })
+        : [];
+    toast.success([`${design.builtIn ? design.name : name.trim()} saved`, ...moved].join('. '));
     navigate('/labels');
   };
 
@@ -265,6 +283,25 @@ function DesignEditor({ design, isDefault, backButton }: { design: LabelDesign; 
           <Field label="Description" hint="Notes for the team, e.g. which jobs use this design.">
             <Textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
           </Field>
+          {design.kind === 'package' && (
+            <Field
+              label="Use for job types"
+              hint="Batches of these Client Jobs print with this design unless the batch picks another. Each job type has one design: picking one that another design has moves it here."
+            >
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {JOB_TYPE_OPTIONS.map((option) => {
+                  const owner = jobTypeOwner(option.value);
+                  const checked = jobTypes.includes(option.value);
+                  return (
+                    <CheckChip key={option.value} checked={checked} onChange={() => toggleJobType(option.value)}>
+                      {option.label}
+                      {owner && <span className="block truncate text-xs text-muted-300">{checked ? `moves from ${owner.name}` : owner.name}</span>}
+                    </CheckChip>
+                  );
+                })}
+              </div>
+            </Field>
+          )}
           <FieldRow>
             <Field label="Width (mm)" required>
               <Input inputMode="decimal" value={width} onChange={(e) => setWidth(e.target.value)} />

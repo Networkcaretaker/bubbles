@@ -12,6 +12,7 @@ import { ErrorState, LoadingState } from '../../components/ui/States';
 import { LabelPreview } from '../../components/labels/LabelPreview';
 import { LABEL_KIND_OPTIONS, SAMPLE_LABEL_DATA, isDefaultDesign, isSpace, labelImageFields, labelImageOf } from '../../functions/label_functions';
 import { labelHooks } from '../../hooks/labelHooks';
+import { JOB_TYPE_OPTIONS } from '../../functions/client_functions';
 import { toast } from '../../stores/toastStore';
 
 // Setup → Labels: every design by kind (the built-in one, then your own), each with a preview. New labels start
@@ -102,6 +103,15 @@ export default function Main() {
                         {{ logo: ' · logo', qr: ' · QR code', none: '' }[labelImageOf(design)?.source ?? 'none']}
                       </p>
                       {design.description && <p className="whitespace-pre-line text-sm text-accent-100">{design.description}</p>}
+                      {design.kind === 'package' && design.jobTypes && design.jobTypes.length > 0 && (
+                        <p className="mt-1 flex flex-wrap gap-1">
+                          {JOB_TYPE_OPTIONS.filter((option) => design.jobTypes?.includes(option.value)).map((option) => (
+                            <Badge key={option.value} tone="muted">
+                              {option.label}
+                            </Badge>
+                          ))}
+                        </p>
+                      )}
                     </div>
                     {!isDefault && <IconButton icon={Star} label={`Make ${design.name} the default`} onClick={() => makeDefault(design)} disabled={setDefault.isPending} />}
                     <IconButton icon={Copy} label={`Clone ${design.name}`} onClick={() => clone(design)} disabled={createDesign.isPending} />

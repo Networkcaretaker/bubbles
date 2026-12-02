@@ -26,7 +26,7 @@ import {
 const ref = (id: string) => doc(db, 'label-designs', id);
 
 export type LabelDesignChanges = Pick<LabelDesign, 'widthMm' | 'heightMm' | 'lines'> &
-  Partial<Pick<LabelDesign, 'logoId' | 'qrCodeId' | 'imageWidthMm' | 'description'>> & { name?: string };
+  Partial<Pick<LabelDesign, 'logoId' | 'qrCodeId' | 'imageWidthMm' | 'description' | 'jobTypes'>> & { name?: string };
 
 const notFound = () => new AppError('This label design doesn’t exist. It may have been deleted.', 'not-found');
 
@@ -129,7 +129,8 @@ export const labelService = {
     }
   },
 
-  // Saves size, lines and description (and the name of your own designs). Description left out = kept. A built-in's first save creates its record.
+  // Saves size, lines and description (and the name of your own designs). Description left out = kept.
+  // Job types (package designs): left out = kept; any given here are taken off the other package designs, in one write. A built-in's first save creates its record.
   async save(id: string, changes: LabelDesignChanges): Promise<LabelDesign> {
     const builtIn = isBuiltInId(id);
     validate(changes, builtIn);
@@ -139,11 +140,13 @@ export const labelService = {
       if (!builtIn && !existing.exists()) throw notFound();
       const previous = existing.data() as Partial<LabelDesign> | undefined;
       const now = new Date().toISOString();
+      const kind: LabelKind = builtIn ? id : (previous?.kind as LabelKind);
       const record: LabelDesign = {
         id,
-        kind: builtIn ? id : (previous?.kind as LabelKind),
+        kind,
         name: builtIn ? labelKindLabel(id) : (changes.name?.trim() ?? previous?.name ?? ''),
         description: changes.description !== undefined ? changes.description?.trim() || null : (previous?.description ?? null),
+        jobTypes: kind === 'package' ? [...new Set(changes.jobTypes !== undefined ? (changes.jobTypes ?? []) : (previous?.jobTypes ?? []))] : null,
         builtIn,
         isDefault: builtIn ? false : Boolean(previous?.isDefault),
         widthMm: changes.widthMm,
@@ -154,8 +157,20 @@ export const labelService = {
         createdBy: previous?.createdBy ?? (await currentUserStamp()),
         updatedBy: await currentUserStamp(),
       };
-      await setDoc(ref(id), record);
-      const fields = changedFields(previous, { name: record.name, description: record.description, widthMm: record.widthMm, heightMm: record.heightMm, lines: record.lines, ...image });
+      const write = writeBatch(db);
+      write.set(ref(id), record);
+      // A job type belongs to one package design: take this design's off the others
+      const taken = record.jobTypes ?? [];
+      if (taken.length) {
+        const snapshot = await getDocs(collection(db, 'label-designs'));
+        for (const snap of snapshot.docs) {
+          const other = snap.data() as LabelDesign;
+          if (snap.id === id || other.kind !== 'package' || !other.jobTypes?.some((jobType) => taken.includes(jobType))) continue;
+          write.update(snap.ref, { jobTypes: other.jobTypes.filter((jobType) => !taken.includes(jobType)) });
+        }
+      }
+      await write.commit();
+      const fields = changedFields(previous, { name: record.name, description: record.description, jobTypes: record.jobTypes, widthMm: record.widthMm, heightMm: record.heightMm, lines: record.lines, ...image });
       if (fields.length || !previous) logRecord('update', 'label-designs', 'label design', id, record.name, { fields: fields.length ? fields : undefined });
       return record;
     } catch (error) {

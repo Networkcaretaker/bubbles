@@ -13,6 +13,23 @@ export interface UpdateDay {
 
 export const updates: UpdateDay[] = [
   {
+    date: '2026-12-02',
+    items: [
+      {
+        area: 'Labels',
+        text: 'Fixed: labels printed several at once came out small, in the top-left corner. They fill the label again.',
+      },
+      {
+        area: 'Labels',
+        text: 'Package label designs can be set for Client Job types, e.g. a cabins design for Motor Yachts. Open the design and tap the job types under "Use for job types". Each job type has one design; the Labels list shows which.',
+      },
+      {
+        area: 'Batches',
+        text: 'Packing: a batch prints with its Client Job type’s package design, unless another is picked on the batch. The dropdown marks the job type’s design.',
+      },
+    ],
+  },
+  {
     date: '2026-12-01',
     items: [
       {

@@ -1,4 +1,5 @@
 import type { CreatedBy, Timestamp } from './shared_interface';
+import type { JobType } from './client_interface';
 
 // The kinds of label the app prints. Each has exactly one design (James, 2026-11-18).
 //   package     – one per package: client : job / batch / package description
@@ -45,6 +46,9 @@ export interface LabelDesign {
   kind: LabelKind;
   name: string; // Built-ins use the kind's name
   description?: string | null; // Notes for the team, e.g. which jobs use this design (James, 2026-12-01)
+  // Package designs only (James, 2026-12-02): the Client Job types this design is the default for, e.g. Motor Yacht.
+  // A job type belongs to one package design at most. Batches of those jobs print with it unless the batch picks another.
+  jobTypes?: JobType[] | null;
   builtIn: boolean;
   isDefault?: boolean; // Only set on your own designs; a built-in is the default when none of its kind is
   widthMm: number;

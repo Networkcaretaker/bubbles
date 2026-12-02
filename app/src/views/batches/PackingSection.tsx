@@ -13,8 +13,9 @@ import { CheckChip, Field, FieldRow, FormActions, Input, Select } from '../../co
 import { ErrorState, Spinner } from '../../components/ui/States';
 import { LabelPrintPicker } from '../../components/labels/LabelPrintPicker';
 import { plural, toPositiveWholeNumber } from '../../functions/shared_functions';
-import { labelNames, packageCount, packageDesignFor, packageLabels, usedDescriptions } from '../../functions/package_functions';
+import { followedPackageDesign, jobTypePackageDesign, labelNames, packageCount, packageDesignFor, packageLabels, usedDescriptions } from '../../functions/package_functions';
 import { defaultDesignFor } from '../../functions/label_functions';
+import { JOB_TYPE_OPTIONS } from '../../functions/client_functions';
 import { packageHooks } from '../../hooks/packageHooks';
 import { labelHooks } from '../../hooks/labelHooks';
 import { batchHooks } from '../../hooks/batchHooks';
@@ -30,7 +31,8 @@ interface PackingSectionProps {
 
 // How the batch goes back: package lines ("Superking Set × 2") and the labels they print. Packing happens batch by
 // batch as each one is finished; the Client Job's packing style says how. The batch can use any of the package label
-// designs (saved on the batch; the Default otherwise), and its labels print from here: all, or the ones selected.
+// designs (saved on the batch; else its Client Job type's design; else the Default), and its labels print from here:
+// all, or the ones selected.
 export default function PackingSection({ batch, order, clientJob, clientName }: PackingSectionProps) {
   const lines = packageHooks.useForBatch(batch.id);
   const { data: allLines = [] } = packageHooks.useList();
@@ -46,7 +48,7 @@ export default function PackingSection({ batch, order, clientJob, clientName }: 
   const packed = useMemo(() => linesData ?? [], [linesData]);
   const suggestions = useMemo(() => usedDescriptions(allLines), [allLines]);
   const labels = useMemo(
-    () => packageLabels(packed, new Map([[batch.id, batch]]), order, labelNames(clientName, clientJob), designs),
+    () => packageLabels(packed, new Map([[batch.id, batch]]), order, labelNames(clientName, clientJob), designs, clientJob?.jobType),
     [packed, batch, order, clientName, clientJob, designs],
   );
   const total = packageCount(packed);
@@ -54,11 +56,15 @@ export default function PackingSection({ batch, order, clientJob, clientName }: 
   // The package label designs to choose from, and the one this batch uses
   const packageDesigns = designs.filter((design) => design.kind === 'package');
   const defaultPackage = defaultDesignFor('package', designs);
-  const batchDesign = packageDesignFor(batch, designs);
+  const jobTypeDesign = jobTypePackageDesign(clientJob?.jobType, designs);
+  const jobTypeName = JOB_TYPE_OPTIONS.find((option) => option.value === clientJob?.jobType)?.label;
+  const followed = followedPackageDesign(clientJob?.jobType, designs);
+  const batchDesign = packageDesignFor(batch, designs, clientJob?.jobType);
   const chooseDesign = async (id: string) => {
     try {
-      // The Default is stored as "none", so the batch follows the Default if it changes later
-      await updateBatch.mutateAsync({ id: batch.id, changes: { packageLabelId: id === defaultPackage?.id ? null : id } });
+      // The design the batch would follow anyway (its job type's, else the Default) is stored as "none", so the batch
+      // keeps following it if that changes later
+      await updateBatch.mutateAsync({ id: batch.id, changes: { packageLabelId: id === followed?.id ? null : id } });
     } catch {
       return; // The error message is shown automatically
     }
@@ -145,7 +151,12 @@ export default function PackingSection({ batch, order, clientJob, clientName }: 
           <Select
             options={packageDesigns.map((design) => ({
               value: design.id,
-              label: design.id === defaultPackage?.id ? `${design.name} (Default)` : design.name,
+              label:
+                design.id === jobTypeDesign?.id && jobTypeName
+                  ? `${design.name} (${jobTypeName} default)`
+                  : design.id === defaultPackage?.id
+                    ? `${design.name} (Default)`
+                    : design.name,
             }))}
             value={batchDesign?.id ?? ''}
             onChange={(e) => chooseDesign(e.target.value)}

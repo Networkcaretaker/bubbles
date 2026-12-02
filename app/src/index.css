@@ -90,10 +90,14 @@ html.shell-locked body {
     html.printing-label body > *:not(.label-print-root) {
         display: none !important;
     }
+    /* No min-width (the body's 320px): a page wider than the label makes the browser shrink the label to fit
+       (found 2026-12-02: labels printed at about 73% size, in the top-left corner) */
     html.printing-label,
     html.printing-label body {
         height: auto;
         min-height: 0;
+        min-width: 0;
+        width: auto;
         margin: 0;
         padding: 0;
         overflow: visible;

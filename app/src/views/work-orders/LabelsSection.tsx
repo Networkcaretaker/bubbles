@@ -52,6 +52,7 @@ export default function LabelsSection({ order, batches, clientJob, clientName, n
       order,
       names,
       designs,
+      clientJob?.jobType,
     ).map((label) => ({ ...label, caption: `${batchLabel(batch)}: ${label.caption}` })),
   );
 
