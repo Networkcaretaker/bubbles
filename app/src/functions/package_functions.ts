@@ -64,6 +64,8 @@ export interface LabelToPrint {
   data: LabelData;
   copies: number;
   caption: string; // e.g. "Superking Set × 2" or "Bag 1 of 3"
+  blocked?: boolean; // Shown greyed, not printable here (e.g. a Ready batch's labels on the work order)
+  group?: string; // Shown under this group's heading in the print panel (e.g. the batch's id)
 }
 
 // The intake bag labels for a work order: one per bag ("Villa Sol 1/3", "2/3"…). The bag name is the Client Job

@@ -52,10 +52,9 @@ The workflow spec is [workflow.md](workflow.md).
       print (no blank label at the end), copies, and a batch with a non-default design
 - [ ] Package count on labels (2026-12-01): a "Package count (3/7)" field for package and stain designs, numbering
       the packages across the whole batch in packing order. To check: James's new design with the count
-- [ ] Work order → Labels: ready batches (idea, James 2026-12-01; for later). Under a batch that's finished packing
-      and marked ready, red text saying so, as a warning that its labels have probably been printed already. Maybe
-      disable its labels there (left out of Print all, can't be selected); duplicates are still printed from the
-      batch's own Packing section, never restricted there
+- [x] Work order → Labels: ready batches (James 2026-12-02). A Ready batch has red text under it, and its package
+      labels show greyed in the print panel: left out of Print all and can't be selected. Reprints from the batch's
+      own Packing section, never restricted there
 - [x] Invoicing software: **Express Invoice Plus** (2026-11-19)
 - [ ] What the gestor handles, VeriFactu
 

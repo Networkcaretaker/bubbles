@@ -64,3 +64,12 @@ steps (which time the machines and steps, not the people).
       type's, else the Default
 - [x] The batch still lets you change the design; its dropdown marks the job type's design
 - [ ] Later, if needed: intake bag, stained and vendor labels by job type
+
+## Phase 6 – Install from a QR code *(idea, James 2026-12-02; for later)*
+- [ ] An install page (e.g. /install) that a QR code opens (the QR code made in Setup → QR Codes)
+- [ ] Android (Chrome, Edge, Samsung): an "Install Bubbles" button that opens the phone's own install prompt
+      (beforeinstallprompt)
+- [ ] iPhone / iPad: the steps shown instead (Share → Add to Home Screen; Apple has no install prompt), and a note to
+      open the page in Safari when it's opened inside WhatsApp, Instagram etc.
+- [ ] Already installed: say so, or open the app
+- [ ] Maybe later: Google Play and Microsoft Store listings (PWABuilder); the Apple App Store isn't worth it for a PWA

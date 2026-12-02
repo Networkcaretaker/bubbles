@@ -27,6 +27,18 @@ export const updates: UpdateDay[] = [
         area: 'Batches',
         text: 'Packing: a batch prints with its Client Job type’s package design, unless another is picked on the batch. The dropdown marks the job type’s design.',
       },
+      {
+        area: 'Work Orders',
+        text: 'Labels: a batch marked Ready shows a red note, and its package labels are greyed out and can’t be printed from the work order, so they aren’t printed twice by mistake. To reprint them, open the batch.',
+      },
+      {
+        area: 'Work Orders',
+        text: 'Labels: the package labels are shown batch by batch, each under its batch’s line. Print all and Print selected still cover every batch.',
+      },
+      {
+        area: 'Labels',
+        text: 'Print panels no longer repeat the count, e.g. "King × 2" instead of "King × 2 · 2 labels".',
+      },
     ],
   },
   {

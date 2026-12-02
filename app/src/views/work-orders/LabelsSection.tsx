@@ -26,6 +26,9 @@ interface LabelsSectionProps {
 
 // Every label for the work order in one place: the intake bag labels, then each batch's package labels, and the
 // number of packages to hand over. Each group opens to print all its labels, or the ones selected.
+// A Ready batch's package labels can't be printed here (James, 2026-12-02): they've most likely been printed already,
+// and Print all would print them again. They're shown greyed, and reprints are done from the batch's Packing section.
+// Open, the package labels show batch by batch under each batch's line.
 export default function LabelsSection({ order, batches, clientJob, clientName, name }: LabelsSectionProps) {
   const { data: lines = [] } = packageHooks.useForWorkOrder(order.id);
   const { data: designs = [] } = labelHooks.useList();
@@ -53,7 +56,7 @@ export default function LabelsSection({ order, batches, clientJob, clientName, n
       names,
       designs,
       clientJob?.jobType,
-    ).map((label) => ({ ...label, caption: `${batchLabel(batch)}: ${label.caption}` })),
+    ).map((label) => ({ ...label, group: batch.id, blocked: batch.status === 'ready' })),
   );
 
   return (
@@ -100,21 +103,31 @@ export default function LabelsSection({ order, batches, clientJob, clientName, n
             </Button>
           )}
         </p>
-        {packedBatches.map((batch) => {
-          const ofBatch = lines.filter((line) => line.batchId === batch.id);
-          return (
-            <div key={batch.id} className="space-y-1">
-              <p className="text-xs">
-                <Link to={`/batches/${batch.id}`} className="font-bold text-accent-300 hover:text-white">
-                  {batchLabel(batch)}
-                </Link>
-                <span className="text-muted-300"> · {plural(packageCount(ofBatch), 'package')}: {ofBatch.map((line) => `${line.description} × ${line.quantity}`).join(', ')}</span>
-              </p>
-            </div>
-          );
-        })}
-        {show === 'packages' && <LabelPrintPicker labels={allPackageLabels} />}
+        {show !== 'packages' && packedBatches.map((batch) => <div key={batch.id}>{batchHeading(batch)}</div>)}
+        {show === 'packages' && (
+          <LabelPrintPicker labels={allPackageLabels} groups={packedBatches.map((batch) => ({ key: batch.id, heading: batchHeading(batch) }))} />
+        )}
       </div>
     </Section>
   );
+
+  // A batch's line: name (to the batch), its packages, and the Ready warning
+  function batchHeading(batch: Batch) {
+    const ofBatch = lines.filter((line) => line.batchId === batch.id);
+    return (
+      <div className="space-y-1">
+        <p className="text-xs">
+          <Link to={`/batches/${batch.id}`} className="font-bold text-accent-300 hover:text-white">
+            {batchLabel(batch)}
+          </Link>
+          <span className="text-muted-300"> · {plural(packageCount(ofBatch), 'package')}: {ofBatch.map((line) => `${line.description} × ${line.quantity}`).join(', ')}</span>
+        </p>
+        {batch.status === 'ready' && (
+          <p className="text-xs font-bold text-danger-300">
+            Ready: its labels have probably been printed. To print them again, open the batch.
+          </p>
+        )}
+      </div>
+    );
+  }
 }
