@@ -35,6 +35,7 @@ import {
   labelImageFields,
   labelImageOf,
   maxImageWidthMm,
+  usesJobTypes,
 } from '../../functions/label_functions';
 import type { LabelImageSource } from '../../functions/label_functions';
 import { useLabelImageChoices } from '../../hooks/labelImageHooks';
@@ -116,10 +117,10 @@ function DesignEditor({ design, isDefault, all, backButton }: { design: LabelDes
   const imageTooTall = Boolean(chosenImage && imageWidthMm && !imageFits(imageWidthMm, chosenImage.aspect, previewSize.heightMm));
   const shownDesign = { ...previewSize, lines, ...imageFields };
 
-  // Package designs: the job types this design is the default for. A job type another design has moves here on save.
+  // Package and stained designs: the job types this design is the default for. A job type another design has moves here on save.
   const toggleJobType = (jobType: JobType) =>
     setJobTypes(jobTypes.includes(jobType) ? jobTypes.filter((type) => type !== jobType) : [...jobTypes, jobType]);
-  const jobTypeOwner = (jobType: JobType) => all.find((other) => other.id !== design.id && other.kind === 'package' && other.jobTypes?.includes(jobType));
+  const jobTypeOwner = (jobType: JobType) => all.find((other) => other.id !== design.id && other.kind === design.kind && other.jobTypes?.includes(jobType));
   const jobTypeName = (jobType: JobType) => JOB_TYPE_OPTIONS.find((option) => option.value === jobType)?.label ?? jobType;
 
   const update = (index: number, changes: Partial<LabelLine>) => setLines(lines.map((line, i) => (i === index ? { ...line, ...changes } : line)));
@@ -141,14 +142,14 @@ function DesignEditor({ design, isDefault, all, backButton }: { design: LabelDes
     try {
       await saveDesign.mutateAsync({
         id: design.id,
-        changes: { name: design.builtIn ? undefined : name, description, ...(design.kind === 'package' ? { jobTypes } : {}), widthMm: widthMm as number, heightMm: heightMm as number, lines, ...imageFields },
+        changes: { name: design.builtIn ? undefined : name, description, ...(usesJobTypes(design.kind) ? { jobTypes } : {}), widthMm: widthMm as number, heightMm: heightMm as number, lines, ...imageFields },
       });
     } catch {
       return; // The error message is shown automatically
     }
     // Job types taken from other designs, e.g. "🚤 Motor Yacht moved from Simple"
     const moved =
-      design.kind === 'package'
+      usesJobTypes(design.kind)
         ? jobTypes.flatMap((jobType) => {
             const owner = jobTypeOwner(jobType);
             return owner ? [`${jobTypeName(jobType)} moved from ${owner.name}`] : [];
@@ -283,7 +284,7 @@ function DesignEditor({ design, isDefault, all, backButton }: { design: LabelDes
           <Field label="Description" hint="Notes for the team, e.g. which jobs use this design.">
             <Textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
           </Field>
-          {design.kind === 'package' && (
+          {usesJobTypes(design.kind) && (
             <Field
               label="Use for job types"
               hint="Batches of these Client Jobs print with this design unless the batch picks another. Each job type has one design: picking one that another design has moves it here."

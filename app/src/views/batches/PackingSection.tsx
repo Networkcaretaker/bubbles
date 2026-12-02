@@ -13,8 +13,11 @@ import { CheckChip, Field, FieldRow, FormActions, Input, Select } from '../../co
 import { ErrorState, Spinner } from '../../components/ui/States';
 import { LabelPrintPicker } from '../../components/labels/LabelPrintPicker';
 import { plural, toPositiveWholeNumber } from '../../functions/shared_functions';
-import { followedPackageDesign, jobTypePackageDesign, labelNames, packageCount, packageDesignFor, packageLabels, usedDescriptions } from '../../functions/package_functions';
+import { BATCH_DESIGN_FIELD, batchDesignFor, followedDesign, jobTypeDesign, labelNames, packageCount, packageLabels, usedDescriptions } from '../../functions/package_functions';
 import { defaultDesignFor } from '../../functions/label_functions';
+import type { BatchDesignKind } from '../../functions/label_functions';
+import type { LabelDesign } from '../../types/label_interface';
+import type { JobType } from '../../types/client_interface';
 import { JOB_TYPE_OPTIONS } from '../../functions/client_functions';
 import { packageHooks } from '../../hooks/packageHooks';
 import { labelHooks } from '../../hooks/labelHooks';
@@ -31,8 +34,8 @@ interface PackingSectionProps {
 
 // How the batch goes back: package lines ("Superking Set × 2") and the labels they print. Packing happens batch by
 // batch as each one is finished; the Client Job's packing style says how. The batch can use any of the package label
-// designs (saved on the batch; else its Client Job type's design; else the Default), and its labels print from here:
-// all, or the ones selected.
+// designs, and any of the stained label designs (saved on the batch; else its Client Job type's design; else the
+// Default), and its labels print from here: all, or the ones selected.
 export default function PackingSection({ batch, order, clientJob, clientName }: PackingSectionProps) {
   const lines = packageHooks.useForBatch(batch.id);
   const { data: allLines = [] } = packageHooks.useList();
@@ -40,7 +43,6 @@ export default function PackingSection({ batch, order, clientJob, clientName }: 
   const createLine = packageHooks.useCreate();
   const updateLine = packageHooks.useUpdate();
   const removeLine = packageHooks.useRemove();
-  const updateBatch = batchHooks.useUpdate();
   const [editing, setEditing] = useState<string | 'new' | null>(null);
   const [showLabels, setShowLabels] = useState(false);
 
@@ -53,23 +55,6 @@ export default function PackingSection({ batch, order, clientJob, clientName }: 
   );
   const total = packageCount(packed);
 
-  // The package label designs to choose from, and the one this batch uses
-  const packageDesigns = designs.filter((design) => design.kind === 'package');
-  const defaultPackage = defaultDesignFor('package', designs);
-  const jobTypeDesign = jobTypePackageDesign(clientJob?.jobType, designs);
-  const jobTypeName = JOB_TYPE_OPTIONS.find((option) => option.value === clientJob?.jobType)?.label;
-  const followed = followedPackageDesign(clientJob?.jobType, designs);
-  const batchDesign = packageDesignFor(batch, designs, clientJob?.jobType);
-  const chooseDesign = async (id: string) => {
-    try {
-      // The design the batch would follow anyway (its job type's, else the Default) is stored as "none", so the batch
-      // keeps following it if that changes later
-      await updateBatch.mutateAsync({ id: batch.id, changes: { packageLabelId: id === followed?.id ? null : id } });
-    } catch {
-      return; // The error message is shown automatically
-    }
-    toast.success(`Package labels: ${designs.find((design) => design.id === id)?.name ?? 'design'}`);
-  };
   const editingLine = editing && editing !== 'new' ? packed.find((line) => line.id === editing) : undefined;
 
   const save = async (values: Pick<PackageLine, 'description' | 'quantity' | 'stain'>) => {
@@ -145,25 +130,9 @@ export default function PackingSection({ batch, order, clientJob, clientName }: 
         </div>
       ))}
 
-      {/* Only when there's a choice: the package label design for this batch */}
-      {packageDesigns.length > 1 && (
-        <Field label="Package label" hint="The design this batch’s packages print with. Stain packages use the Stained label.">
-          <Select
-            options={packageDesigns.map((design) => ({
-              value: design.id,
-              label:
-                design.id === jobTypeDesign?.id && jobTypeName
-                  ? `${design.name} (${jobTypeName} default)`
-                  : design.id === defaultPackage?.id
-                    ? `${design.name} (Default)`
-                    : design.name,
-            }))}
-            value={batchDesign?.id ?? ''}
-            onChange={(e) => chooseDesign(e.target.value)}
-            disabled={updateBatch.isPending}
-          />
-        </Field>
-      )}
+      {/* The label designs this batch prints with (each only when there's a choice) */}
+      <DesignChoice kind="package" batch={batch} designs={designs} jobType={clientJob?.jobType} />
+      <DesignChoice kind="stain" batch={batch} designs={designs} jobType={clientJob?.jobType} />
 
       {packed.length > 0 && (
         <>
@@ -174,6 +143,54 @@ export default function PackingSection({ batch, order, clientJob, clientName }: 
         </>
       )}
     </Section>
+  );
+}
+
+const DESIGN_CHOICE_TEXT: Record<BatchDesignKind, { label: string; hint: string; toast: string }> = {
+  package: { label: 'Package label', hint: 'The design this batch’s packages print with.', toast: 'Package labels' },
+  stain: { label: 'Stained label', hint: 'The design this batch’s stain packages print with.', toast: 'Stained labels' },
+};
+
+// The batch's label design of one kind, when there's more than one to choose from. The design the batch would follow
+// anyway (its Client Job type's, else the Default) is saved as "none", so the batch keeps following it if that changes.
+function DesignChoice({ kind, batch, designs, jobType }: { kind: BatchDesignKind; batch: Batch; designs: LabelDesign[]; jobType?: JobType }) {
+  const updateBatch = batchHooks.useUpdate();
+  const ofKind = designs.filter((design) => design.kind === kind);
+  if (ofKind.length < 2) return null;
+
+  const defaultDesign = defaultDesignFor(kind, designs);
+  const forJobType = jobTypeDesign(kind, jobType, designs);
+  const jobTypeName = JOB_TYPE_OPTIONS.find((option) => option.value === jobType)?.label;
+  const followed = followedDesign(kind, jobType, designs);
+  const current = batchDesignFor(kind, batch, designs, jobType);
+  const text = DESIGN_CHOICE_TEXT[kind];
+
+  const choose = async (id: string) => {
+    try {
+      await updateBatch.mutateAsync({ id: batch.id, changes: { [BATCH_DESIGN_FIELD[kind]]: id === followed?.id ? null : id } });
+    } catch {
+      return; // The error message is shown automatically
+    }
+    toast.success(`${text.toast}: ${designs.find((design) => design.id === id)?.name ?? 'design'}`);
+  };
+
+  return (
+    <Field label={text.label} hint={text.hint}>
+      <Select
+        options={ofKind.map((design) => ({
+          value: design.id,
+          label:
+            design.id === forJobType?.id && jobTypeName
+              ? `${design.name} (${jobTypeName} default)`
+              : design.id === defaultDesign?.id
+                ? `${design.name} (Default)`
+                : design.name,
+        }))}
+        value={current?.id ?? ''}
+        onChange={(e) => choose(e.target.value)}
+        disabled={updateBatch.isPending}
+      />
+    </Field>
   );
 }
 

@@ -39,6 +39,14 @@ export const updates: UpdateDay[] = [
         area: 'Labels',
         text: 'Print panels no longer repeat the count, e.g. "King × 2" instead of "King × 2 · 2 labels".',
       },
+      {
+        area: 'Labels',
+        text: 'Stained label designs can also be set for Client Job types, like package designs.',
+      },
+      {
+        area: 'Batches',
+        text: 'Packing: a new "Stained label" dropdown chooses the design for the batch’s stain packages. It shows when there’s more than one stained design.',
+      },
     ],
   },
   {

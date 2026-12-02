@@ -63,7 +63,8 @@ steps (which time the machines and steps, not the people).
       One design per job type; picking one another design has moves it. Chosen design: the batch's, else the job
       type's, else the Default
 - [x] The batch still lets you change the design; its dropdown marks the job type's design
-- [ ] Later, if needed: intake bag, stained and vendor labels by job type
+- [x] Stained labels the same way (2026-12-02): job types on stained designs, and a Stained label dropdown on the batch
+- [ ] Later, if needed: intake bag and vendor labels by job type
 
 ## Phase 6 – Install from a QR code *(idea, James 2026-12-02; for later)*
 - [ ] An install page (e.g. /install) that a QR code opens (the QR code made in Setup → QR Codes)

@@ -169,6 +169,11 @@ export const DEFAULT_LABEL_DESIGNS: Record<LabelKind, Omit<LabelDesign, 'timesta
   ]),
 };
 
+// The kinds a batch can choose a design for, which can also be set per Client Job type (James, 2026-12-02)
+export const BATCH_DESIGN_KINDS = ['package', 'stain'] as const satisfies readonly LabelKind[];
+export type BatchDesignKind = (typeof BATCH_DESIGN_KINDS)[number];
+export const usesJobTypes = (kind: LabelKind): kind is BatchDesignKind => (BATCH_DESIGN_KINDS as readonly LabelKind[]).includes(kind);
+
 export const isBuiltInId = (id: string): id is LabelKind => LABEL_KIND_OPTIONS.some((option) => option.value === id);
 
 // A new label starts simple: the kind's main field, large and bold, at the usual size

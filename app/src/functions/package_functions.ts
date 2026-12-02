@@ -5,6 +5,7 @@ import type { JobType } from '../types/client_interface';
 import type { WorkOrder } from '../types/work_order_interface';
 import type { Outsourcing } from '../types/outsourcing_interface';
 import { defaultDesignFor, showsPackageCount } from './label_functions';
+import type { BatchDesignKind } from './label_functions';
 import type { LabelData } from './label_functions';
 import { bagLabels, formatDueDate, workOrderNumber } from './work_order_functions';
 
@@ -114,32 +115,40 @@ export function vendorLabels(
   });
 }
 
-// The package design set for a Client Job type (e.g. Motor Yacht), if there is one
-export const jobTypePackageDesign = (jobType: JobType | undefined, designs: LabelDesign[]) =>
-  jobType ? designs.find((design) => design.kind === 'package' && design.jobTypes?.includes(jobType)) : undefined;
+// Package and stained labels: the batch can pick its design, else its Client Job type's design, else the Default.
 
-// The package design a batch follows when it hasn't picked one: its job type's design, else the Package label's Default
-export const followedPackageDesign = (jobType: JobType | undefined, designs: LabelDesign[]) =>
-  jobTypePackageDesign(jobType, designs) ?? defaultDesignFor('package', designs);
+// Where the batch keeps its pick for each kind
+export const BATCH_DESIGN_FIELD = { package: 'packageLabelId', stain: 'stainLabelId' } as const satisfies Record<BatchDesignKind, keyof Batch>;
 
-// The package design a batch prints with: the one chosen on the batch, else its job type's, else the Default
-export function packageDesignFor(batch: Pick<Batch, 'packageLabelId'> | undefined, designs: LabelDesign[], jobType?: JobType): LabelDesign | undefined {
-  const chosen = batch?.packageLabelId ? designs.find((design) => design.id === batch.packageLabelId && design.kind === 'package') : undefined;
-  return chosen ?? followedPackageDesign(jobType, designs);
+type BatchDesignPicks = Pick<Batch, 'packageLabelId' | 'stainLabelId'>;
+
+// The design of this kind set for a Client Job type (e.g. Motor Yacht), if there is one
+export const jobTypeDesign = (kind: BatchDesignKind, jobType: JobType | undefined, designs: LabelDesign[]) =>
+  jobType ? designs.find((design) => design.kind === kind && design.jobTypes?.includes(jobType)) : undefined;
+
+// The design a batch follows when it hasn't picked one: its job type's design, else the kind's Default
+export const followedDesign = (kind: BatchDesignKind, jobType: JobType | undefined, designs: LabelDesign[]) =>
+  jobTypeDesign(kind, jobType, designs) ?? defaultDesignFor(kind, designs);
+
+// The design a batch prints this kind with: the one chosen on the batch, else its job type's, else the Default
+export function batchDesignFor(kind: BatchDesignKind, batch: Partial<BatchDesignPicks> | undefined, designs: LabelDesign[], jobType?: JobType): LabelDesign | undefined {
+  const pickedId = batch?.[BATCH_DESIGN_FIELD[kind]];
+  const chosen = pickedId ? designs.find((design) => design.id === pickedId && design.kind === kind) : undefined;
+  return chosen ?? followedDesign(kind, jobType, designs);
 }
 
 // The package labels for some package lines: one entry per line, with its quantity as copies. Packages print with
-// their batch's package design; a stain that can't be removed prints the Stained label.
+// their batch's package design; a stain that can't be removed prints with its batch's stained label design.
 // A design with the package count numbers every package across its batch, in packing order (stain packages too):
 // "1/7"… "7/7". Each package is then its own label, so reprinting one keeps its number. The lines must be in packing
 // order and include all of the batch's lines.
 export function packageLabels(
   lines: PackageLine[],
-  batches: Map<string, Pick<Batch, 'name' | 'packageLabelId'>>,
+  batches: Map<string, Pick<Batch, 'name'> & Partial<BatchDesignPicks>>,
   order: Pick<WorkOrder, 'number' | 'dueDate'> | undefined,
   names: LabelNames,
   designs: LabelDesign[],
-  jobType?: JobType, // The Client Job's type, for its package design
+  jobType?: JobType, // The Client Job's type, for its package and stained designs
 ): LabelToPrint[] {
   // Each batch's total, and how many of its packages come before the line being labelled
   const totals = new Map<string, number>();
@@ -148,7 +157,7 @@ export function packageLabels(
 
   return lines.flatMap((line) => {
     const batch = batches.get(line.batchId);
-    const design = line.stain ? defaultDesignFor('stain', designs) : packageDesignFor(batch, designs, jobType);
+    const design = batchDesignFor(line.stain ? 'stain' : 'package', batch, designs, jobType);
     const first = (before.get(line.batchId) ?? 0) + 1;
     before.set(line.batchId, first - 1 + line.quantity);
     if (!design) return [];

@@ -10,7 +10,7 @@ import { IconButton } from '../../components/ui/IconButton';
 import { Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { LabelPreview } from '../../components/labels/LabelPreview';
-import { LABEL_KIND_OPTIONS, SAMPLE_LABEL_DATA, isDefaultDesign, isSpace, labelImageFields, labelImageOf } from '../../functions/label_functions';
+import { LABEL_KIND_OPTIONS, SAMPLE_LABEL_DATA, isDefaultDesign, isSpace, labelImageFields, labelImageOf, usesJobTypes } from '../../functions/label_functions';
 import { labelHooks } from '../../hooks/labelHooks';
 import { JOB_TYPE_OPTIONS } from '../../functions/client_functions';
 import { toast } from '../../stores/toastStore';
@@ -103,7 +103,7 @@ export default function Main() {
                         {{ logo: ' · logo', qr: ' · QR code', none: '' }[labelImageOf(design)?.source ?? 'none']}
                       </p>
                       {design.description && <p className="whitespace-pre-line text-sm text-accent-100">{design.description}</p>}
-                      {design.kind === 'package' && design.jobTypes && design.jobTypes.length > 0 && (
+                      {usesJobTypes(design.kind) && design.jobTypes && design.jobTypes.length > 0 && (
                         <p className="mt-1 flex flex-wrap gap-1">
                           {JOB_TYPE_OPTIONS.filter((option) => design.jobTypes?.includes(option.value)).map((option) => (
                             <Badge key={option.value} tone="muted">

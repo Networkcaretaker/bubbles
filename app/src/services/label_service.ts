@@ -19,6 +19,7 @@ import {
   lineColour,
   lineWeight,
   maxImageWidthMm,
+  usesJobTypes,
 } from '../functions/label_functions';
 
 // Label designs in 'label-designs'. Built-ins have the kind as their id (a built-in not saved yet = its default);
@@ -130,7 +131,8 @@ export const labelService = {
   },
 
   // Saves size, lines and description (and the name of your own designs). Description left out = kept.
-  // Job types (package designs): left out = kept; any given here are taken off the other package designs, in one write. A built-in's first save creates its record.
+  // Job types (package and stained designs): left out = kept; any given here are taken off the other designs of the
+  // same kind, in one write. A built-in's first save creates its record.
   async save(id: string, changes: LabelDesignChanges): Promise<LabelDesign> {
     const builtIn = isBuiltInId(id);
     validate(changes, builtIn);
@@ -146,7 +148,7 @@ export const labelService = {
         kind,
         name: builtIn ? labelKindLabel(id) : (changes.name?.trim() ?? previous?.name ?? ''),
         description: changes.description !== undefined ? changes.description?.trim() || null : (previous?.description ?? null),
-        jobTypes: kind === 'package' ? [...new Set(changes.jobTypes !== undefined ? (changes.jobTypes ?? []) : (previous?.jobTypes ?? []))] : null,
+        jobTypes: usesJobTypes(kind) ? [...new Set(changes.jobTypes !== undefined ? (changes.jobTypes ?? []) : (previous?.jobTypes ?? []))] : null,
         builtIn,
         isDefault: builtIn ? false : Boolean(previous?.isDefault),
         widthMm: changes.widthMm,
@@ -159,13 +161,13 @@ export const labelService = {
       };
       const write = writeBatch(db);
       write.set(ref(id), record);
-      // A job type belongs to one package design: take this design's off the others
+      // A job type belongs to one design of each kind: take this design's off the others
       const taken = record.jobTypes ?? [];
       if (taken.length) {
         const snapshot = await getDocs(collection(db, 'label-designs'));
         for (const snap of snapshot.docs) {
           const other = snap.data() as LabelDesign;
-          if (snap.id === id || other.kind !== 'package' || !other.jobTypes?.some((jobType) => taken.includes(jobType))) continue;
+          if (snap.id === id || other.kind !== kind || !other.jobTypes?.some((jobType) => taken.includes(jobType))) continue;
           write.update(snap.ref, { jobTypes: other.jobTypes.filter((jobType) => !taken.includes(jobType)) });
         }
       }
