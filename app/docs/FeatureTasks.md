@@ -192,3 +192,20 @@ Decisions (James, 2026-12-03):
 - [x] Menu switches by address (`appNavigation.ts`; sidebar `AppMenu`, phone bottom bar: Home + the app's links + More)
 - [ ] Note: the laundry app's Work Orders and Batches are the admin lists, so opening an order or batch goes to its
       admin page (and the admin menu) until the touch versions are built
+
+### Client app: Claude's ideas (2026-12-04, to go through with James)
+Placeholders on the client dashboard ("Soon"), thinking as a client (a villa company, hotel or holiday let):
+- **My laundry**: Book a Pickup (choose a day, rough bag count, note: makes a Scheduled work order for us to
+  confirm); Where's My Laundry? (each open order's live stage: collected, washing, packing, ready, out for delivery,
+  without our internal detail); Deliveries (what's coming back and when, with bag counts); Regular Collections (their
+  weekly pickup days, skip a week or add an extra); Report a Problem (missing, damaged or stained item, with a photo,
+  linked to the order)
+- **My business with us**: Client Jobs (their properties / jobs and each one's orders); Linen With Us (what we're
+  holding for them by item, for clients whose linen we store or rent); Reports (kilos, items and spend by month and
+  by property, downloadable for their own books or owners); Prices (their services and agreed prices)
+- **Money**: Invoices & Payments (see and download invoices, what's due, pay by card or see bank details);
+  Quotes (review and accept quotes online)
+- **Talk to us and settings**: Messages (a conversation with the laundry, like ours, about an order or anything);
+  Team (their staff who can book pickups or see invoices: e.g. a housekeeper books, an accountant sees invoices);
+  Notifications (choose what we tell them: collected, ready, out for delivery, invoice issued)
+- Later thoughts: language (English / Spanish), stained-item photos with "wash again or bin?" decisions, ratings

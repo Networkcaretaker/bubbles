@@ -23,6 +23,10 @@ export const updates: UpdateDay[] = [
         area: 'Apps',
         text: 'Laundry app buttons now open the lists we already have, as a first step: Booking In shows new (Scheduled) work orders, Inspection the batches being sorted, Ironing the batches being ironed and Packing the batches being packed. Machines asks Washers or Dryers, then shows those machines. Deliveries is still "Soon".',
       },
+      {
+        area: 'Apps',
+        text: 'The Client app dashboard shows ideas for what clients could do in their app, as "Soon" buttons to talk through: Book a Pickup, Where’s My Laundry?, Deliveries, Regular Collections, Report a Problem, Client Jobs, Linen With Us, Reports, Prices, Invoices & Payments, Quotes, Messages, Team and Notifications.',
+      },
     ],
   },
   {
