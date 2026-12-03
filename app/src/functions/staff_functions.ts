@@ -17,7 +17,7 @@ export const staffStatusInfo = (status: StaffStatus) => STAFF_STATUS_OPTIONS.fin
 export function withNames(staff: StaffMember[], users: AppUser[]): NamedStaff[] {
   return staff.map((member) => {
     const user = users.find((entry) => entry.id === member.userId);
-    return { ...member, name: user?.name ?? 'Unknown user', phone: user?.phone ?? '', email: user?.email ?? '' };
+    return { ...member, name: user?.name ?? 'Unknown user', phone: user?.phone ?? '', email: user?.email ?? '', role: user?.role ?? null };
   });
 }
 

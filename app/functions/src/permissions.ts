@@ -61,3 +61,9 @@ export function getDefaultPermissions(role: UserRole): RolePermissions {
 
 export const isRole = (value: unknown): value is UserRole =>
   typeof value === 'string' && (ROLES as readonly string[]).includes(value);
+
+// Owners and developers (James, 2026-12-03: "for now the developer is an owner"): full access, and the same
+// protection. Only an owner or developer can add one, change one's role, details or password, or delete one.
+// Keep in step with isTopRole() in app/src/functions/user_functions.ts
+export const TOP_ROLES: readonly UserRole[] = ['owner', 'developer'];
+export const isTopRole = (role: unknown): boolean => typeof role === 'string' && (TOP_ROLES as readonly string[]).includes(role);

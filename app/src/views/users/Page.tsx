@@ -11,6 +11,7 @@ import {
   ROLE_TONES,
   USER_STATUS_OPTIONS,
   displayNameFrom,
+  isTopRole,
   nameParts,
   permissionsFor,
   roleLabel,
@@ -43,9 +44,10 @@ export default function Page() {
   const canSeeAllUsers = permissions?.canViewUsers ?? false;
   const canEdit = isMe || (permissions?.canEditUsers ?? false);
   const canDelete = !isMe && (permissions?.canDeleteUsers ?? false);
-  // Another person's password (checked again in the setUserPassword Cloud Function): only owners for owners
+  // Another person's password (checked again in the setUserPassword Cloud Function): only owners and developers for
+  // owners and developers
   const canSetPassword =
-    !isMe && (permissions?.canEditUsers ?? false) && (user?.role !== 'owner' || me?.role === 'owner');
+    !isMe && (permissions?.canEditUsers ?? false) && (!isTopRole(user?.role) || isTopRole(me?.role));
   // Status (checked again in updateUser): same people, never your own
   const canSetStatus = canSetPassword;
 

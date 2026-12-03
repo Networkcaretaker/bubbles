@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 
-export type BadgeTone = 'accent' | 'brand' | 'success' | 'warning' | 'danger' | 'muted' | 'purple';
+// redBlack: black with red text (the Developer role, James 2026-12-03); not offered for added roles
+export type BadgeTone = 'accent' | 'brand' | 'success' | 'warning' | 'danger' | 'muted' | 'purple' | 'redBlack';
 
 // Full class names written out so Tailwind includes them
 const toneClasses: Record<BadgeTone, string> = {
@@ -12,6 +13,7 @@ const toneClasses: Record<BadgeTone, string> = {
   danger: 'bg-danger-500/20 text-danger-400',
   muted: 'bg-muted-500/20 text-muted-300',
   purple: 'bg-purple-500/20 text-purple-400',
+  redBlack: 'bg-black text-danger-500',
 };
 
 // Small coloured label for statuses, roles and types

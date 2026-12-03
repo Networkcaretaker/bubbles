@@ -1,3 +1,4 @@
+import type { UserRole } from './user_interface';
 import type { BaseRecord } from '../services/firebase/crud';
 
 // Staff (Feature Phase 8e, James 2026-12-03). Not every user is staff (developers, clients later), so a staff member
@@ -18,6 +19,7 @@ export interface NamedStaff extends StaffMember {
   name: string;
   phone: string;
   email: string;
+  role: UserRole | null; // The user's role (null if the user is missing)
 }
 
 // What the staff form edits

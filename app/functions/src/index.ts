@@ -9,7 +9,7 @@ import { setGlobalOptions } from 'firebase-functions/options';
 import { HttpsError, onCall } from 'firebase-functions/https';
 import type { CallableRequest } from 'firebase-functions/https';
 import { logger } from 'firebase-functions';
-import { getDefaultPermissions, isRole } from './permissions.js';
+import { getDefaultPermissions, isRole, isTopRole } from './permissions.js';
 import type { RolePermissions, UserRole } from './permissions.js';
 
 initializeApp();
@@ -119,8 +119,8 @@ export const createUser = onCall<CreateUserData>(async (request) => {
   if (!isEmail(email)) throw invalid('Enter a valid email address.');
   if (typeof password !== 'string' || password.length < 6) throw invalid('Use at least 6 characters for the password.');
   if (!isRole(role)) throw invalid('Choose a role.');
-  if (role === 'owner' && caller.role !== 'owner') {
-    throw new HttpsError('permission-denied', 'Only an owner can add another owner.');
+  if (isTopRole(role) && !isTopRole(caller.role)) {
+    throw new HttpsError('permission-denied', 'Only an owner or developer can add an owner or developer.');
   }
 
   let uid: string;
@@ -203,10 +203,10 @@ export const updateUser = onCall<UpdateUserData>(async (request) => {
     }
   }
 
-  // Only owners can change another owner's details. Otherwise a manager could
-  // change an owner's email, reset the password and take over their login.
-  if (target.role === 'owner' && caller.role !== 'owner' && id !== caller.uid) {
-    throw new HttpsError('permission-denied', "Only an owner can change another owner's details.");
+  // Only owners and developers can change an owner's or developer's details. Otherwise a manager could
+  // change their email, reset the password and take over their login.
+  if (isTopRole(target.role) && !isTopRole(caller.role) && id !== caller.uid) {
+    throw new HttpsError('permission-denied', "Only an owner or developer can change an owner's or developer's details.");
   }
 
   const update: Record<string, unknown> = {};
@@ -243,8 +243,8 @@ export const updateUser = onCall<UpdateUserData>(async (request) => {
   if (changes.role !== undefined && changes.role !== target.role) {
     if (!isRole(changes.role)) throw invalid('Choose a role.');
     if (id === caller.uid) throw new HttpsError('failed-precondition', "You can't change your own role.");
-    if ((changes.role === 'owner' || target.role === 'owner') && caller.role !== 'owner') {
-      throw new HttpsError('permission-denied', 'Only an owner can change who is an owner.');
+    if ((isTopRole(changes.role) || isTopRole(target.role)) && !isTopRole(caller.role)) {
+      throw new HttpsError('permission-denied', 'Only an owner or developer can change who is an owner or developer.');
     }
     update.role = changes.role;
     update.permissions = getDefaultPermissions(changes.role);
@@ -267,7 +267,7 @@ export const updateUser = onCall<UpdateUserData>(async (request) => {
 // ---------- Set another user's password ----------
 
 // Until "forgot password" exists: someone who can edit users sets a new password for another person and tells
-// them it. Only an owner can do this for another owner (otherwise it's a login takeover). People change their own
+// them it. Only an owner or developer can do this for an owner or developer (otherwise it's a login takeover). People change their own
 // password on My Profile instead, which checks their current one. The person is signed out everywhere afterwards.
 export const setUserPassword = onCall<{ id: string; password: string }>(async (request) => {
   const caller = await requireCaller(request, 'canEditUsers');
@@ -281,8 +281,8 @@ export const setUserPassword = onCall<{ id: string; password: string }>(async (r
 
   const target = (await db.doc(`users/${id}`).get()).data() as UserDoc | undefined;
   if (!target) throw new HttpsError('not-found', "This user doesn't exist. They may have been deleted.");
-  if (target.role === 'owner' && caller.role !== 'owner') {
-    throw new HttpsError('permission-denied', "Only an owner can change another owner's password.");
+  if (isTopRole(target.role) && !isTopRole(caller.role)) {
+    throw new HttpsError('permission-denied', "Only an owner or developer can change an owner's or developer's password.");
   }
 
   try {
@@ -305,8 +305,8 @@ export const deleteUser = onCall<{ id: string }>(async (request) => {
   if (id === caller.uid) throw new HttpsError('failed-precondition', "You can't delete your own account.");
 
   const target = (await db.doc(`users/${id}`).get()).data() as UserDoc | undefined;
-  if (target?.role === 'owner' && caller.role !== 'owner') {
-    throw new HttpsError('permission-denied', 'Only an owner can delete another owner.');
+  if (isTopRole(target?.role) && !isTopRole(caller.role)) {
+    throw new HttpsError('permission-denied', 'Only an owner or developer can delete an owner or developer.');
   }
 
   try {

@@ -11,6 +11,7 @@ import { staffHooks } from '../../hooks/staffHooks';
 import { useCurrentUser } from '../../hooks/userHooks';
 import { useSectionEditing } from '../../hooks/useSectionEditing';
 import { canManageStaff, staffStatusInfo, workDates } from '../../functions/staff_functions';
+import { ROLE_TONES, roleLabel } from '../../functions/user_functions';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 import type { NamedStaff, StaffPrivate, StaffValues } from '../../types/staff_interface';
@@ -117,10 +118,14 @@ function StaffView({ member, backButton }: { member: NamedStaff; backButton: Rea
         ) : (
           <>
             <DetailRow icon={UserRound}>
-              User:{' '}
               <Link to={`/users/${member.userId}`} className="font-bold hover:text-accent-300">
                 {member.name}
               </Link>
+              {member.role && (
+                <span className="ml-2">
+                  <Badge tone={ROLE_TONES[member.role]}>{roleLabel(member.role)}</Badge>
+                </span>
+              )}
             </DetailRow>
             <DetailRow icon={Phone}>{member.phone || <NotSet>No phone</NotSet>}</DetailRow>
             <DetailRow icon={Mail}>{member.email || <NotSet>No email</NotSet>}</DetailRow>

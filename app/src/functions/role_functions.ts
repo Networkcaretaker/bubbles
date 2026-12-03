@@ -1,7 +1,7 @@
 import type { BadgeTone } from '../components/ui/Badge';
 import type { AppUser, RolePermissions, UserRole } from '../types/user_interface';
 import type { Role, RoleBase, RoleSummary } from '../types/role_interface';
-import { ROLE_OPTIONS, ROLE_TONES } from './user_functions';
+import { isTopRole, ROLE_OPTIONS, ROLE_TONES } from './user_functions';
 
 // What each built-in role is for (shown in Admin → Roles)
 const BUILT_IN_DESCRIPTIONS: Record<UserRole, string> = {
@@ -59,7 +59,7 @@ export const NEW_ROLE: Pick<Role, 'name' | 'description' | 'tone' | 'basedOn'> =
 // Who can add, edit and delete added roles (also checked in firestore.rules). Until the roles and permissions
 // task: owners and developers.
 export const canManageRoles = (user: Pick<AppUser, 'role'> | null | undefined) =>
-  user?.role === 'owner' || user?.role === 'developer';
+  isTopRole(user?.role);
 
 // The permissions shown on a role's page, grouped
 export const PERMISSION_GROUPS: { title: string; items: { key: keyof RolePermissions; label: string }[] }[] = [

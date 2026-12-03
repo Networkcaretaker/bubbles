@@ -16,6 +16,14 @@ export const updates: UpdateDay[] = [
     date: '2026-12-03',
     items: [
       {
+        area: 'Users',
+        text: 'The Developer role now has the same access as Owner, and the same protection: only an owner or developer can add, change, set the password of or delete an owner or developer. Developers can also edit or delete anyone’s notes. The Developer badge is now black with red text.',
+      },
+      {
+        area: 'Staff',
+        text: 'A staff member’s page shows their user role next to their name.',
+      },
+      {
         area: 'Staff',
         text: 'New: a Staff group in the menu, with Staff, Timeclock and Hours. Staff lists the people who work at the laundry. Owners and managers add a staff member by picking their user, then the start date, finish date (when someone leaves), contracted hours a week and Active or Left. Name, phone and email come from the user, so they’re only kept in one place. Not every user is staff (developers, and clients later).',
       },

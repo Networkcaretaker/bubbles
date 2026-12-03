@@ -103,7 +103,7 @@ export const ROLE_TONES: Record<UserRole, BadgeTone> = {
   manager: 'brand',
   operator: 'success',
   driver: 'warning',
-  developer: 'muted',
+  developer: 'redBlack',
   client: 'accent',
 };
 
@@ -124,3 +124,9 @@ export const whatsAppNumber = (user: Pick<AppUser, 'phone' | 'whatsapp'>) =>
 export const permissionsFor = (user: { role: UserRole; permissions?: RolePermissions }): RolePermissions =>
   user.permissions ?? getDefaultPermissions(user.role);
 
+
+// Owners and developers (James, 2026-12-03: "for now the developer is an owner"): full access, and the same
+// protection, e.g. only an owner or developer can set an owner's or developer's password.
+// Keep in step with isTopRole() in functions/src/permissions.ts
+export const TOP_ROLES: UserRole[] = ['owner', 'developer'];
+export const isTopRole = (role: UserRole | null | undefined) => Boolean(role && TOP_ROLES.includes(role));

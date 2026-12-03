@@ -3,7 +3,7 @@ import type { CreatedBy, Timestamp } from '../types/shared_interface';
 import type { UserRole } from '../types/user_interface';
 
 // Roles that can edit or delete anyone's note (everyone else only their own)
-export const NOTE_EDITOR_ROLES: UserRole[] = ['owner', 'manager'];
+export const NOTE_EDITOR_ROLES: UserRole[] = ['owner', 'developer', 'manager'];
 
 export const canChangeNote = (note: Pick<Note, 'createdBy'>, user?: { id: string; role?: UserRole }) =>
   Boolean(user && (note.createdBy?.uid === user.id || (user.role && NOTE_EDITOR_ROLES.includes(user.role))));
