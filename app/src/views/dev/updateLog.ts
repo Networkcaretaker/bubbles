@@ -16,6 +16,22 @@ export const updates: UpdateDay[] = [
     date: '2026-12-02',
     items: [
       {
+        area: 'Messages',
+        text: 'New: Messages, at the top of the menu, for talking about the app inside the app. Start a topic (an idea or subject everyone can join) or a private conversation with one or more people, from the + button. New messages show up straight away, and a number next to Messages shows how many conversations have something new (a dot on the phone’s More button).',
+      },
+      {
+        area: 'Messages',
+        text: 'Topics can have a status: Idea, Planned, In progress or Done. Change it from the flag button in the conversation. "Show as: Board" lists the topics in a column for each status, so we can see what’s planned and what’s done.',
+      },
+      {
+        area: 'Messages',
+        text: 'Link to records: the link button next to the message box picks a work order, batch, client, Client Job, quote, invoice and more. Pasted app addresses become links too. Tap a link to open the record.',
+      },
+      {
+        area: 'Messages',
+        text: 'You can delete your own messages (on a phone, tap your message first). The ⋯ button in a conversation renames it; whoever started it can also delete it there.',
+      },
+      {
         area: 'Labels',
         text: 'Fixed: labels printed several at once came out small, in the top-left corner. They fill the label again.',
       },

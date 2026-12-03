@@ -35,6 +35,9 @@ The workflow spec is [workflow.md](workflow.md).
 - [ ] Phase 2 – Issues and photos
 - [ ] Phase 3 – Time tracking (labour)
 - [ ] Phase 4 – Quicker counting: auto-complete on the item line form
+- [ ] Phase 5 – Label designs by job type
+- [ ] Phase 6 – Install from a QR code (idea, later)
+- [ ] Phase 7 – Messages: conversations for the team, topics with a status board, links to records
 
 ---
 

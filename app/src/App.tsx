@@ -54,6 +54,8 @@ import BatchPage from './views/batches/Page';
 import { templatesSection } from './views/simple/sections';
 import Quotes from './views/quotes/Main';
 import QuotePage from './views/quotes/Page';
+import Messages from './views/messages/Main';
+import ConversationPage from './views/messages/Page';
 
 // Basic named collections share one list page and one detail page
 const simpleSections = [templatesSection];
@@ -112,6 +114,8 @@ function App() {
               <Route path="outsourcing" element={<OutsourcingList />} />
               <Route path="trips" element={<Trips />} />
               <Route path="dev/updates" element={<Updates />} />
+              <Route path="messages" element={<Messages />} />
+              <Route path="messages/:id" element={<ConversationPage />} />
               <Route path="invoices" element={<Invoices />} />
               <Route path="invoices/:id" element={<InvoicePage />} />
               <Route path="payments" element={<Payments />} />

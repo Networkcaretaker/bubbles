@@ -3,6 +3,7 @@ import { NavLink, matchPath, useLocation } from 'react-router-dom';
 import { CircleUser, Ellipsis, LogOut } from 'lucide-react';
 import { navItems } from './navigation';
 import { authService } from '../../services/auth_service';
+import { messageHooks } from '../../hooks/messageHooks';
 
 const pinnedItems = navItems.filter((item) => item.pinned);
 const moreItems = navItems.filter((item) => !item.pinned);
@@ -20,6 +21,7 @@ const sheetItemClass = (isActive: boolean) =>
 export function MobileNavigation() {
   const [moreOpen, setMoreOpen] = useState(false);
   const { pathname } = useLocation();
+  const unread = messageHooks.useUnreadCount(); // A dot on More, and the count on Messages inside it
 
   // Highlight "More" when the current page lives inside it
   const onMorePage = moreItems.some((item) => matchPath({ path: item.href, end: false }, pathname));
@@ -35,9 +37,12 @@ export function MobileNavigation() {
         {moreOpen && (
           <div className="absolute inset-x-0 bottom-full grid grid-cols-3 gap-2 rounded-t-2xl border-t border-accent-500 bg-brand-900/95 p-4">
             {moreItems.map((item) => (
-              <NavLink key={item.href} to={item.href} onClick={close} className={({ isActive }) => sheetItemClass(isActive)}>
+              <NavLink key={item.href} to={item.href} onClick={close} className={({ isActive }) => `relative ${sheetItemClass(isActive)}`}>
                 <item.icon className="h-5 w-5" />
                 <span>{item.name}</span>
+                {item.count === 'unreadMessages' && unread > 0 && (
+                  <span className="absolute right-2 top-2 rounded-full bg-accent-300 px-1.5 text-[10px] font-bold text-brand-900">{unread}</span>
+                )}
               </NavLink>
             ))}
             <NavLink to="/profile" onClick={close} className={sheetItemClass(false)}>
@@ -64,7 +69,8 @@ export function MobileNavigation() {
               <span>{item.name}</span>
             </NavLink>
           ))}
-          <button onClick={() => setMoreOpen(!moreOpen)} className={tabClass(moreOpen || onMorePage)}>
+          <button onClick={() => setMoreOpen(!moreOpen)} className={`relative ${tabClass(moreOpen || onMorePage)}`}>
+            {unread > 0 && <span className="absolute right-[30%] top-3 h-2.5 w-2.5 rounded-full bg-accent-300" aria-label="New messages" />}
             <Ellipsis className="h-5 w-5" />
             <span>More</span>
           </button>

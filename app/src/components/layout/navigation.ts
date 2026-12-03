@@ -27,6 +27,7 @@ import {
   Map as MapIcon,
   Route,
   Banknote,
+  MessagesSquare,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -35,6 +36,7 @@ export interface NavItem {
   href: string;
   icon: LucideIcon;
   pinned?: boolean; // Always visible in the mobile bottom bar (keep to 4)
+  count?: 'unreadMessages'; // Shows a live count next to it (and a dot on the phone's More button)
 }
 
 export interface NavGroup {
@@ -47,6 +49,7 @@ export const navigation: NavGroup[] = [
   {
     items: [
       { name: 'Bubbles LIMS', href: '/', icon: Bubbles, pinned: true },
+      { name: 'Messages', href: '/messages', icon: MessagesSquare, count: 'unreadMessages' },
     ],
   },
   {

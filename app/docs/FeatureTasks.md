@@ -74,3 +74,38 @@ steps (which time the machines and steps, not the people).
       open the page in Safari when it's opened inside WhatsApp, Instagram etc.
 - [ ] Already installed: say so, or open the app
 - [ ] Maybe later: Google Play and Microsoft Store listings (PWABuilder); the Apple App Store isn't worth it for a PWA
+
+## Phase 7 – Messages *(James 2026-12-02)*
+A place in the app for the team (James and the two owners for now) to talk about the app, instead of WhatsApp. Built
+to grow: the client app will use the same conversations later (`kind: 'client'`, stricter rules).
+
+Decisions (James, 2026-12-02):
+- Conversations, not one stream. **Topic**: has a title, open to everyone with a login. **Private**: only the people
+  in it see it (2 or more), no title needed
+- Everyone with a login can message for now
+- People can delete their own messages (all delete functions get reviewed later); whoever started a conversation can
+  delete it with its messages
+- Topics can have a status, like a simple kanban: **Idea → Planned → In progress → Done**, or no status for a plain
+  chat. Anyone can change it. A Board view shows topics by status
+- No notifications yet (a future feature): an unread count on Messages in the sidebar and on the phone's More button
+- Messages in the sidebar's fixed top part (not Apps)
+
+Data (Firestore):
+- `conversations/{id}`: kind, title, status, memberIds (private only), createdBy/createdAt, lastMessage (text,
+  author), lastMessageAt, readBy `{ uid: time }`
+- `conversations/{id}/messages/{id}`: text, author, createdAt, links `[{ collection, id, label }]`
+- Rules: topics readable by all staff, private ones by their members; a message only by its author; delete own
+  messages; nothing edited after sending (editing maybe later)
+
+Build:
+- [x] 7a Rules, types, service, live hooks (conversation list and open thread update by themselves)
+- [x] 7b Messages page: List and Board views, unread dots, New topic / New private conversation
+- [x] 7c Conversation page: messages oldest first, composer (Enter sends, Shift+Enter new line), delete own
+      message, status and title, delete conversation
+- [x] 7d Record links: a Link button in the composer (pick work order, batch, client, Client Job, quote, invoice…)
+      and app addresses pasted in the text become chips that open the record
+- [x] 7e Unread count in the sidebar and on the phone's More button
+- [ ] Rules deployed (2026-12-02). Still to do: test with two logins: topic,
+      private conversation, links, delete, Board, unread count
+- [ ] Later: "Send in a message" button on record pages; edit own message; notifications (push); client app
+      conversations; who can see what with the roles task

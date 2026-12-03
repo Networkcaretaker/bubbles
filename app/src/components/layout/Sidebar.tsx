@@ -5,6 +5,7 @@ import { navigation } from './navigation';
 import type { NavGroup } from './navigation';
 import { authService } from '../../services/auth_service';
 import { useAuthStore } from '../../stores/authStore';
+import { messageHooks } from '../../hooks/messageHooks';
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `flex items-center gap-3 rounded-md px-2 py-1 text-sm font-medium text-accent-50 transition-colors hover:bg-accent-500/50 ${
@@ -15,6 +16,17 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
 const fixedGroups = navigation.filter((group) => !group.title);
 const scrollingGroups = navigation.filter((group) => group.title);
 
+// How many conversations have new messages, next to Messages
+function UnreadCount() {
+  const count = messageHooks.useUnreadCount();
+  if (!count) return null;
+  return (
+    <span className="rounded-full bg-accent-300 px-1.5 text-xs font-bold text-brand-900" aria-label={`${count} with new messages`}>
+      {count}
+    </span>
+  );
+}
+
 function NavGroups({ groups }: { groups: NavGroup[] }) {
   return (
     <>
@@ -24,7 +36,8 @@ function NavGroups({ groups }: { groups: NavGroup[] }) {
           {group.items.map((item) => (
             <NavLink key={item.href + item.name} to={item.href} end={item.href === '/'} className={linkClass}>
               <item.icon className="h-4 w-4" />
-              <span>{item.name}</span>
+              <span className="flex-1">{item.name}</span>
+              {item.count === 'unreadMessages' && <UnreadCount />}
             </NavLink>
           ))}
         </div>
