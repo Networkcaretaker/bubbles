@@ -16,6 +16,10 @@ export const updates: UpdateDay[] = [
     date: '2026-12-03',
     items: [
       {
+        area: 'Menu',
+        text: 'Messages has moved to the bottom of the side menu, between your name (My Profile) and Sign Out. On phones, the More menu now shows every link (the bottom bar’s too) in the same groups as the side menu (Work, Customers, Billing, Setup, Admin, Staff…), with smaller tiles, and Messages, My Profile and Sign Out in a row at the bottom.',
+      },
+      {
         area: 'Users',
         text: 'The Developer role now has the same access as Owner, and the same protection: only an owner or developer can add, change, set the password of or delete an owner or developer. Developers can also edit or delete anyone’s notes. The Developer badge is now black with red text.',
       },

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { ChevronDown, ChevronUp, CircleUser, LogOut } from 'lucide-react';
-import { navigation } from './navigation';
+import { messagesItem, navigation } from './navigation';
 import type { NavGroup } from './navigation';
 import { authService } from '../../services/auth_service';
 import { useAuthStore } from '../../stores/authStore';
@@ -114,6 +114,11 @@ export function Sidebar() {
         <NavLink to="/profile" className={linkClass} title={email ? `My profile (${email})` : 'My profile'}>
           <CircleUser className="h-5 w-5 shrink-0" />
           <span className="truncate">{name || email || 'My Profile'}</span>
+        </NavLink>
+        <NavLink to={messagesItem.href} className={linkClass}>
+          <messagesItem.icon className="h-5 w-5 shrink-0" />
+          <span className="flex-1">{messagesItem.name}</span>
+          <UnreadCount />
         </NavLink>
         <button onClick={authService.signOut} className={`${linkClass({ isActive: false })} w-full`}>
           <LogOut className="h-5 w-5" />

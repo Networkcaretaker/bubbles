@@ -52,7 +52,6 @@ export const navigation: NavGroup[] = [
   {
     items: [
       { name: 'Bubbles LIMS', href: '/', icon: Bubbles, pinned: true },
-      { name: 'Messages', href: '/messages', icon: MessagesSquare, count: 'unreadMessages' },
     ],
   },
   {
@@ -128,3 +127,6 @@ export const navigation: NavGroup[] = [
 ];
 
 export const navItems: NavItem[] = navigation.flatMap((group) => group.items);
+
+// With My Profile and Sign Out at the bottom of the menu (sidebar), not in a group
+export const messagesItem: NavItem = { name: 'Messages', href: '/messages', icon: MessagesSquare, count: 'unreadMessages' };
