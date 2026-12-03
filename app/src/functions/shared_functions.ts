@@ -86,3 +86,8 @@ export const toggleIn = <T,>(list: T[], value: T) => (list.includes(value) ? lis
 
 // "1 load", "3 loads"
 export const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
+// "Good morning" / "Good afternoon" / "Good evening"
+export function greeting(now = new Date()): string {
+  const hour = now.getHours();
+  return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+}

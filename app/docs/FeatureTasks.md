@@ -162,3 +162,33 @@ Decisions (James, 2026-12-03):
 - [x] Change (James 2026-12-03): no duplicated details. A staff member is a user plus work details: the form starts
       with the user, then started on, finished on (for reference when someone leaves), contracted hours and status.
       Name, phone and email come from the user record (`useNamed`); no job title. Every staff member has a login
+
+## Phase 9 – Laundry app and Client app: first sketch *(James 2026-12-03)*
+Demo versions to build a picture of the two apps a little at a time. They'll be stand-alone apps later; for now
+they live in this app under Apps. Mobile-first and touch-first (phones and tablets): apart from the app shell, the
+desktop version looks like the phone, with 2 columns from tablet size up. Buttons have no right chevron;
+chevrons are only for things that expand (James, 2026-12-04).
+
+Decisions (James, 2026-12-03):
+- **Client app**: Apps → Client App opens a client picker; picking one opens `/client-app/{clientId}`, the client's
+  dashboard (welcome message). Menu: Client Dashboard, Client Jobs (placeholder, "Soon"; later
+  `/client-app/{clientId}/jobs`)
+- **Laundry app**: Apps → Laundry App opens a staff picker; picking one opens `/laundry-app/{staffId}`, the staff
+  dashboard (welcome message). Menu: Staff Dashboard, Work Orders, Batches, at `/laundry-app/{staffId}/work-orders`
+  and `/batches` (the admin lists for now, replaced by touch versions later). 2026-12-04: Clients and Client Jobs added
+  (`/laundry-app/{staffId}/clients`, `/client-jobs`, the admin lists for now). Dashboard in two groups split by a
+  line: Deliveries, Booking In, Inspection, Machines, Ironing, Packing (placeholders, "Soon", no links: James will
+  explain what they do), then Clients, Client Jobs, Work Orders, Batches. Phone bar: Bubbles LIMS + the first 4 app
+  links + More. Later 2026-12-04 (temporary, existing lists): Booking In opens Work Orders filtered to Scheduled (new
+  orders); Inspection, Ironing, Packing open Batches filtered to Sorting / Ironing / Packing; Machines opens a step (Washers / Dryers) then the Machines list for that type
+  (`/laundry-app/{staffId}/machines`, `/machines/list?type=…`); Deliveries stays a placeholder
+- [ ] Batches: more statuses for batches waiting before their next step (James will explain)
+- Inside an app the menu (sidebar and phone) shows the app's links instead of the admin ones. Bubbles LIMS stays at
+  the top (the way back to admin); My Profile, Messages and Sign Out stay at the bottom
+- The id in the address is who the app is for: when the apps get their own logins, a client or staff login will be
+  locked to its own id and the picker skipped. Until then anyone signed in can view as anyone (demo)
+
+- [x] Shared touch frame for the apps (`components/apps/Touch.tsx`: AppPage, TouchGrid, TouchCard), pickers, dashboards
+- [x] Menu switches by address (`appNavigation.ts`; sidebar `AppMenu`, phone bottom bar: Home + the app's links + More)
+- [ ] Note: the laundry app's Work Orders and Batches are the admin lists, so opening an order or batch goes to its
+      admin page (and the admin menu) until the touch versions are built

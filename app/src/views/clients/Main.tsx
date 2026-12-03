@@ -260,7 +260,7 @@ function tableColumns(jobCount: (client: Client) => number | undefined, orderCou
       header: 'Active orders',
       className: 'text-center whitespace-nowrap',
       sortValue: (client) => orderCount(client) ?? 0,
-      render: (client) => <CountCell count={orderCount(client)} to={`/work-orders?client=${client.id}&status=active`} />,
+      render: (client) => <CountCell count={orderCount(client)} to={`/work-orders?client=${client.id}`} />,
     },
     ...BASE_COLUMNS.slice(-1),
   ];

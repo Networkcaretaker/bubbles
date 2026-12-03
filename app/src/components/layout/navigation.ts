@@ -40,6 +40,7 @@ export interface NavItem {
   icon: LucideIcon;
   pinned?: boolean; // Always visible in the mobile bottom bar (keep to 4)
   count?: 'unreadMessages'; // Shows a live count next to it (and a dot on the phone's More button)
+  soon?: boolean; // Not built yet: shown greyed with "Soon", can't be tapped
 }
 
 export interface NavGroup {

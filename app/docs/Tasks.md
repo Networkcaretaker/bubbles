@@ -39,6 +39,7 @@ The workflow spec is [workflow.md](workflow.md).
 - [ ] Phase 6 – Install from a QR code (idea, later)
 - [ ] Phase 7 – Messages: conversations for the team, topics with a status board, links to records
 - [ ] Phase 8 – Staff: timeclock (start, breaks, stop) and hours worked, with edits logged
+- [ ] Phase 9 – Laundry app and Client app: first sketch (pickers, dashboards, their own menus)
 
 ---
 

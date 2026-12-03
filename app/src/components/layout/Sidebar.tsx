@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { ChevronDown, ChevronUp, CircleUser, LogOut } from 'lucide-react';
 import { messagesItem, navigation } from './navigation';
 import type { NavGroup } from './navigation';
 import { authService } from '../../services/auth_service';
 import { useAuthStore } from '../../stores/authStore';
 import { messageHooks } from '../../hooks/messageHooks';
+import { appContext } from './appNavigation';
+import { AppMenu } from './AppMenu';
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `flex items-center gap-3 rounded-md px-2 py-1 text-sm font-medium text-accent-50 transition-colors hover:bg-accent-500/50 ${
@@ -68,6 +70,8 @@ export function Sidebar() {
   const email = useAuthStore((state) => state.user?.email);
   const name = useAuthStore((state) => state.displayName);
   const scrollRef = useRef<HTMLElement>(null);
+  // Inside the Laundry app or Client app the menu shows the app's links instead of the admin groups
+  const context = appContext(useLocation().pathname);
   const [more, setMore] = useState({ up: false, down: false });
 
   // Is there more menu above or below what's showing?
@@ -105,7 +109,7 @@ export function Sidebar() {
       <div className="relative min-h-0 flex-1">
         {more.up && <ScrollHint direction="up" onClick={() => scrollBy(-160)} />}
         <nav ref={scrollRef} className="no-scrollbar h-full space-y-4 overflow-y-auto">
-          <NavGroups groups={scrollingGroups} />
+          {context ? <AppMenu context={context} /> : <NavGroups groups={scrollingGroups} />}
         </nav>
         {more.down && <ScrollHint direction="down" onClick={() => scrollBy(160)} />}
       </div>

@@ -1,21 +1,28 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { NavLink, matchPath, useLocation } from 'react-router-dom';
-import { CircleUser, Ellipsis, LogOut } from 'lucide-react';
+import { ArrowLeftRight, CircleUser, Ellipsis, LogOut } from 'lucide-react';
 import { messagesItem, navItems, navigation } from './navigation';
+import type { NavItem } from './navigation';
+import { appContext } from './appNavigation';
+import { useAppSubjectName } from '../../hooks/useAppSubjectName';
 import { authService } from '../../services/auth_service';
 import { messageHooks } from '../../hooks/messageHooks';
 
 const pinnedItems = navItems.filter((item) => item.pinned);
+const homeItem = navItems.find((item) => item.href === '/') as NavItem;
 
 // The More sheet: every link in the sidebar's groups (Work, Customers, Billing…), the bottom bar's too, so all of
 // them can be found here whichever are pinned (James, 2026-12-03). The group without a title (Bubbles LIMS) is Home.
-const moreGroups = navigation.map((group) => ({ title: group.title ?? 'Home', items: group.items })).filter((group) => group.items.length > 0);
+const adminGroups = navigation.map((group) => ({ title: group.title ?? 'Home', items: group.items })).filter((group) => group.items.length > 0);
 // Pages that live only in More (highlights the More button)
-const moreItems = [...navItems.filter((item) => !item.pinned), messagesItem];
+const adminMoreItems = [...navItems.filter((item) => !item.pinned), messagesItem];
+
+// Bottom bar column counts written out so Tailwind includes them
+const BAR_COLUMNS: Record<number, string> = { 3: 'grid-cols-3', 4: 'grid-cols-4', 5: 'grid-cols-5', 6: 'grid-cols-6' };
 
 const tabClass = (isActive: boolean) =>
-  `flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${
+  `relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${
     isActive ? 'bg-brand-500/20 text-accent-300' : 'text-accent-500 hover:text-accent-100'
   }`;
 
@@ -29,19 +36,29 @@ function CountBubble({ count }: { count: number }) {
   return <span className="absolute right-1 top-1 rounded-full bg-accent-300 px-1.5 text-[10px] font-bold text-brand-900">{count}</span>;
 }
 
-// Phones: a bottom bar (Home, Work Orders, Batches, Machines, More). More opens a sheet with everything else in the
-// sidebar's groups, and Messages, My Profile and Sign Out in a row at the bottom.
+// Phones: a bottom bar and a More sheet with Messages, My Profile and Sign Out in a row at the bottom.
+// Admin: the bar is Home, Work Orders, Batches, Machines, More; the sheet has every link in the sidebar's groups.
+// Inside the Laundry app or Client app (Feature Phase 9): the bar is Home (back to admin) and the app's links, and
+// the sheet has the app's links and "Change client / staff member".
 export function MobileNavigation() {
   const [moreOpen, setMoreOpen] = useState(false);
   const { pathname } = useLocation();
   const unread = messageHooks.useUnreadCount(); // A dot on More, and the count on Messages inside it
+  const context = appContext(pathname);
+  const subject = useAppSubjectName(context);
+
+  // In an app the bar fits Bubbles LIMS + the app's first 4 links + More; More lists them all
+  const barItems = context ? [homeItem, ...context.items.slice(0, 4)] : pinnedItems;
+  const groups = context ? [{ title: `${context.title} · ${subject}`, items: context.items }] : adminGroups;
+  const moreItems = context ? [messagesItem] : adminMoreItems;
 
   // Highlight "More" when the current page lives inside it
   const onMorePage =
     moreItems.some((item) => matchPath({ path: item.href, end: false }, pathname)) || Boolean(matchPath('/profile', pathname));
   const close = () => setMoreOpen(false);
+  // Home and an app's dashboard are only highlighted on exactly that page (every page inside starts with them)
+  const exact = (href: string) => href === '/' || href === context?.base;
 
-  // `end`: only highlighted on exactly that page (Home, which every path starts with)
   const tile = (key: string, to: string, icon: ReactNode, label: string, extra?: ReactNode, end = false) => (
     <NavLink key={key} to={to} end={end} onClick={close} className={({ isActive }) => tileClass(isActive)}>
       {icon}
@@ -49,6 +66,8 @@ export function MobileNavigation() {
       {extra}
     </NavLink>
   );
+
+  const soonTag = <span className="rounded bg-muted-500/30 px-1 text-[9px] font-semibold uppercase tracking-wider text-muted-300">Soon</span>;
 
   return (
     <>
@@ -59,11 +78,22 @@ export function MobileNavigation() {
           <div className="absolute inset-x-0 bottom-full flex max-h-[75vh] flex-col rounded-t-2xl border-t border-accent-500 bg-brand-900/95">
             {/* The groups scroll when they're taller than the sheet */}
             <div className="no-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto px-3 pb-2 pt-4">
-              {moreGroups.map((group) => (
+              {groups.map((group) => (
                 <div key={group.title}>
-                  <p className="px-1 pb-1 text-[11px] font-semibold uppercase tracking-wider text-accent-300/70">{group.title}</p>
+                  <p className="truncate px-1 pb-1 text-[11px] font-semibold uppercase tracking-wider text-accent-300/70">{group.title}</p>
                   <div className="grid grid-cols-4 gap-1">
-                    {group.items.map((item) => tile(item.href, item.href, <item.icon className="h-5 w-5" />, item.name, undefined, item.href === '/'))}
+                    {group.items.map((item) =>
+                      item.soon ? (
+                        <div key={item.href} className={`${tileClass(false)} cursor-default opacity-50`} aria-disabled="true">
+                          <item.icon className="h-5 w-5" />
+                          <span>{item.name}</span>
+                          {soonTag}
+                        </div>
+                      ) : (
+                        tile(item.href, item.href, <item.icon className="h-5 w-5" />, item.name, undefined, exact(item.href))
+                      ),
+                    )}
+                    {context && tile('change', context.pickerPath, <ArrowLeftRight className="h-5 w-5" />, context.changeLabel)}
                   </div>
                 </div>
               ))}
@@ -79,14 +109,24 @@ export function MobileNavigation() {
           </div>
         )}
 
-        <nav className="grid grid-cols-5 border-t border-accent-500 bg-gradient-to-t from-brand-900/90 to-brand-700/90 pb-[env(safe-area-inset-bottom)]">
-          {pinnedItems.map((item) => (
-            <NavLink key={item.href} to={item.href} end={item.href === '/'} onClick={close} className={({ isActive }) => tabClass(isActive)}>
-              <item.icon className="h-5 w-5" />
-              <span>{item.name}</span>
-            </NavLink>
-          ))}
-          <button onClick={() => setMoreOpen(!moreOpen)} className={`relative ${tabClass(moreOpen || onMorePage)}`}>
+        <nav
+          className={`grid ${BAR_COLUMNS[barItems.length + 1] ?? 'grid-cols-5'} border-t border-accent-500 bg-gradient-to-t from-brand-900/90 to-brand-700/90 pb-[env(safe-area-inset-bottom)]`}
+        >
+          {barItems.map((item) =>
+            item.soon ? (
+              <span key={item.href} className={`${tabClass(false)} cursor-default opacity-50`} aria-disabled="true">
+                <item.icon className="h-5 w-5" />
+                <span>{item.name}</span>
+                <span className="absolute right-1 top-1">{soonTag}</span>
+              </span>
+            ) : (
+              <NavLink key={item.href} to={item.href} end={exact(item.href)} onClick={close} className={({ isActive }) => tabClass(isActive)}>
+                <item.icon className="h-5 w-5" />
+                <span>{item.name}</span>
+              </NavLink>
+            ),
+          )}
+          <button onClick={() => setMoreOpen(!moreOpen)} className={tabClass(moreOpen || onMorePage)}>
             {unread > 0 && <span className="absolute right-[30%] top-3 h-2.5 w-2.5 rounded-full bg-accent-300" aria-label="New messages" />}
             <Ellipsis className="h-5 w-5" />
             <span>More</span>

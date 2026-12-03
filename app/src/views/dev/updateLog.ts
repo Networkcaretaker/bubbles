@@ -13,8 +13,29 @@ export interface UpdateDay {
 
 export const updates: UpdateDay[] = [
   {
+    date: '2026-12-04',
+    items: [
+      {
+        area: 'Apps',
+        text: 'The Laundry app dashboard has more buttons, in two groups. First the day’s work: Deliveries, Booking In, Inspection, Machines, Ironing and Packing, marked "Soon" for now while we plan what they’ll do. Then, below a line: Clients, Client Jobs, Work Orders and Batches (Clients and Client Jobs are new in the app’s menu too). The buttons in both apps no longer have an arrow on the right, which gives the text more room.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app buttons now open the lists we already have, as a first step: Booking In shows new (Scheduled) work orders, Inspection the batches being sorted, Ironing the batches being ironed and Packing the batches being packed. Machines asks Washers or Dryers, then shows those machines. Deliveries is still "Soon".',
+      },
+    ],
+  },
+  {
     date: '2026-12-03',
     items: [
+      {
+        area: 'Apps',
+        text: 'First sketch of the Client app and the Laundry app (demos, to build up a little at a time; they’ll be made for phones and tablets). Apps → Client App: choose a client to see their dashboard, with Client Jobs coming soon. Apps → Laundry App: choose a staff member to see their dashboard, with Work Orders and Batches. Inside an app the menu shows that app’s links; Bubbles LIMS at the top goes back.',
+      },
+      {
+        area: 'Work Orders',
+        text: 'The Work Orders list now shows only active work orders (not yet handed back) to start with, like Batches. Choose "All" or another status in the filter to see the rest.',
+      },
       {
         area: 'Menu',
         text: 'Messages has moved to the bottom of the side menu, between your name (My Profile) and Sign Out. On phones, the More menu now shows every link (the bottom bar’s too) in the same groups as the side menu (Work, Customers, Billing, Setup, Admin, Staff…), with smaller tiles, and Messages, My Profile and Sign Out in a row at the bottom.',

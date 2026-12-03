@@ -298,7 +298,7 @@ function tableColumns(
       header: 'Active orders',
       className: 'text-center whitespace-nowrap',
       sortValue: (job) => activeCount(job) ?? 0,
-      render: (job) => <CountCell count={activeCount(job)} to={`/work-orders?job=${job.id}&status=active`} />,
+      render: (job) => <CountCell count={activeCount(job)} to={`/work-orders?job=${job.id}`} />,
     },
     {
       key: 'total',

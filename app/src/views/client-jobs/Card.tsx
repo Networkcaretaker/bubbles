@@ -52,7 +52,7 @@ export default function Card({ job, clientName, activeOrders, expanded, onToggle
           label={`${job.name}'s active work orders`}
           count={activeOrders}
           countWord="order"
-          to={`/work-orders?job=${job.id}&status=active`}
+          to={`/work-orders?job=${job.id}`}
         />
         <CardAction icon={Info} label={`Open ${job.name}`} primary to={`/client-jobs/${job.id}`} />
       </CardActions>

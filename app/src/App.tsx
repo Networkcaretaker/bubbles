@@ -60,6 +60,11 @@ import Timeclock from './views/timeclock/Main';
 import Hours from './views/hours/Main';
 import StaffList from './views/staff/Main';
 import StaffPage from './views/staff/Page';
+import ClientPicker from './views/client-app/Picker';
+import ClientDashboard from './views/client-app/Dashboard';
+import StaffPicker from './views/laundry-app/Picker';
+import StaffDashboard from './views/laundry-app/Dashboard';
+import MachineChoice from './views/laundry-app/Machines';
 
 // Basic named collections share one list page and one detail page
 const simpleSections = [templatesSection];
@@ -123,6 +128,18 @@ function App() {
               <Route path="hours" element={<Hours />} />
               <Route path="staff" element={<StaffList />} />
               <Route path="staff/:id" element={<StaffPage />} />
+              {/* Client app and Laundry app (Feature Phase 9): pick who, then the app's pages under their id */}
+              <Route path="client-app" element={<ClientPicker />} />
+              <Route path="client-app/:clientId" element={<ClientDashboard />} />
+              <Route path="laundry-app" element={<StaffPicker />} />
+              <Route path="laundry-app/:staffId" element={<StaffDashboard />} />
+              {/* The admin lists for now, replaced by touch versions later */}
+              <Route path="laundry-app/:staffId/work-orders" element={<WorkOrders />} />
+              <Route path="laundry-app/:staffId/batches" element={<Batches />} />
+              <Route path="laundry-app/:staffId/machines" element={<MachineChoice />} />
+              <Route path="laundry-app/:staffId/machines/list" element={<Machines />} />
+              <Route path="laundry-app/:staffId/clients" element={<Clients />} />
+              <Route path="laundry-app/:staffId/client-jobs" element={<ClientJobs />} />
               <Route path="invoices" element={<Invoices />} />
               <Route path="invoices/:id" element={<InvoicePage />} />
               <Route path="payments" element={<Payments />} />

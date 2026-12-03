@@ -45,6 +45,14 @@ import { JobIcon } from '../client-jobs/Card';
 import { NewWorkOrderForm } from './Form';
 import type { NewWorkOrderValues } from './Form';
 
+// Status choices. With no status in the address the list shows active work orders (the default); "all" shows every one.
+const ALL = 'all';
+const STATUS_CHOICES = [
+  { value: '', label: 'Active (not handed back)' },
+  { value: ALL, label: 'All' },
+  ...STATUS_FILTER_OPTIONS.filter((option) => option.value !== 'active'),
+];
+
 export default function Main() {
   const navigate = useNavigate();
   const orders = workOrderHooks.useList();
@@ -74,9 +82,10 @@ export default function Main() {
   }, [batches.data]);
 
   // Filters live in the address and stay applied when the panel closes; they show under the title.
-  // A Client Job card's Work Orders button opens /work-orders?job={id}&status=active.
+  // A Client Job card's Work Orders button opens /work-orders?job={id} (active by default).
   const filters = useUrlFilters(['q', 'status', 'client', 'job']);
   const { q: search, status, client: clientFilter, job: jobFilter } = filters.values;
+  const statusFilter = status === ALL ? '' : status || 'active'; // For matchesStatusFilter: '' = all
 
   const clientNames = useMemo(() => new Map(clients.map((client) => [client.id, client.name])), [clients]);
   const jobById = useMemo(() => new Map(clientJobs.map((job) => [job.id, job])), [clientJobs]);
@@ -99,8 +108,8 @@ export default function Main() {
 
   const summary = [
     search && `“${search}”`,
-    // "Active (not handed back)" reads as just "Active" under the title
-    status && labelFrom(STATUS_FILTER_OPTIONS, status).replace(/ \(.*\)$/, ''),
+    // The default (active) isn't shown; "Active (not handed back)" style labels read as just the first word
+    status && (status === ALL ? 'All statuses' : labelFrom(STATUS_CHOICES, status).replace(/ \(.*\)$/, '')),
     clientFilter && (clientNames.get(clientFilter) ?? 'Client'),
     jobFilter && (jobById.get(jobFilter)?.name ?? 'Client job'),
   ].filter((part): part is string => Boolean(part));
@@ -178,11 +187,11 @@ export default function Main() {
 
   const listFilter = (order: WorkOrder) =>
     matchesSearch(search, workOrderNumber(order), order.reference, clientNames.get(order.clientId), jobById.get(order.clientJobId)?.name, ...bagLabelsFor(order)) &&
-    matchesStatusFilter(order, status) &&
+    matchesStatusFilter(order, statusFilter) &&
     (!clientFilter || order.clientId === clientFilter) &&
     (!jobFilter || order.clientJobId === jobFilter);
   const empty = <EmptyState icon={ClipboardList} title="No work orders yet" message="Create one with the + button at the top." />;
-  const noMatchMessage = 'No work orders match your search or filters.';
+  const noMatchMessage = !filters.active ? 'No active work orders. Everything has been handed back.' : 'No work orders match your search or filters.';
   const columns = tableColumns(
     (order) => workOrderName(jobById.get(order.clientJobId), clientNames.get(order.clientId)),
     (order) => jobById.get(order.clientJobId),
@@ -246,7 +255,7 @@ export default function Main() {
             />
           </FilterField>
           <FilterField label="Status">
-            <Select compact placeholder="All" options={STATUS_FILTER_OPTIONS} value={status} onChange={(e) => filters.set('status', e.target.value)} />
+            <Select compact options={STATUS_CHOICES} value={status} onChange={(e) => filters.set('status', e.target.value)} />
           </FilterField>
           <FilterField label="Client">
             <Select
