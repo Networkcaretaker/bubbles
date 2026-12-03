@@ -103,6 +103,66 @@ service cloud.firestore {
       }
     }
 
+    // Owners, managers and developers: add and change staff, see private details, edit anyone's hours
+    // (also canManageStaff(), functions/staff_functions.ts)
+    function isStaffManager() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') in ['owner', 'manager', 'developer'];
+    }
+    // The staff member linked to the signed-in login
+    function isStaffMember(staffId) {
+      return get(/databases/$(database)/documents/staff/$(staffId)).data.get('userId', null) == request.auth.uid;
+    }
+
+    // Staff (Feature Phase 8e, services/staff_service.ts): a user plus their work details (name and phone stay on the
+    // user). Everyone can see the list; managers add and change it.
+    // Private details (rate, ID numbers, notes) are in staff/{id}/private/details: managers and the staff member only.
+    match /staff/{staffId} {
+      function validStaff() {
+        let data = request.resource.data;
+        // No field list: staff added before 2026-12-03 still carry name fields (names now come from the user)
+        return data.userId is string && data.userId.size() > 0
+          && data.status in ['active', 'left'];
+      }
+      allow read: if isStaff();
+      allow create, update: if isStaff() && isStaffManager() && validStaff();
+      allow delete: if isStaff() && isStaffManager();
+
+      match /private/{document} {
+        allow read: if isStaff() && (isStaffManager() || isStaffMember(staffId));
+        allow write: if isStaff() && isStaffManager();
+      }
+    }
+
+    // Staff timeclock (Feature Phase 8, services/workday_service.ts): one document per staff member per day, id
+    // "{staffId}_{day}". Any staff can read and clock (the laundry computer stays signed in and people tap their own
+    // name). Times changed by hand are added to `edits`; adding an edit to a day that isn't yours (the staff member
+    // linked to your login) needs a manager (also canEditDay(), functions/workday_functions.ts). Managers can delete a
+    // day.
+    match /workdays/{workdayId} {
+      function validWorkday() {
+        let data = request.resource.data;
+        return data.keys().hasOnly(['staffId', 'name', 'day', 'start', 'end', 'breaks', 'note', 'edits', 'createdBy',
+                                    'createdAt', 'updatedBy', 'updatedAt'])
+          && workdayId == data.staffId + '_' + data.day
+          && data.day is string && data.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && data.breaks is list && data.breaks.size() <= 50
+          && data.edits is list && data.edits.size() <= 500
+          && data.note is string && data.note.size() <= 1000;
+      }
+      // An edit by hand (the edit log grew) of someone else's day needs a manager
+      function editAllowed() {
+        return request.resource.data.edits.size() == (resource == null ? 0 : resource.data.edits.size())
+          || isStaffManager()
+          || isStaffMember(request.resource.data.staffId);
+      }
+      allow read: if isStaff();
+      allow create: if isStaff() && validWorkday() && editAllowed();
+      allow update: if isStaff() && validWorkday() && editAllowed()
+        && request.resource.data.staffId == resource.data.staffId && request.resource.data.day == resource.data.day
+        && request.resource.data.edits.size() >= resource.data.edits.size();
+      allow delete: if isStaff() && isStaffManager();
+    }
+
     // Activity log (services/activity_service.ts): one document per person per day, id "{uid}_{day}". People only
     // write their own days, and only by adding events to the end (nothing changed or removed). Never deleted by
     // the app: Firestore deletes days a year old itself (TTL policy on expireAt). Who can read whose activity

@@ -56,6 +56,10 @@ import Quotes from './views/quotes/Main';
 import QuotePage from './views/quotes/Page';
 import Messages from './views/messages/Main';
 import ConversationPage from './views/messages/Page';
+import Timeclock from './views/timeclock/Main';
+import Hours from './views/hours/Main';
+import StaffList from './views/staff/Main';
+import StaffPage from './views/staff/Page';
 
 // Basic named collections share one list page and one detail page
 const simpleSections = [templatesSection];
@@ -93,7 +97,6 @@ function App() {
               <Route path="roles" element={<Roles />} />
               <Route path="roles/:id" element={<RolePage />} />
               <Route path="profile" element={<Profile />} />
-              <Route path="staff" element={<Navigate to="/users" replace />} />
               <Route path="services" element={<Services />} />
               <Route path="services/:id" element={<ServicePage />} />
               <Route path="items" element={<Items />} />
@@ -116,6 +119,10 @@ function App() {
               <Route path="dev/updates" element={<Updates />} />
               <Route path="messages" element={<Messages />} />
               <Route path="messages/:id" element={<ConversationPage />} />
+              <Route path="timeclock" element={<Timeclock />} />
+              <Route path="hours" element={<Hours />} />
+              <Route path="staff" element={<StaffList />} />
+              <Route path="staff/:id" element={<StaffPage />} />
               <Route path="invoices" element={<Invoices />} />
               <Route path="invoices/:id" element={<InvoicePage />} />
               <Route path="payments" element={<Payments />} />

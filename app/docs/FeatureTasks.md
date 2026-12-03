@@ -109,3 +109,56 @@ Build:
       private conversation, links, delete, Board, unread count
 - [ ] Later: "Send in a message" button on record pages; edit own message; notifications (push); client app
       conversations; who can see what with the roles task
+
+## Phase 8 – Staff: timeclock and hours *(James 2026-12-03)*
+A basic workday tracker: how many hours each member of staff worked. Separate from Phase 3 (Time tracking), which
+times jobs for time-and-motion studies and isn't linked to hours worked.
+
+Decisions (James, 2026-12-03):
+- Staff are the app's users (all staff have a login); no separate staff records for now
+- Start / Break / Back / Stop, on your own device or on the laundry computer. The laundry computer stays signed in:
+  the Timeclock lists everyone and each person taps their own name's buttons (trust-based for now; a PIN could come
+  later)
+- One shift a day with any number of breaks. A shift that runs past midnight belongs to the day it started
+- Times can be edited by hand: your own, or anyone's for managers and owners (and developers). Every edit is kept
+  on the day: who, when, what changed (old → new)
+- In the Admin group: Timeclock and Hours
+
+Data (Firestore): `workdays/{uid}_{day}`: uid, name, day, start, end, breaks `[{ start, end }]`, note, edits
+`[{ at, by, text }]`, createdBy/createdAt, updatedBy/updatedAt. Rules: any staff can read and clock; managers can
+delete a day.
+
+Build:
+- [x] 8a Rules, types, service, hooks (Timeclock live)
+- [x] 8b Timeclock: everyone's status today (not started / working / on break / finished), with the buttons; you first
+- [x] 8c Hours: a month at a time; managers see everyone's totals and pick a person; each day's start, end, breaks,
+      hours worked; week and month totals
+- [x] 8d Edit a day (start, end, breaks, note) and add a missed day; edits logged and shown on the day
+- [ ] Rules deployed (2026-12-03). Still to test: clocking yourself and someone else, breaks, a shift past midnight,
+      editing (own vs someone else's as a manager), adding a missed day, the edit log
+- [ ] Later: PIN on the laundry computer; overtime / expected hours; export for payroll; staff details (contract,
+      hourly rate) on the user page
+
+### 8e Staff section *(James 2026-12-03)*
+Not every user is staff (developers, clients later), and staff don't have to have a login. So staff get their own
+records, and the Timeclock and Hours show only staff.
+
+Decisions (James, 2026-12-03):
+- New **Staff** group in the menu: Staff, Timeclock, Hours (moved out of Admin)
+- A staff member: first and last name, phone, job title, Active / Left, start date, contracted hours per week, and an
+  optional linked user (one staff member per user). Left = off the Timeclock, still in Hours
+- Private details: hourly rate, ID number (DNI/NIE), social security number (NSS), notes. Kept in a separate record
+  (`staff/{id}/private/details`) that only owners, managers, developers and the staff member themselves can read
+- Owners and managers (and developers) add and change staff; everyone can see the list
+- Workdays belong to the staff member (`workdays/{staffId}_{day}`, `staffId` field). "Your own" = the staff member
+  linked to your login. The days clocked so far get moved once staff are added and linked (one-off step)
+- The link is stored on the staff record only (users are written by the Cloud Functions); the user's `staffId` field
+  stays unused
+
+- [x] Staff: rules, types, service, hooks; list, add form, staff page (details, login, private details, hours link)
+- [x] Timeclock and Hours use staff (active staff on the Timeclock; Hours worked vs contracted hours)
+- [x] Deploy the rules (staff, workdays by staff), 2026-12-03
+- [ ] Move the days clocked so far to the staff records (after James adds and links staff)
+- [x] Change (James 2026-12-03): no duplicated details. A staff member is a user plus work details: the form starts
+      with the user, then started on, finished on (for reference when someone leaves), contracted hours and status.
+      Name, phone and email come from the user record (`useNamed`); no job title. Every staff member has a login

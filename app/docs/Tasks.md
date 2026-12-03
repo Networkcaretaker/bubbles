@@ -38,6 +38,7 @@ The workflow spec is [workflow.md](workflow.md).
 - [ ] Phase 5 – Label designs by job type
 - [ ] Phase 6 – Install from a QR code (idea, later)
 - [ ] Phase 7 – Messages: conversations for the team, topics with a status board, links to records
+- [ ] Phase 8 – Staff: timeclock (start, breaks, stop) and hours worked, with edits logged
 
 ---
 

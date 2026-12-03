@@ -28,6 +28,9 @@ import {
   Route,
   Banknote,
   MessagesSquare,
+  Clock,
+  CalendarClock,
+  UserRoundCog,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -99,6 +102,14 @@ export const navigation: NavGroup[] = [
       { name: 'Users', href: '/users', icon: UserCog },
       { name: 'Roles', href: '/roles', icon: ShieldCheck },
       { name: 'Settings', href: '/settings', icon: Settings },
+    ],
+  },
+  {
+    title: 'Staff',
+    items: [
+      { name: 'Staff', href: '/staff', icon: UserRoundCog },
+      { name: 'Timeclock', href: '/timeclock', icon: Clock },
+      { name: 'Hours', href: '/hours', icon: CalendarClock },
     ],
   },
   {

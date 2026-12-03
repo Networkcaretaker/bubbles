@@ -13,6 +13,31 @@ export interface UpdateDay {
 
 export const updates: UpdateDay[] = [
   {
+    date: '2026-12-03',
+    items: [
+      {
+        area: 'Staff',
+        text: 'New: a Staff group in the menu, with Staff, Timeclock and Hours. Staff lists the people who work at the laundry. Owners and managers add a staff member by picking their user, then the start date, finish date (when someone leaves), contracted hours a week and Active or Left. Name, phone and email come from the user, so they’re only kept in one place. Not every user is staff (developers, and clients later).',
+      },
+      {
+        area: 'Staff',
+        text: 'Private details on a staff member (hourly rate, DNI / NIE, social security number, notes) can only be seen by owners, managers and the staff member themselves.',
+      },
+      {
+        area: 'Timeclock',
+        text: 'New: Staff → Timeclock, to record the hours staff work. Every active staff member is listed (you first) with Start, Break, Back to work and Stop. Use it on your own phone, or leave the laundry computer signed in and each person taps the buttons by their own name. Doing it for someone else asks first, so a wrong name isn’t tapped by mistake.',
+      },
+      {
+        area: 'Hours',
+        text: 'New: Staff → Hours shows the hours worked a month at a time, with a total for each week and the month (and the contracted hours, when set). Owners and managers see everyone’s totals and can open each person; everyone else sees their own.',
+      },
+      {
+        area: 'Hours',
+        text: 'Times can be corrected by hand with the pencil on a day (start, end, breaks, a note), and a forgotten day can be added with the calendar button. Staff can fix their own days; owners and managers anyone’s. Every change is kept on the day: who changed what, and when.',
+      },
+    ],
+  },
+  {
     date: '2026-12-02',
     items: [
       {
