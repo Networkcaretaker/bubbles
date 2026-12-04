@@ -7,8 +7,8 @@ import { formatDay, greeting } from '../../functions/shared_functions';
 import { dayKey } from '../../functions/workday_functions';
 
 // /laundry-app/{staffId} (Feature Phase 9): the staff member's dashboard. A welcome and the app's sections for now;
-// features come later. Booking In is the app's own flow (booking-in/, James 2026-12-04). For now Inspection, Ironing
-// and Packing open the admin Batches list filtered to Sorting, Ironing and Packing; Machines asks washers or dryers,
+// features come later. Booking In and Inspection are the app's own flows (booking-in/, inspection/, James
+// 2026-12-04). For now Ironing and Packing open the admin Batches list filtered to Ironing and Packing; Machines asks washers or dryers,
 // then opens the admin Machines list for that type; Clients, Client Jobs, Work Orders and Batches open the admin lists.
 // Deliveries is a placeholder until James explains it. Batches will get more statuses (waiting for the next step).
 export default function StaffDashboard() {
@@ -35,7 +35,7 @@ export default function StaffDashboard() {
           <TouchGrid>
             <TouchCard title="Deliveries" icon={Truck} soon />
             <TouchCard to={`${base}/booking-in`} title="Booking In" subtitle="New work orders" icon={PackageOpen} />
-            <TouchCard to={`${base}/batches?status=sorting`} title="Inspection" subtitle="Batches being sorted" icon={SearchCheck} />
+            <TouchCard to={`${base}/inspection`} title="Inspection" subtitle="Sort orders into batches" icon={SearchCheck} />
             <TouchCard to={`${base}/machines`} title="Machines" subtitle="Washers and dryers" icon={Gauge} />
             <TouchCard to={`${base}/batches?status=ironing`} title="Ironing" subtitle="Batches being ironed" icon={Shirt} />
             <TouchCard to={`${base}/batches?status=packing`} title="Packing" subtitle="Batches being packed" icon={Package} />

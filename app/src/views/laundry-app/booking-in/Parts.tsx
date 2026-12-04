@@ -6,9 +6,9 @@ import { Field, Input } from '../../../components/ui/Form';
 import { itemHooks } from '../../../hooks/catalogHooks';
 import { addDays, dueDateFor, logisticsLabel, toDayString, workOrderName, workOrderNumber } from '../../../functions/work_order_functions';
 import { itemLineName } from '../../../functions/batch_functions';
-import { formatAddress, formatDay } from '../../../functions/shared_functions';
+import { formatAddress, formatDay, plural } from '../../../functions/shared_functions';
 import { JobIcon } from '../../client-jobs/Card';
-import { JOB_TYPE_OPTIONS, jobTypeEmoji, jobTypeName } from '../../../functions/client_functions';
+import { JOB_TYPE_OPTIONS, jobTypeEmoji, jobTypeName, standingSummary } from '../../../functions/client_functions';
 import type { JobType } from '../../../types/client_interface';
 import type { WorkOrder } from '../../../types/work_order_interface';
 import type { ClientJob } from '../../../types/client_job_interface';
@@ -50,18 +50,25 @@ export function DetailLine({ label, children }: { label: string; children: React
   );
 }
 
-// What's being booked in: client, job, WO number, how it travels, due date and any expected items
-export function OrderDetails({ order, job, clientName }: { order: WorkOrder; job?: ClientJob; clientName?: string }) {
+// The work order being worked on: client, job, WO number, how it travels, due date, what arrived and any expected
+// items. standing adds the job's standing instructions (inspection level, bags separate, the agreed text), for
+// Inspection.
+export function OrderDetails({ order, job, clientName, standing = false }: { order: WorkOrder; job?: ClientJob; clientName?: string; standing?: boolean }) {
   const { data: catalogItems = [] } = itemHooks.useList();
   const itemById = useMemo(() => new Map(catalogItems.map((item) => [item.id, item])), [catalogItems]);
   const expected = order.expectedItems ?? [];
+  const arrived = [order.bagsCount && plural(order.bagsCount, 'bag'), order.itemsCount && plural(order.itemsCount, 'item')].filter(Boolean).join(', ');
+  const standingText = standing && job ? standingSummary(job) : '';
   return (
     <JobHeader job={job} clientName={clientName} extra={`${workOrderNumber(order)}${order.reference ? ` · ${order.reference}` : ''}`}>
       <DetailLine label="Pickup / delivery">{logisticsLabel(order.logistics)}</DetailLine>
       <DetailLine label="Due">{formatDay(order.dueDate)}</DetailLine>
+      {arrived && <DetailLine label="Arrived">{arrived}</DetailLine>}
       {expected.length > 0 && (
         <DetailLine label="Expected">{expected.map((line) => `${line.quantity} × ${itemLineName(line, itemById)}`).join(', ')}</DetailLine>
       )}
+      {standingText && <DetailLine label="Standing">{standingText}</DetailLine>}
+      {standing && job?.instructions?.trim() && <DetailLine label="Instructions">{job.instructions.trim()}</DetailLine>}
     </JobHeader>
   );
 }

@@ -84,6 +84,12 @@ export const BATCH_COLOUR_OPTIONS: Option<BatchColour>[] = [
 
 export const batchColourLabel = (colour?: BatchColour | null) => labelFrom(BATCH_COLOUR_OPTIONS, colour ?? undefined);
 
+// A batch's short description in the Laundry app: "Whites · Bag 1, 2 of 3"
+export const batchSummary = (batch: Pick<Batch, 'colour' | 'bagNumbers'>, bagsCount?: number | null) =>
+  [batch.colour && batchColourLabel(batch.colour), batch.bagNumbers.length > 0 && `Bag ${batch.bagNumbers.join(', ')}${bagsCount ? ` of ${bagsCount}` : ''}`]
+    .filter(Boolean)
+    .join(' · ');
+
 // ---------- Names ----------
 
 // Suggestions when naming a batch (staff can type anything)

@@ -210,6 +210,17 @@ Decisions (James, 2026-12-03):
   `/new/{clientId}/{jobId}/clone` the job's finished work orders (Ready, Out for delivery, Collected, Delivered), newest first (batch count, status); choosing one runs the New
   Order wizard (`…/order?copy={id}`, "copy of WO-…", timing warnings at the due date, "Copies" on the check step);
   after creating, its batches are copied (admin copyFrom: same batches, last time's counts as expected items)
+- [x] **Inspection**, start a new order (James, 2026-12-04): 1 `/laundry-app/{staffId}/inspection` Start a new order
+  (Received) or Continue an order (Processing, placeholder); 2 `/inspection/new` Received work orders, soonest due
+  first; 3–4 `/inspection/new/{orderId}` order card with the job's standing instructions and the batch list; Add batch is
+  its own steps (name with suggestions → colour → bags, then Add another or Continue; no net / tag in the app,
+  James); one per bag for jobs that keep bags separate; check and Create batches.
+  Saved at the end with the admin batch code: batches at Sorting, the order Processing. Then back to Inspection
+- [x] Inspection → **Continue an order** (James, 2026-12-04): `/inspection/continue` Processing work orders that still
+  have batches at Sorting (worked out from the batches, no flag: one query on batch status), soonest due first, with
+  "N to sort"; `/inspection/continue/{orderId}` order card, the batches to sort, how many already sorted, Add batch
+  (shared BatchSteps; saved straight away at Sorting, then Add another or Continue)
+- [ ] Inspection: choose a batch and inspect / count its items; then the batch moves to Counted (James: next)
 - Inside an app the menu (sidebar and phone) shows the app's links instead of the admin ones. Bubbles LIMS stays at
   the top (the way back to admin); My Profile, Messages and Sign Out stay at the bottom
 - The id in the address is who the app is for: when the apps get their own logins, a client or staff login will be

@@ -143,6 +143,11 @@ export const formatDueDate = (day?: string) =>
 
 export type DueState = 'overdue' | 'today' | 'tomorrow' | 'later';
 
+// Whole days from today to the due day: 0 = today, 1 = tomorrow, -2 = two days late
+export function daysUntilDue(dueDate: string, today = new Date()): number {
+  return Math.round((fromDayString(dueDate).getTime() - fromDayString(toDayString(today)).getTime()) / 86_400_000);
+}
+
 // How close an active order's due date is. Orders already handed back have no due state.
 export function dueState(order: Pick<WorkOrder, 'status' | 'dueDate'>, today = new Date()): DueState | null {
   if (!order.dueDate || !isActiveWorkOrder(order)) return null;

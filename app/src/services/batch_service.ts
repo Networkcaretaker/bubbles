@@ -82,6 +82,11 @@ export const batchService = {
     return sortBatches(await listWhere<Batch>('batches', 'workOrderId', workOrderId, "load the work order's batches"));
   },
 
+  // Batches still being sorted (Laundry app → Inspection → Continue an order): one query on status, no index needed
+  async getSorting(): Promise<Batch[]> {
+    return listWhere<Batch>('batches', 'status', 'sorting', 'load the batches being sorted');
+  },
+
   // Copy a previous work order: makes the same batches (name, colour, loads, services, item lines with last time's
   // quantities, including items that were away in sub-batches) and sets the expected items from them. Staff then
   // confirm or change the counts. Only onto a work order with no batches yet. One transaction.

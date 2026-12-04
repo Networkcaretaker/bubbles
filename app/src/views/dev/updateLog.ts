@@ -17,6 +17,18 @@ export const updates: UpdateDay[] = [
     items: [
       {
         area: 'Apps',
+        text: 'Laundry app → Inspection: the work order tiles show when each one is due: Due in 3 days, Due tomorrow, Due today, or Overdue once the date has passed.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Inspection → Continue an order lists the Processing work orders that still have batches being sorted, with how many are left. An order drops off the list by itself once all its batches have moved on. Choose one to see its batches still to sort, and add another batch with the same quick steps (name, colour, bags). Inspecting the items in a batch is coming next.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Inspection: Start a new order lists the received work orders. Choose one to see the job’s details and standing instructions, then add its batches one at a time in three quick steps: name (tap a suggestion like Master Bedroom or type one), colour, and which bags it came from. Then choose Add another batch or Continue to see the list, where each batch can be changed or removed. A job that keeps bags separate can make one batch per bag in one tap. Check the batches and tap Create. The batches start at Sorting and the work order becomes Processing. Continue an order and adding items are coming next.',
+      },
+      {
+        area: 'Apps',
         text: 'Laundry app → New Order → Clone a work order: choose one of the job’s finished work orders (Ready, Out for delivery, Collected or Delivered), then go through the same steps as a new order. When it’s created, the earlier order’s batches are copied with last time’s counts to confirm, like copying a previous order in the admin form. If the due date is too close for last time’s hang-dry or outsourced items, it warns. Clone is greyed out for a job with no finished work orders yet.',
       },
       {

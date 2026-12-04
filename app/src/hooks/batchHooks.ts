@@ -25,6 +25,11 @@ export const batchHooks = {
     });
   },
 
+  // Every batch still at Sorting (Inspection). Refreshes automatically after any batch change.
+  useSorting(options: { enabled?: boolean } = {}) {
+    return useQuery({ queryKey: ['batches', 'status', 'sorting'], queryFn: () => batchService.getSorting(), enabled: options.enabled ?? true });
+  },
+
   useCreate() {
     const queryClient = useQueryClient();
     return useMutation({ mutationFn: batchService.create, onSuccess: () => refresh(queryClient) });
