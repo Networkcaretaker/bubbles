@@ -197,7 +197,19 @@ Decisions (James, 2026-12-03):
   arrival choice, no trip), Arrange pickup), due date (required, usual turnaround filled in) + Client collects / We
   deliver, counts and Mark as received (Drop-off now only), check and Create Work Order. Saved only at the end:
   Drop-off now → Received with counts and `receivedBy`; others → Scheduled. Trips as the admin form. Back to the list
-- [ ] Booking In: New Client, New Job, Clone a work order (placeholders)
+- [x] Booking In → New Order → **New Client** (James, 2026-12-04): `/booking-in/new-client` New client or New walk-in
+  (placeholder); `/new-client/wizard` the admin Add client wizard's steps in the app style (type, name, contact,
+  address, billing, Client Job (required here), contact person, role, review). Saved at Save client (client Active,
+  job Pending, contact person), then straight to New Order step 3 for the new job (skips choosing a job)
+- [x] Booking In → New Client → **New walk-in** (James, 2026-12-04): `/new-client/walk-in` name (required) and phone,
+  adds the client and its General job (as the admin walk-in), then the New Order wizard at step 5 with Drop-off now
+  chosen (`…/order?arrival=drop-off`)
+- [x] Booking In → New Order → (client) → **New Job** (James, 2026-12-04): `/new/{clientId}/new-job` name and type
+  (required, the wizard's Client Job step, shared `JobFields`), saved Pending, then New Order step 3 for it
+- [x] Booking In → New Order → **Clone** (James, 2026-12-04): greyed out when the job has no finished work orders;
+  `/new/{clientId}/{jobId}/clone` the job's finished work orders (Ready, Out for delivery, Collected, Delivered), newest first (batch count, status); choosing one runs the New
+  Order wizard (`…/order?copy={id}`, "copy of WO-…", timing warnings at the due date, "Copies" on the check step);
+  after creating, its batches are copied (admin copyFrom: same batches, last time's counts as expected items)
 - Inside an app the menu (sidebar and phone) shows the app's links instead of the admin ones. Bubbles LIMS stays at
   the top (the way back to admin); My Profile, Messages and Sign Out stay at the bottom
 - The id in the address is who the app is for: when the apps get their own logins, a client or staff login will be

@@ -10,7 +10,7 @@ import { clientHooks } from '../../../hooks/clientHooks';
 import { matchesSearch } from '../../../lib/search';
 
 // Booking In → New Order, step 1 (Feature Phase 9, James 2026-12-04): choose the client. Active clients, A–Z.
-// New Client is a placeholder for now.
+// New Client: a new client (wizard, with their first job) or a walk-in (placeholder): NewClientChoice.tsx.
 export default function NewOrderClient() {
   const { staffId } = useParams<{ staffId: string }>();
   const bookingIn = `/laundry-app/${staffId}/booking-in`;
@@ -27,7 +27,7 @@ export default function NewOrderClient() {
       icon={Users}
       subtitle={<p className="truncate text-xs font-medium text-accent-300">Step 1 · Choose the client</p>}
       back={bookingIn}
-      buttons={<TouchButton icon={Plus} soon>New Client</TouchButton>}
+      buttons={<TouchButton icon={Plus} to={`${bookingIn}/new-client`}>New Client</TouchButton>}
     >
       <Input type="search" placeholder="Search clients…" value={search} onChange={(e) => setSearch(e.target.value)} className="py-3 text-base" />
       {isLoading ? (

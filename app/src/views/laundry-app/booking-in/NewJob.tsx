@@ -7,7 +7,7 @@ import { clientHooks, clientJobHooks } from '../../../hooks/clientHooks';
 import { JobIcon } from '../../client-jobs/Card';
 
 // Booking In → New Order, step 2 (Feature Phase 9, James 2026-12-04): choose the client's job. Every job except
-// Inactive ones, A–Z. New Job is a placeholder for now.
+// Inactive ones, A–Z. New Job adds one (NewJobForm.tsx).
 export default function NewOrderJob() {
   const { staffId, clientId } = useParams<{ staffId: string; clientId: string }>();
   const bookingIn = `/laundry-app/${staffId}/booking-in`;
@@ -22,7 +22,7 @@ export default function NewOrderJob() {
       icon={Briefcase}
       subtitle={<p className="truncate text-xs font-medium text-accent-300">Step 2 · {client ? `Choose ${client.name}’s job` : 'Choose the job'}</p>}
       back={`${bookingIn}/new`}
-      buttons={<TouchButton icon={Plus} soon>New Job</TouchButton>}
+      buttons={<TouchButton icon={Plus} to={`${bookingIn}/new/${clientId}/new-job`}>New Job</TouchButton>}
     >
       {isLoading ? (
         <LoadingState />

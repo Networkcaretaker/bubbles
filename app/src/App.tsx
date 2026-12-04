@@ -71,6 +71,11 @@ import NewOrderClient from './views/laundry-app/booking-in/NewClient';
 import NewOrderJob from './views/laundry-app/booking-in/NewJob';
 import NewOrderChoice from './views/laundry-app/booking-in/NewChoice';
 import NewOrderWizard from './views/laundry-app/booking-in/NewOrder';
+import NewClientChoice from './views/laundry-app/booking-in/NewClientChoice';
+import NewClientWizard from './views/laundry-app/booking-in/ClientWizard';
+import WalkIn from './views/laundry-app/booking-in/WalkIn';
+import NewJobForm from './views/laundry-app/booking-in/NewJobForm';
+import CloneList from './views/laundry-app/booking-in/CloneList';
 
 // Basic named collections share one list page and one detail page
 const simpleSections = [templatesSection];
@@ -147,8 +152,13 @@ function App() {
               <Route path="laundry-app/:staffId/booking-in/:orderId" element={<BookingInWizard />} />
               <Route path="laundry-app/:staffId/booking-in/new" element={<NewOrderClient />} />
               <Route path="laundry-app/:staffId/booking-in/new/:clientId" element={<NewOrderJob />} />
+              <Route path="laundry-app/:staffId/booking-in/new/:clientId/new-job" element={<NewJobForm />} />
               <Route path="laundry-app/:staffId/booking-in/new/:clientId/:jobId" element={<NewOrderChoice />} />
               <Route path="laundry-app/:staffId/booking-in/new/:clientId/:jobId/order" element={<NewOrderWizard />} />
+              <Route path="laundry-app/:staffId/booking-in/new/:clientId/:jobId/clone" element={<CloneList />} />
+              <Route path="laundry-app/:staffId/booking-in/new-client" element={<NewClientChoice />} />
+              <Route path="laundry-app/:staffId/booking-in/new-client/wizard" element={<NewClientWizard />} />
+              <Route path="laundry-app/:staffId/booking-in/new-client/walk-in" element={<WalkIn />} />
               <Route path="laundry-app/:staffId/machines/list" element={<Machines />} />
               <Route path="laundry-app/:staffId/clients" element={<Clients />} />
               <Route path="laundry-app/:staffId/client-jobs" element={<ClientJobs />} />

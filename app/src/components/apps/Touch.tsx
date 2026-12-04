@@ -133,13 +133,15 @@ interface TouchCardProps {
   to?: string; // Opens a page…
   onClick?: () => void; // …or does something
   soon?: boolean; // Not built yet: greyed, can't be tapped, "Soon"
+  disabled?: boolean; // Can't be used here (e.g. nothing to clone): greyed, can't be tapped; say why in the subtitle
 }
 
 // One big card that is a single tap target. No right chevron: in the apps chevrons are only for things that expand
 // (James, 2026-12-04).
-export function TouchCard({ title, subtitle, icon: Icon, avatar, badge, to, onClick, soon = false }: TouchCardProps) {
+export function TouchCard({ title, subtitle, icon: Icon, avatar, badge, to, onClick, soon = false, disabled = false }: TouchCardProps) {
+  const off = soon || disabled;
   const className = `flex min-h-[72px] w-full items-center gap-4 rounded-2xl border p-4 text-left transition ${
-    soon
+    off
       ? 'cursor-default border-accent-500/30 bg-brand-900/40 opacity-60'
       : 'border-accent-500 bg-gradient-to-r from-brand-900/80 to-brand-500/90 hover:border-accent-300 active:scale-[0.98]'
   }`;
@@ -158,7 +160,7 @@ export function TouchCard({ title, subtitle, icon: Icon, avatar, badge, to, onCl
       {soon ? <SoonTag /> : badge}
     </>
   );
-  if (soon) return <div className={className} aria-disabled="true">{content}</div>;
+  if (off) return <div className={className} aria-disabled="true">{content}</div>;
   if (to) return <Link to={to} className={className}>{content}</Link>;
   return (
     <button type="button" onClick={onClick} className={className}>

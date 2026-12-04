@@ -93,6 +93,11 @@ export const LOGISTICS_OPTIONS: (Option<Logistics> & { description: string })[] 
 
 export const logisticsLabel = (logistics?: Logistics) => labelFrom(LOGISTICS_OPTIONS, logistics);
 
+// Orders that can be cloned (Laundry app → New Order → Clone): finished ones, so their batches and counts are final
+// (James, 2026-12-04): Ready, Out for delivery, Collected and Delivered.
+export const CLONEABLE_STATUSES: WorkOrderStatus[] = ['ready', 'out-for-delivery', 'collected', 'delivered'];
+export const isCloneable = (order: Pick<WorkOrder, 'status'>) => CLONEABLE_STATUSES.includes(order.status);
+
 // The New Work Order form asks two simple questions; together they give the logistics.
 // drop-off = dropped off now (Received straight away); scheduled-drop-off = the client will bring it (Scheduled, no
 // trip; Laundry app, James 2026-12-04); pickup = we collect it (Scheduled, with a collection trip).

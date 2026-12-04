@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { CalendarClock, Check, FilePlus, PackageCheck, Store, Truck } from 'lucide-react';
 import { AppPage, TouchButton, TouchCard, TouchCounter, TouchGrid } from '../../../components/apps/Touch';
 import { ErrorState, LoadingState } from '../../../components/ui/States';
 import { clientHooks, clientJobHooks } from '../../../hooks/clientHooks';
 import { staffHooks } from '../../../hooks/staffHooks';
 import { workOrderHooks } from '../../../hooks/workOrderHooks';
-import { dueDateFor, logisticsFrom, workOrderName, workOrderNumber, workOrderReference } from '../../../functions/work_order_functions';
+import { batchHooks } from '../../../hooks/batchHooks';
+import { TimingWarnings } from '../../work-orders/TimingWarnings';
+import { dueDateFor, logisticsFrom, previousOrderLabel, workOrderName, workOrderNumber, workOrderReference } from '../../../functions/work_order_functions';
 import type { Arrival, Return } from '../../../functions/work_order_functions';
 import { formatDay, plural } from '../../../functions/shared_functions';
 import { toast } from '../../../stores/toastStore';
@@ -21,6 +23,10 @@ import { DetailLine, DueDateChooser, JobHeader } from './Parts';
 // Nothing is saved until Create Work Order. Drop-off now creates it Received (with who received it); the others create
 // it Scheduled, to be booked in when it arrives. Arrange pickup and We deliver add the trips, as in the admin form.
 // Then back to the Booking In list.
+// ?arrival=drop-off (a walk-in just added, WalkIn.tsx) starts at step 5 with Drop-off now chosen.
+// ?copy={workOrderId} (Clone, CloneList.tsx): after creating, the batches are copied from that order (same batches,
+// last time's counts as the expected items), as in the admin form. If the copy fails the order still exists and the
+// copy can be tried again from its admin page.
 type Step = 4 | 5 | 6 | 7;
 
 const ARRIVALS: { value: Arrival; title: string; subtitle: string; icon: typeof Store }[] = [
@@ -44,8 +50,15 @@ export default function NewOrderWizard() {
   const { data: member } = staffHooks.useOneNamed(staffId);
   const createOrder = workOrderHooks.useCreate();
 
-  const [step, setStep] = useState<Step>(4);
-  const [arrival, setArrival] = useState<Arrival | null>(null);
+  const [searchParams] = useSearchParams();
+  const walkIn = searchParams.get('arrival') === 'drop-off';
+  const copyId = searchParams.get('copy') ?? undefined;
+  const { data: source } = workOrderHooks.useOne(copyId);
+  const { data: sourceBatches = [] } = batchHooks.useForWorkOrder(copyId);
+  const copyFrom = batchHooks.useCopyFrom();
+  const copyBatches = sourceBatches.filter((batch) => !batch.parentBatchId).length;
+  const [step, setStep] = useState<Step>(walkIn ? 5 : 4);
+  const [arrival, setArrival] = useState<Arrival | null>(walkIn ? 'drop-off' : null);
   const [dueDate, setDueDate] = useState<string | null>(null); // null = the job's usual turnaround
   const [handBack, setHandBack] = useState<Return | null>(null);
   const [bags, setBags] = useState(0);
@@ -56,9 +69,9 @@ export default function NewOrderWizard() {
 
   const page = (children: ReactNode, back: string | (() => void), label: string) => (
     <AppPage
-      title="New Order"
+      title={copyId ? 'Clone Order' : 'New Order'}
       icon={FilePlus}
-      subtitle={<p className="truncate text-xs font-medium text-accent-300">Step {step} · {label}</p>}
+      subtitle={<p className="truncate text-xs font-medium text-accent-300">Step {step} · {label}{source ? ` · copy of ${workOrderNumber(source)}` : ''}</p>}
       back={back}
     >
       {job && <JobHeader job={job} clientName={client?.name} />}
@@ -95,6 +108,14 @@ export default function NewOrderWizard() {
       return; // The error message is shown automatically; stay on this step
     }
     toast.success(`Work order ${workOrderNumber(created)} created${droppedOff ? ' and received' : ''}`);
+    if (copyId && copyBatches > 0) {
+      try {
+        const copied = await copyFrom.mutateAsync({ targetOrderId: created.id, sourceOrderId: copyId });
+        toast.success(`${copied.length} ${copied.length === 1 ? 'batch' : 'batches'} copied. Confirm or change the counts.`);
+      } catch {
+        // The error message is shown automatically; the order exists and the copy can be tried again from its page
+      }
+    }
     navigate(bookingIn);
   };
 
@@ -118,7 +139,7 @@ export default function NewOrderWizard() {
           ))}
         </TouchGrid>
       </>,
-      `${bookingIn}/new/${clientId}/${jobId}`,
+      copyId ? `${bookingIn}/new/${clientId}/${jobId}/clone` : `${bookingIn}/new/${clientId}/${jobId}`,
       'How it arrives',
     );
   }
@@ -127,6 +148,14 @@ export default function NewOrderWizard() {
     return page(
       <>
         <DueDateChooser value={due} job={job} onChange={setDueDate} />
+        {/* Cloning an order that had hang-dry or outsourced items: warn if the due day is too close */}
+        {copyId && (
+          <TimingWarnings
+            order={{ dueDate: due, status: 'received' }}
+            batches={sourceBatches.map((batch) => ({ ...batch, status: 'sorting' as const }))}
+            title="Last time's items might not be ready in time"
+          />
+        )}
         <p className="text-lg font-medium text-white">How does it go back?</p>
         <TouchGrid>
           {RETURNS.map((option) => (
@@ -182,11 +211,16 @@ export default function NewOrderWizard() {
           <DetailLine label="Due">{formatDay(due)}</DetailLine>
           <DetailLine label="Goes back">{returnTitle}</DetailLine>
           {droppedOff && <DetailLine label="Received">{counts}{member ? ` · by ${member.name}` : ''}</DetailLine>}
+          {source && (
+            <DetailLine label="Copies">
+              {copyBatches ? `${copyBatches} ${copyBatches === 1 ? 'batch' : 'batches'} from ${previousOrderLabel(source)}` : `Nothing: ${workOrderNumber(source)} has no batches`}
+            </DetailLine>
+          )}
           <DetailLine label="Status">{droppedOff ? 'Received' : 'Scheduled (book it in when it arrives)'}</DetailLine>
         </dl>
       </div>
-      <TouchButton icon={Check} wide disabled={createOrder.isPending} onClick={create}>
-        {createOrder.isPending ? 'Creating…' : 'Create Work Order'}
+      <TouchButton icon={Check} wide disabled={createOrder.isPending || copyFrom.isPending} onClick={create}>
+        {createOrder.isPending || copyFrom.isPending ? 'Creating…' : 'Create Work Order'}
       </TouchButton>
     </>,
     () => setStep(droppedOff ? 6 : 5),

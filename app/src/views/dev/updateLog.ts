@@ -17,6 +17,22 @@ export const updates: UpdateDay[] = [
     items: [
       {
         area: 'Apps',
+        text: 'Laundry app → New Order → Clone a work order: choose one of the job’s finished work orders (Ready, Out for delivery, Collected or Delivered), then go through the same steps as a new order. When it’s created, the earlier order’s batches are copied with last time’s counts to confirm, like copying a previous order in the admin form. If the due date is too close for last time’s hang-dry or outsourced items, it warns. Clone is greyed out for a job with no finished work orders yet.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → New Order: after choosing a client, New Job adds a Client Job for them (name and type, as in the New Client steps) and goes straight on to New work order for it.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → New Client → New walk-in: type a name (and a phone if they have one) and tap Add walk-in. This adds the client with a General job, like the walk-in option in the admin New Work Order form, and goes straight to the order’s due date step with Drop-off now already chosen.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Booking In → New Order → New Client: choose New client (New walk-in is coming later) to add a client step by step, with the same steps as Clients → New client (wizard) but in big touch buttons. The Client Job is needed here, because the work order is booked against it. After Save client it goes straight on to New work order for that job.',
+      },
+      {
+        area: 'Apps',
         text: 'Laundry app → Booking In → New Order creates a work order step by step: choose the client, then the job, then New work order (Clone is coming later). Then choose how it arrives: Drop-off now, Scheduled drop-off (new: the client will bring it) or Arrange pickup. Set the due date and choose Client collects or We deliver. For a drop-off now, count the bags and/or items. Last, check it and tap Create Work Order. A drop-off now is created already Received; the others are Scheduled, ready to book in when they arrive. New Client and New Job are coming later.',
       },
       {

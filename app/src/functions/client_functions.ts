@@ -66,6 +66,9 @@ export const JOB_TYPE_OPTIONS: { value: JobType; label: string }[] = [
   { value: 'womens-apparel', label: '👗 Womens Apparel' },
 ];
 
+// The emoji at the start of a job type's label, e.g. 🚤
+export const jobTypeEmoji = (jobType: JobType) => JOB_TYPE_OPTIONS.find((option) => option.value === jobType)?.label.split(' ')[0] ?? '';
+
 export const CONTACT_ROLE_OPTIONS: { value: ContactRole; label: string }[] = [
   { value: 'primary', label: 'Primary' },
   { value: 'billing', label: 'Billing' },

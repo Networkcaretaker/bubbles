@@ -2,16 +2,19 @@ import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { CalendarDays } from 'lucide-react';
 import { TouchButton } from '../../../components/apps/Touch';
-import { Input } from '../../../components/ui/Form';
+import { Field, Input } from '../../../components/ui/Form';
 import { itemHooks } from '../../../hooks/catalogHooks';
 import { addDays, dueDateFor, logisticsLabel, toDayString, workOrderName, workOrderNumber } from '../../../functions/work_order_functions';
 import { itemLineName } from '../../../functions/batch_functions';
 import { formatAddress, formatDay } from '../../../functions/shared_functions';
 import { JobIcon } from '../../client-jobs/Card';
+import { JOB_TYPE_OPTIONS, jobTypeEmoji, jobTypeName } from '../../../functions/client_functions';
+import type { JobType } from '../../../types/client_interface';
 import type { WorkOrder } from '../../../types/work_order_interface';
 import type { ClientJob } from '../../../types/client_job_interface';
 
-// Shared by the Booking In steps (Feature Phase 9): the job card at the top of each step and the due date chooser.
+// Shared by the Booking In steps (Feature Phase 9): the job card at the top of each step, the due date chooser and
+// the Client Job fields.
 
 const detailsCard = 'rounded-2xl border border-accent-500 bg-gradient-to-r from-brand-900/80 to-brand-500/90 p-4';
 
@@ -95,5 +98,34 @@ export function DueDateChooser({ value, job, onChange, optional = false }: { val
         <Input type="date" value={value} min={today} onChange={(e) => e.target.value && onChange(e.target.value)} className="py-3 text-base" />
       </label>
     </div>
+  );
+}
+
+// A Client Job's name and type (both needed), as in the New Client wizard and New Job
+export function JobFields({ name, jobType, onName, onType, errors }: {
+  name: string;
+  jobType: JobType | null;
+  onName: (name: string) => void;
+  onType: (jobType: JobType) => void;
+  errors: { jobName?: string; jobType?: string };
+}) {
+  return (
+    <>
+      <Field label="Client Job name" required error={errors.jobName} hint="e.g. Villa Sol, MY Aurora, Apartment 3B">
+        <Input value={name} onChange={(e) => onName(e.target.value)} autoComplete="off" autoFocus className="py-3 text-base" aria-invalid={Boolean(errors.jobName)} />
+      </Field>
+      <div className="space-y-2">
+        <p className="text-xs font-medium text-accent-400">Type *</p>
+        <div className="grid grid-cols-2 gap-3">
+          {JOB_TYPE_OPTIONS.map((option) => (
+            <TouchButton key={option.value} variant={jobType === option.value ? 'primary' : 'secondary'} onClick={() => onType(option.value)}>
+              <span className="text-xl">{jobTypeEmoji(option.value)}</span>
+              {jobTypeName(option.value)}
+            </TouchButton>
+          ))}
+        </div>
+        {errors.jobType && <p className="text-sm text-danger-300">{errors.jobType}</p>}
+      </div>
+    </>
   );
 }
