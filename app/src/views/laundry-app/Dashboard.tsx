@@ -7,10 +7,10 @@ import { formatDay, greeting } from '../../functions/shared_functions';
 import { dayKey } from '../../functions/workday_functions';
 
 // /laundry-app/{staffId} (Feature Phase 9): the staff member's dashboard. A welcome and the app's sections for now;
-// features come later. For now (James, 2026-12-04) Booking In opens the admin Work Orders list filtered to
-// Scheduled (new orders); Inspection, Ironing and Packing open the admin Batches list filtered to Sorting, Ironing
-// and Packing; Machines asks washers or dryers, then opens the admin Machines list for that type; Clients, Client
-// Jobs, Work Orders and Batches open the admin lists. Deliveries is a placeholder until James explains it. Batches will get more statuses (waiting for the next step) later.
+// features come later. Booking In is the app's own flow (booking-in/, James 2026-12-04). For now Inspection, Ironing
+// and Packing open the admin Batches list filtered to Sorting, Ironing and Packing; Machines asks washers or dryers,
+// then opens the admin Machines list for that type; Clients, Client Jobs, Work Orders and Batches open the admin lists.
+// Deliveries is a placeholder until James explains it. Batches will get more statuses (waiting for the next step).
 export default function StaffDashboard() {
   const { staffId } = useParams<{ staffId: string }>();
   const { data: member, isLoading, error, refetch } = staffHooks.useOneNamed(staffId);
@@ -34,7 +34,7 @@ export default function StaffDashboard() {
           {/* The day's work, in the order it happens */}
           <TouchGrid>
             <TouchCard title="Deliveries" icon={Truck} soon />
-            <TouchCard to={`${base}/work-orders?status=scheduled`} title="Booking In" subtitle="New work orders" icon={PackageOpen} />
+            <TouchCard to={`${base}/booking-in`} title="Booking In" subtitle="New work orders" icon={PackageOpen} />
             <TouchCard to={`${base}/batches?status=sorting`} title="Inspection" subtitle="Batches being sorted" icon={SearchCheck} />
             <TouchCard to={`${base}/machines`} title="Machines" subtitle="Washers and dryers" icon={Gauge} />
             <TouchCard to={`${base}/batches?status=ironing`} title="Ironing" subtitle="Batches being ironed" icon={Shirt} />

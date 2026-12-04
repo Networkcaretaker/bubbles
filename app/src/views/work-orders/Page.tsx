@@ -225,7 +225,10 @@ export default function Page() {
             <DetailRow icon={CalendarClock}>
               <span className="font-bold">Due {formatDueDate(order.dueDate) || '—'}</span>
             </DetailRow>
-            <DetailRow icon={CalendarClock}>Received {order.dateReceived ? formatDate(order.dateReceived) : '—'}</DetailRow>
+            <DetailRow icon={CalendarClock}>
+              Received {order.dateReceived ? formatDate(order.dateReceived) : '—'}
+              {order.receivedBy && ` by ${order.receivedBy.name}`}
+            </DetailRow>
             <DetailRow icon={CalendarClock}>Ready {order.dateReady ? formatDate(order.dateReady) : '—'}</DetailRow>
             <DetailRow icon={CalendarClock}>
               {order.status === 'delivered' ? 'Delivered' : order.status === 'collected' ? 'Collected' : 'Handed back'}{' '}

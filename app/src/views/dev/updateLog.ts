@@ -16,6 +16,14 @@ export const updates: UpdateDay[] = [
     date: '2026-12-04',
     items: [
       {
+        area: 'Apps',
+        text: 'Laundry app → Booking In → New Order creates a work order step by step: choose the client, then the job, then New work order (Clone is coming later). Then choose how it arrives: Drop-off now, Scheduled drop-off (new: the client will bring it) or Arrange pickup. Set the due date and choose Client collects or We deliver. For a drop-off now, count the bags and/or items. Last, check it and tap Create Work Order. A drop-off now is created already Received; the others are Scheduled, ready to book in when they arrive. New Client and New Job are coming later.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Booking In is the first real step-by-step flow. It lists the Scheduled work orders (oldest first, with a search). Tap one to see the client and job, count the bags and/or items that arrived (big + and − buttons, at least one needed) and tap Confirm Booking. Then check or change the due date (quick buttons like Tomorrow, or pick a date) and tap Mark as received. The order becomes Received and saves who booked it in (shown on the work order as "Received … by Maria"). It then goes back to the list for the next one. New Order is coming later.',
+      },
+      {
         area: 'Lists',
         text: 'The Tiles view now shows 2 tiles across on phones instead of 3, so they’re easier to read. Work order tiles show the client’s name in small teal text above the work order name.',
       },

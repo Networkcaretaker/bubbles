@@ -93,8 +93,10 @@ export const LOGISTICS_OPTIONS: (Option<Logistics> & { description: string })[] 
 
 export const logisticsLabel = (logistics?: Logistics) => labelFrom(LOGISTICS_OPTIONS, logistics);
 
-// The New Work Order form asks two simple questions; together they give the logistics
-export type Arrival = 'drop-off' | 'pickup';
+// The New Work Order form asks two simple questions; together they give the logistics.
+// drop-off = dropped off now (Received straight away); scheduled-drop-off = the client will bring it (Scheduled, no
+// trip; Laundry app, James 2026-12-04); pickup = we collect it (Scheduled, with a collection trip).
+export type Arrival = 'drop-off' | 'scheduled-drop-off' | 'pickup';
 export type Return = 'collect' | 'deliver';
 
 export function logisticsFrom(arrival: Arrival, handBack: Return): Logistics {

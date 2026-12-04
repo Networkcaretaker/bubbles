@@ -47,7 +47,7 @@ export default function Card({ order, clientName, clientJob, batchCount, expande
             Due {formatDueDate(order.dueDate)} <DueBadge state={dueState(order)} />
           </span>
         </DetailRow>
-        {order.dateReceived && <DetailRow icon={CalendarClock}>Received {formatDate(order.dateReceived)}</DetailRow>}
+        {order.dateReceived && <DetailRow icon={CalendarClock}>Received {formatDate(order.dateReceived)}{order.receivedBy && ` by ${order.receivedBy.name}`}</DetailRow>}
         {order.logistics !== 'none' && <DetailRow icon={Truck}>{logisticsLabel(order.logistics)}</DetailRow>}
         {counts.length > 0 && <DetailRow icon={Package}>{counts.join(' · ')}</DetailRow>}
       </CardSection>

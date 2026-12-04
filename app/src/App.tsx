@@ -65,6 +65,12 @@ import ClientDashboard from './views/client-app/Dashboard';
 import StaffPicker from './views/laundry-app/Picker';
 import StaffDashboard from './views/laundry-app/Dashboard';
 import MachineChoice from './views/laundry-app/Machines';
+import BookingInList from './views/laundry-app/booking-in/List';
+import BookingInWizard from './views/laundry-app/booking-in/Wizard';
+import NewOrderClient from './views/laundry-app/booking-in/NewClient';
+import NewOrderJob from './views/laundry-app/booking-in/NewJob';
+import NewOrderChoice from './views/laundry-app/booking-in/NewChoice';
+import NewOrderWizard from './views/laundry-app/booking-in/NewOrder';
 
 // Basic named collections share one list page and one detail page
 const simpleSections = [templatesSection];
@@ -137,6 +143,12 @@ function App() {
               <Route path="laundry-app/:staffId/work-orders" element={<WorkOrders />} />
               <Route path="laundry-app/:staffId/batches" element={<Batches />} />
               <Route path="laundry-app/:staffId/machines" element={<MachineChoice />} />
+              <Route path="laundry-app/:staffId/booking-in" element={<BookingInList />} />
+              <Route path="laundry-app/:staffId/booking-in/:orderId" element={<BookingInWizard />} />
+              <Route path="laundry-app/:staffId/booking-in/new" element={<NewOrderClient />} />
+              <Route path="laundry-app/:staffId/booking-in/new/:clientId" element={<NewOrderJob />} />
+              <Route path="laundry-app/:staffId/booking-in/new/:clientId/:jobId" element={<NewOrderChoice />} />
+              <Route path="laundry-app/:staffId/booking-in/new/:clientId/:jobId/order" element={<NewOrderWizard />} />
               <Route path="laundry-app/:staffId/machines/list" element={<Machines />} />
               <Route path="laundry-app/:staffId/clients" element={<Clients />} />
               <Route path="laundry-app/:staffId/client-jobs" element={<ClientJobs />} />

@@ -184,6 +184,20 @@ Decisions (James, 2026-12-03):
   orders); Inspection, Ironing, Packing open Batches filtered to Sorting / Ironing / Packing; Machines opens a step (Washers / Dryers) then the Machines list for that type
   (`/laundry-app/{staffId}/machines`, `/machines/list?type=…`); Deliveries stays a placeholder
 - [ ] Batches: more statuses for batches waiting before their next step (James will explain)
+- [x] **Booking In** flow (James, 2026-12-04), the first of the app's own flows: step 1 `/laundry-app/{staffId}/booking-in`
+  (Back, New Order placeholder, tiles of Scheduled work orders, oldest first, search); steps 2–3
+  `/booking-in/{orderId}` (details card: client, job, WO number, pickup/delivery, address, due, expected items;
+  2: Bags and Items counters, at least one, Confirm Booking; 3: due date, optional, quick buttons or a date, Mark as
+  received). Saved only at Mark as received: status Received, date received, counts, due date and `receivedBy`
+  (the staff member; shown on the admin work order). Then back to the Booking In list. Collection trips are left
+  alone for now (James)
+- [x] Booking In → **New Order** (James, 2026-12-04): 1 `/booking-in/new` active clients (New Client placeholder);
+  2 `/new/{clientId}` the client's jobs, not Inactive (New Job placeholder); 3 `/new/{clientId}/{jobId}` New work
+  order or Clone (placeholder); 4–7 `…/order` wizard: how it arrives (Drop-off now, Scheduled drop-off (new
+  arrival choice, no trip), Arrange pickup), due date (required, usual turnaround filled in) + Client collects / We
+  deliver, counts and Mark as received (Drop-off now only), check and Create Work Order. Saved only at the end:
+  Drop-off now → Received with counts and `receivedBy`; others → Scheduled. Trips as the admin form. Back to the list
+- [ ] Booking In: New Client, New Job, Clone a work order (placeholders)
 - Inside an app the menu (sidebar and phone) shows the app's links instead of the admin ones. Bubbles LIMS stays at
   the top (the way back to admin); My Profile, Messages and Sign Out stay at the bottom
 - The id in the address is who the app is for: when the apps get their own logins, a client or staff login will be
