@@ -22,7 +22,8 @@ import { BatchAdded, BatchCard, SquareButton } from './Parts';
 //    per bag in one tap;
 // 4. check them and Create batches.
 // Nothing is saved until Create batches. The batches are added in order (B1, B2…) with the admin's batch code: each
-// starts at Sorting, and the first one moves the work order to Processing. Then back to Inspection.
+// starts at Sorting, and the first one moves the work order to Processing. Then on to the order's batches (Continue),
+// to count their items.
 
 interface DraftBatch extends BatchStepValues {
   key: number;
@@ -104,7 +105,8 @@ export default function InspectionBatches() {
       }
     }
     toast.success(`${added} ${added === 1 ? 'batch' : 'batches'} added. ${workOrderNumber(order)} is now Processing.`);
-    navigate(inspection);
+    // On to its batches, to count each one's items (replaces this page: its batches are saved now)
+    navigate(`${inspection}/continue/${order.id}`, { replace: true });
   };
 
   if (step === 'batch') {

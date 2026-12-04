@@ -81,6 +81,7 @@ import InspectionNewList from './views/laundry-app/inspection/NewList';
 import InspectionBatches from './views/laundry-app/inspection/Batches';
 import InspectionContinueList from './views/laundry-app/inspection/ContinueList';
 import InspectionContinueOrder from './views/laundry-app/inspection/ContinueOrder';
+import InspectionBatchItems from './views/laundry-app/inspection/BatchItems';
 
 // Basic named collections share one list page and one detail page
 const simpleSections = [templatesSection];
@@ -159,6 +160,7 @@ function App() {
               <Route path="laundry-app/:staffId/inspection/new/:orderId" element={<InspectionBatches />} />
               <Route path="laundry-app/:staffId/inspection/continue" element={<InspectionContinueList />} />
               <Route path="laundry-app/:staffId/inspection/continue/:orderId" element={<InspectionContinueOrder />} />
+              <Route path="laundry-app/:staffId/inspection/continue/:orderId/batch/:batchId" element={<InspectionBatchItems />} />
               <Route path="laundry-app/:staffId/booking-in/:orderId" element={<BookingInWizard />} />
               <Route path="laundry-app/:staffId/booking-in/new" element={<NewOrderClient />} />
               <Route path="laundry-app/:staffId/booking-in/new/:clientId" element={<NewOrderJob />} />

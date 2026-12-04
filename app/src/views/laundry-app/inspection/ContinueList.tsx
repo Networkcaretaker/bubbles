@@ -10,12 +10,13 @@ import { batchHooks } from '../../../hooks/batchHooks';
 import { clientHooks, clientJobHooks } from '../../../hooks/clientHooks';
 import { workOrderName, workOrderNumber } from '../../../functions/work_order_functions';
 import { matchesSearch } from '../../../lib/search';
+import type { WorkOrder } from '../../../types/work_order_interface';
 import { JobIcon } from '../../client-jobs/Card';
 import { DueCountdown } from './Parts';
 
 // Laundry app → Inspection → Continue an order, step 2 (Feature Phase 9, James 2026-12-04): Processing work orders
-// that still have batches at Sorting, soonest due first. Worked out from the batches (no flag on the work order), so
-// an order drops out by itself once all its batches have moved on (to Counted, when their items are counted).
+// in two groups, each soonest due first: still being sorted (batches at Sorting: worked out from the batches, no flag
+// on the work order), then already sorted but still Processing (James, 2026-12-04: to check or correct their counts).
 export default function InspectionContinueList() {
   const { staffId } = useParams<{ staffId: string }>();
   const inspection = `/laundry-app/${staffId}/inspection`;
@@ -33,9 +34,30 @@ export default function InspectionContinueList() {
     return counts;
   }, [sorting.data]);
 
-  const started = (orders.data ?? []).filter((order) => order.status === 'processing' && toSort.has(order.id)).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  const started = (orders.data ?? []).filter((order) => order.status === 'processing').sort((a, b) => a.dueDate.localeCompare(b.dueDate));
   const shown = started.filter((order) =>
     matchesSearch(search, workOrderNumber(order), order.reference, clientNames.get(order.clientId), jobById.get(order.clientJobId)?.name),
+  );
+  const stillSorting = shown.filter((order) => toSort.has(order.id));
+  const sorted = shown.filter((order) => !toSort.has(order.id));
+
+  const tiles = (list: WorkOrder[]) => (
+    <TileGrid>
+      {list.map((order) => {
+        const count = toSort.get(order.id) ?? 0;
+        return (
+          <Tile
+            key={order.id}
+            to={`${inspection}/continue/${order.id}`}
+            overline={clientNames.get(order.clientId)}
+            title={workOrderName(jobById.get(order.clientJobId), clientNames.get(order.clientId))}
+            subtitle={`${workOrderNumber(order)} · ${count ? `${count} to sort` : 'all sorted'}`}
+            avatar={<JobIcon job={{ jobType: jobById.get(order.clientJobId)?.jobType ?? 'residential' }} />}
+            badge={<DueCountdown order={order} />}
+          />
+        );
+      })}
+    </TileGrid>
   );
   const loadError = orders.error ?? sorting.error;
 
@@ -52,25 +74,23 @@ export default function InspectionContinueList() {
         <EmptyState
           icon={RotateCcw}
           title={search ? 'No orders match your search' : 'Nothing to continue'}
-          message={search ? undefined : 'Orders show here while they have batches still being sorted.'}
+          message={search ? undefined : 'Processing orders show here: still being sorted first, then sorted.'}
         />
       ) : (
-        <TileGrid>
-          {shown.map((order) => {
-            const count = toSort.get(order.id) ?? 0;
-            return (
-              <Tile
-                key={order.id}
-                to={`${inspection}/continue/${order.id}`}
-                overline={clientNames.get(order.clientId)}
-                title={workOrderName(jobById.get(order.clientJobId), clientNames.get(order.clientId))}
-                subtitle={`${workOrderNumber(order)} · ${count} to sort`}
-                avatar={<JobIcon job={{ jobType: jobById.get(order.clientJobId)?.jobType ?? 'residential' }} />}
-                badge={<DueCountdown order={order} />}
-              />
-            );
-          })}
-        </TileGrid>
+        <>
+          {stillSorting.length > 0 && (
+            <>
+              <p className="text-lg font-medium text-white">Still being sorted</p>
+              {tiles(stillSorting)}
+            </>
+          )}
+          {sorted.length > 0 && (
+            <>
+              <p className="text-lg font-medium text-white">Sorted, still processing</p>
+              {tiles(sorted)}
+            </>
+          )}
+        </>
       )}
     </AppPage>
   );

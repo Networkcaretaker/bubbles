@@ -48,6 +48,12 @@ export const tripService = {
   ...base,
 
   // One work order's trips: collection first, then delivery
+  // Collections not done yet (Laundry app → Booking In: when each Scheduled order is picked up)
+  async getPlannedCollections(): Promise<Trip[]> {
+    const planned = await listWhere<Trip>('logistics', 'status', 'planned', 'load the planned trips');
+    return planned.filter((trip) => trip.kind === 'collection');
+  },
+
   async getForWorkOrder(workOrderId: string): Promise<Trip[]> {
     return sortTrips(await listWhere<Trip>('logistics', 'workOrderId', workOrderId, "load the work order's trips"));
   },

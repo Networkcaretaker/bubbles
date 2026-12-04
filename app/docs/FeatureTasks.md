@@ -210,6 +210,14 @@ Decisions (James, 2026-12-03):
   `/new/{clientId}/{jobId}/clone` the job's finished work orders (Ready, Out for delivery, Collected, Delivered), newest first (batch count, status); choosing one runs the New
   Order wizard (`…/order?copy={id}`, "copy of WO-…", timing warnings at the due date, "Copies" on the check step);
   after creating, its batches are copied (admin copyFrom: same batches, last time's counts as expected items)
+- [x] Booking In → **arrival day** on the tiles (James, 2026-12-04): Pickup {day} from the planned collection trip, or
+  Drop-off {day} from the work order's new arrivalDate; sorted soonest first. New Order asks the day after Arrange pickup
+  or Scheduled drop-off (it becomes the collection trip's date; the usual due date counts from it).
+- [x] Booking In → step 4 **bag labels** (James, 2026-12-04): after Mark as received, the intake bag labels (Intake
+  bag label default design) to Print all / Print selected, then Done. Skipped when no bags were counted. New Order
+  (Drop-off now) has the same step 8 after Create Work Order (labels need the WO number); shared BagLabels in Parts.tsx
+- [x] Dashboard (James, 2026-12-04): Deliveries renamed Logistics (placeholder) and moved after Packing; Treatment
+  (batches ?status=treatment) before Machines; Outsourcing (batches ?status=at-vendor) after Logistics
 - [x] **Inspection**, start a new order (James, 2026-12-04): 1 `/laundry-app/{staffId}/inspection` Start a new order
   (Received) or Continue an order (Processing, placeholder); 2 `/inspection/new` Received work orders, soonest due
   first; 3–4 `/inspection/new/{orderId}` order card with the job's standing instructions and the batch list; Add batch is
@@ -220,7 +228,22 @@ Decisions (James, 2026-12-03):
   have batches at Sorting (worked out from the batches, no flag: one query on batch status), soonest due first, with
   "N to sort"; `/inspection/continue/{orderId}` order card, the batches to sort, how many already sorted, Add batch
   (shared BatchSteps; saved straight away at Sorting, then Add another or Continue)
-- [ ] Inspection: choose a batch and inspect / count its items; then the batch moves to Counted (James: next)
+- [x] Inspection → a batch's **items** (James, 2026-12-04): `/inspection/continue/{orderId}/batch/{batchId}` order card,
+  expected vs counted across the order's batches (clone / quote orders), the item lines (change / remove), Add item
+  (category → item → size if more than one → quantity → services, usual ones ticked and changeable; no group), each
+  line saved straight away so staff can stop and come back; Confirm counted moves the batch to Counted. New orders go
+  straight on to their batches after Create batches
+- [x] Inspection → Continue an order lists every Processing order: Still being sorted, then Sorted, still processing
+  (James, 2026-12-04)
+- [x] Inspection: Show sorted batches on the order page; a counted batch's items can be corrected (no Confirm counted)
+- [ ] Correcting a count after Inspection: later from Washing and Drying (James, 2026-12-04: they'll have their own
+      options to adjust counts)
+- [x] Inspection → **Split items off** (James, 2026-12-04): after Confirm counted ("B1 counted": Split items off / Done)
+  and on any counted batch. Steps: why (Stain treatment, Outsourcing, Hang drying, Other) → how many of each item
+  (counters up to the line's quantity) → check, with an optional name. The admin split code: a sub-batch B1.1… in one
+  transaction; Stain treatment starts at Treatment (that's sending items for treatment). Then Split more / Done
+- [ ] Treatment section (later, James): what happens to the Treatment sub-batches; outsourcing records for
+      Outsourcing sub-batches are still made in the admin
 - Inside an app the menu (sidebar and phone) shows the app's links instead of the admin ones. Bubbles LIMS stays at
   the top (the way back to admin); My Profile, Messages and Sign Out stay at the bottom
 - The id in the address is who the app is for: when the apps get their own logins, a client or staff login will be

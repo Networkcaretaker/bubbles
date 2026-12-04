@@ -1,26 +1,27 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
-import { ArrowRight, Plus, RotateCcw } from 'lucide-react';
+import { ArrowRight, ChevronDown, ChevronUp, Plus, RotateCcw } from 'lucide-react';
 import { AppPage, TouchButton, TouchCard, TouchGrid } from '../../../components/apps/Touch';
 import { Badge } from '../../../components/ui/Badge';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/States';
 import { workOrderHooks } from '../../../hooks/workOrderHooks';
 import { batchHooks } from '../../../hooks/batchHooks';
 import { clientHooks, clientJobHooks } from '../../../hooks/clientHooks';
-import { batchLabel, batchSummary } from '../../../functions/batch_functions';
+import { BATCH_STATUS_TONES, batchLabel, batchStatusLabel, batchSummary, itemCount } from '../../../functions/batch_functions';
+import { plural } from '../../../functions/shared_functions';
 import { workOrderNumber } from '../../../functions/work_order_functions';
 import { toast } from '../../../stores/toastStore';
 import type { Batch } from '../../../types/batch_interface';
 import { OrderDetails } from '../booking-in/Parts';
 import { BatchSteps } from './BatchSteps';
 import type { BatchStepValues } from './BatchSteps';
-import { BatchAdded, BatchCard } from './Parts';
+import { BatchAdded, BatchCard, ExpectedCounted } from './Parts';
 
 // Laundry app → Inspection → Continue an order, step 3 (Feature Phase 9, James 2026-12-04), for one Processing work
 // order: its batches still at Sorting, and Add batch (BatchSteps: name → colour → bags). A batch added here is saved
-// straight away (the order has already started), at Sorting, then Add another batch or Continue. Choosing a batch to
-// inspect its items comes next.
+// straight away (the order has already started), at Sorting, then Add another batch or Continue. Tapping a batch
+// opens its items to count (BatchItems.tsx).
 export default function InspectionContinueOrder() {
   const { staffId, orderId } = useParams<{ staffId: string; orderId: string }>();
   const inspection = `/laundry-app/${staffId}/inspection`;
@@ -33,6 +34,7 @@ export default function InspectionContinueOrder() {
 
   const [step, setStep] = useState<'list' | 'batch' | 'added'>('list');
   const [added, setAdded] = useState<Batch | null>(null);
+  const [showSorted, setShowSorted] = useState(false);
 
   const page = (children: ReactNode, back: string | (() => void), label: string) => (
     <AppPage title="Inspection" icon={RotateCcw} subtitle={<p className="truncate text-xs font-medium text-accent-300">{label}</p>} back={back}>
@@ -47,7 +49,9 @@ export default function InspectionContinueOrder() {
   const bagsCount = order.bagsCount ?? 0;
   const all = batches.data ?? [];
   const toSort = all.filter((batch) => batch.status === 'sorting');
-  const sorted = all.filter((batch) => batch.status !== 'sorting' && batch.status !== 'rejoined').length;
+  // Already counted (any later status), e.g. to fix a miscount: a sock found in a duvet cover after washing
+  const sortedBatches = all.filter((batch) => batch.status !== 'sorting' && batch.status !== 'rejoined');
+  const sorted = sortedBatches.length;
 
   const add = async (values: BatchStepValues) => {
     let created;
@@ -92,17 +96,45 @@ export default function InspectionContinueOrder() {
     <>
       <OrderDetails order={order} job={job} clientName={client?.name} standing />
       {order.status !== 'processing' && <p className="text-warning-300">{workOrderNumber(order)} isn’t Processing any more.</p>}
+      <ExpectedCounted order={order} batches={all} />
       <p className="text-lg font-medium text-white">Batches to sort</p>
+      {toSort.length > 0 && <p className="-mt-2 text-sm text-accent-300">Tap a batch to count its items.</p>}
       {toSort.length > 0 ? (
         <div className="space-y-3">
           {toSort.map((batch) => (
-            <BatchCard key={batch.id} label={batchLabel(batch)} detail={batchSummary(batch, bagsCount)} badge={<Badge tone="muted">Sorting</Badge>} />
+            <BatchCard
+              key={batch.id}
+              to={`${inspection}/continue/${order.id}/batch/${batch.id}`}
+              label={batchLabel(batch)}
+              detail={[batchSummary(batch, bagsCount), (batch.itemLines ?? []).length > 0 && plural(itemCount(batch.itemLines ?? []), 'item')].filter(Boolean).join(' · ')}
+              badge={<Badge tone="muted">Sorting</Badge>}
+            />
           ))}
         </div>
       ) : (
         <EmptyState icon={RotateCcw} title="Every batch has been sorted" message="Add a batch if more laundry needs sorting." />
       )}
-      {sorted > 0 && <p className="text-sm text-accent-300">{sorted} {sorted === 1 ? 'batch has' : 'batches have'} already been sorted.</p>}
+      {sorted > 0 && (
+        <>
+          <TouchButton icon={showSorted ? ChevronUp : ChevronDown} variant="secondary" wide onClick={() => setShowSorted(!showSorted)}>
+            {showSorted ? 'Hide' : 'Show'} {sorted} sorted {sorted === 1 ? 'batch' : 'batches'}
+          </TouchButton>
+          {showSorted && (
+            <div className="space-y-3">
+              <p className="text-sm text-accent-300">Tap one to correct its count, e.g. a sock found in a duvet cover after washing.</p>
+              {sortedBatches.map((batch) => (
+                <BatchCard
+                  key={batch.id}
+                  to={`${inspection}/continue/${order.id}/batch/${batch.id}`}
+                  label={batchLabel(batch)}
+                  detail={[batchSummary(batch, bagsCount), plural(itemCount(batch.itemLines ?? []), 'item')].filter(Boolean).join(' · ')}
+                  badge={<Badge tone={BATCH_STATUS_TONES[batch.status]}>{batchStatusLabel(batch.status)}</Badge>}
+                />
+              ))}
+            </div>
+          )}
+        </>
+      )}
       <TouchButton icon={Plus} variant="secondary" wide disabled={order.status === 'collected' || order.status === 'delivered'} onClick={() => setStep('batch')}>
         Add a batch
       </TouchButton>

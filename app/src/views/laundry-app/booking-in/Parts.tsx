@@ -1,9 +1,12 @@
 import { useMemo } from 'react';
 import type { ReactNode } from 'react';
-import { CalendarDays } from 'lucide-react';
+import { CalendarDays, Check } from 'lucide-react';
 import { TouchButton } from '../../../components/apps/Touch';
 import { Field, Input } from '../../../components/ui/Form';
 import { itemHooks } from '../../../hooks/catalogHooks';
+import { labelHooks } from '../../../hooks/labelHooks';
+import { intakeBagLabels, labelNames } from '../../../functions/package_functions';
+import { LabelPrintPicker } from '../../../components/labels/LabelPrintPicker';
 import { addDays, dueDateFor, logisticsLabel, toDayString, workOrderName, workOrderNumber } from '../../../functions/work_order_functions';
 import { itemLineName } from '../../../functions/batch_functions';
 import { formatAddress, formatDay, plural } from '../../../functions/shared_functions';
@@ -18,9 +21,22 @@ import type { ClientJob } from '../../../types/client_job_interface';
 
 const detailsCard = 'rounded-2xl border border-accent-500 bg-gradient-to-r from-brand-900/80 to-brand-500/90 p-4';
 
-// Client and job at the top of a step: icon, client name (teal), job name, then any extra line and detail rows
-export function JobHeader({ job, clientName, extra, children }: { job?: ClientJob; clientName?: string; extra?: ReactNode; children?: ReactNode }) {
-  const address = formatAddress(job?.address);
+// Client and job at the top of a step: icon, client name (teal), job name, then any extra line and detail rows.
+// compact = just the top part (no address or detail rows), e.g. on Inspection's count items page.
+export function JobHeader({
+  job,
+  clientName,
+  extra,
+  compact = false,
+  children,
+}: {
+  job?: ClientJob;
+  clientName?: string;
+  extra?: ReactNode;
+  compact?: boolean;
+  children?: ReactNode;
+}) {
+  const address = compact ? '' : formatAddress(job?.address);
   return (
     <div className={detailsCard}>
       <div className="flex items-center gap-4">
@@ -31,7 +47,7 @@ export function JobHeader({ job, clientName, extra, children }: { job?: ClientJo
           {extra && <p className="truncate text-sm text-accent-300">{extra}</p>}
         </div>
       </div>
-      {(address || children) && (
+      {!compact && (address || children) && (
         <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
           {address && <DetailLine label="Address">{address}</DetailLine>}
           {children}
@@ -73,8 +89,21 @@ export function OrderDetails({ order, job, clientName, standing = false }: { ord
   );
 }
 
-// The due date: quick buttons (big for touch) and a date picker for anything else. optional changes the hint only.
-export function DueDateChooser({ value, job, onChange, optional = false }: { value: string; job?: ClientJob; onChange: (day: string) => void; optional?: boolean }) {
+// The due date: quick buttons (big for touch) and a date picker for anything else. optional changes the hint only;
+// label replaces the heading for another day (e.g. when it arrives); without a job there's no Usual button.
+export function DueDateChooser({
+  value,
+  job,
+  onChange,
+  optional = false,
+  label,
+}: {
+  value: string;
+  job?: ClientJob;
+  onChange: (day: string) => void;
+  optional?: boolean;
+  label?: string;
+}) {
   const today = toDayString(new Date());
   const choices = [
     { label: 'Today', day: today },
@@ -87,7 +116,7 @@ export function DueDateChooser({ value, job, onChange, optional = false }: { val
   return (
     <div className="space-y-3 rounded-2xl border border-accent-500 bg-brand-900/60 p-4">
       <div>
-        <p className="text-sm text-accent-300">{optional ? 'Due date (optional: leave it if it’s right)' : 'Due date'}</p>
+        <p className="text-sm text-accent-300">{label ?? (optional ? 'Due date (optional: leave it if it’s right)' : 'Due date')}</p>
         <p className="flex items-center gap-2 text-2xl font-bold text-white">
           <CalendarDays className="h-6 w-6 text-accent-400" />
           {value ? formatDay(value) : 'Choose a day'}
@@ -109,7 +138,13 @@ export function DueDateChooser({ value, job, onChange, optional = false }: { val
 }
 
 // A Client Job's name and type (both needed), as in the New Client wizard and New Job
-export function JobFields({ name, jobType, onName, onType, errors }: {
+export function JobFields({
+  name,
+  jobType,
+  onName,
+  onType,
+  errors,
+}: {
   name: string;
   jobType: JobType | null;
   onName: (name: string) => void;
@@ -119,7 +154,14 @@ export function JobFields({ name, jobType, onName, onType, errors }: {
   return (
     <>
       <Field label="Client Job name" required error={errors.jobName} hint="e.g. Villa Sol, MY Aurora, Apartment 3B">
-        <Input value={name} onChange={(e) => onName(e.target.value)} autoComplete="off" autoFocus className="py-3 text-base" aria-invalid={Boolean(errors.jobName)} />
+        <Input
+          value={name}
+          onChange={(e) => onName(e.target.value)}
+          autoComplete="off"
+          autoFocus
+          className="py-3 text-base"
+          aria-invalid={Boolean(errors.jobName)}
+        />
       </Field>
       <div className="space-y-2">
         <p className="text-xs font-medium text-accent-400">Type *</p>
@@ -133,6 +175,32 @@ export function JobFields({ name, jobType, onName, onType, errors }: {
         </div>
         {errors.jobType && <p className="text-sm text-danger-300">{errors.jobType}</p>}
       </div>
+    </>
+  );
+}
+
+// After an order is received (Booking In step 4, or New Order after Drop-off now; James 2026-12-04): the intake bag
+// labels, one per bag, from the Intake bag label's default design (Setup → Labels), to print all or some.
+// order is the order as saved (its WO number and bag count are on the labels).
+export function BagLabels({ order, job, clientName, onDone }: { order: WorkOrder; job?: ClientJob; clientName?: string; onDone: () => void }) {
+  const { data: designs = [] } = labelHooks.useList();
+  const labels = useMemo(() => intakeBagLabels(order, workOrderName(job, clientName), labelNames(clientName, job), designs), [order, job, clientName, designs]);
+  return (
+    <>
+      <div className="rounded-2xl border border-accent-500 bg-brand-900/60 p-4">
+        <p className="flex items-center gap-2 text-lg font-bold text-white">
+          <Check className="h-6 w-6 text-accent-300" /> {workOrderNumber(order)} received
+        </p>
+        <p className="text-sm text-accent-300">Print a label for each bag: {plural(order.bagsCount ?? 0, 'bag')}.</p>
+      </div>
+      {labels.length ? (
+        <LabelPrintPicker labels={labels} pxPerMm={3} />
+      ) : (
+        <p className="text-accent-300">No intake bag label design is set up yet. Add one in Setup → Labels (Intake bag label).</p>
+      )}
+      <TouchButton icon={Check} wide onClick={onDone}>
+        Done
+      </TouchButton>
     </>
   );
 }

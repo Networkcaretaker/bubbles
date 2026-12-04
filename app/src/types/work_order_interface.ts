@@ -60,6 +60,9 @@ export interface WorkOrder {
   clientJobId: string;
   status: WorkOrderStatus;
   logistics: Logistics;
+  // The day it's due to arrive (Laundry app New Order, James 2026-12-04): a scheduled drop-off's day, or the pickup's
+  // day (it sets the collection trip's date; the trip is the one to change after that). Not set = not known.
+  arrivalDate?: string | null;
   dueDate: string; // Day it's due, "2026-11-20" (no time). Pre-filled from the Client Job's usual turnaround
   dateReceived?: string | null; // ISO date-time, set when it becomes Received
   // The staff member who booked it in on the Laundry app (Feature Phase 9, James 2026-12-04)

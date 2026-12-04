@@ -84,13 +84,15 @@ export function TouchButton({ children, icon: Icon, to, onClick, variant = 'prim
   );
 }
 
-// A number with big − and + buttons either side; the number can also be typed. Never below 0.
-export function TouchCounter({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
-  const set = (next: number) => onChange(Math.max(0, Math.min(9999, Math.round(next) || 0)));
+// A number with big − and + buttons either side; the number can also be typed. Never below 0 or above max.
+// hint shows under the label, e.g. "of 4".
+export function TouchCounter({ label, value, onChange, max = 9999, hint }: { label: string; value: number; onChange: (value: number) => void; max?: number; hint?: string }) {
+  const set = (next: number) => onChange(Math.max(0, Math.min(max, Math.round(next) || 0)));
   const button = 'flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-accent-500 bg-brand-900/60 text-accent-100 transition hover:border-accent-300 active:scale-95 disabled:opacity-40';
   return (
     <div className="rounded-2xl border border-accent-500 bg-gradient-to-r from-brand-900/80 to-brand-500/90 p-4">
-      <p className="mb-3 text-lg font-medium text-white">{label}</p>
+      <p className={`text-lg font-medium text-white ${hint ? '' : 'mb-3'}`}>{label}</p>
+      {hint && <p className="mb-3 text-sm text-accent-300">{hint}</p>}
       <div className="flex items-center gap-3">
         <button type="button" className={button} onClick={() => set(value - 1)} disabled={value <= 0} aria-label={`One less: ${label}`}>
           <Minus className="h-6 w-6" />
@@ -106,7 +108,7 @@ export function TouchCounter({ label, value, onChange }: { label: string; value:
           aria-label={label}
           className="h-14 min-w-0 flex-1 rounded-2xl border border-accent-500 bg-brand-900/60 text-center text-3xl font-bold text-white placeholder:text-accent-500 focus:border-accent-300 focus:outline-none"
         />
-        <button type="button" className={button} onClick={() => set(value + 1)} aria-label={`One more: ${label}`}>
+        <button type="button" className={button} onClick={() => set(value + 1)} disabled={value >= max} aria-label={`One more: ${label}`}>
           <Plus className="h-6 w-6" />
         </button>
       </div>

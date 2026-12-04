@@ -13,6 +13,11 @@ export const tripHooks = {
   ...tripCrud,
 
   // One work order's trips, collection first
+  // Collections not done yet. Refreshes after any trip change.
+  usePlannedCollections() {
+    return useQuery({ queryKey: ['logistics', 'planned-collections'], queryFn: () => tripService.getPlannedCollections() });
+  },
+
   useForWorkOrder(workOrderId: string | undefined) {
     return useQuery({
       queryKey: ['logistics', 'work-order', workOrderId ?? ''],

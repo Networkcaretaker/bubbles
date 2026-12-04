@@ -6,6 +6,16 @@ import { emojiMap } from '../types/client_interface';
 export const formatDay = (day?: string | null) =>
   day ? new Date(`${day.slice(0, 10)}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 
+// "Today", "Tomorrow" or "Tue 9 Dec": a day near now, short (e.g. on app tiles)
+export function formatShortDay(day: string, now = new Date()): string {
+  const date = new Date(`${day.slice(0, 10)}T12:00:00`);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+  const days = Math.round((date.getTime() - today.getTime()) / 86_400_000);
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Tomorrow';
+  return date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
 export const formatDate = (dateString?: string) => {
     if (!dateString) return 'N/A';
     return new Date(dateString).toLocaleDateString('en-GB', {

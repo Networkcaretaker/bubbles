@@ -17,6 +17,38 @@ export const updates: UpdateDay[] = [
     items: [
       {
         area: 'Apps',
+        text: 'Laundry app dashboard: Deliveries is now Logistics (still coming soon) and sits after Packing. New buttons: Treatment (before Machines) lists the batches in stain treatment, and Outsourcing (after Logistics) lists the batches out with vendors.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Booking In: after Mark as received there’s a new last step to print the intake bag labels, one per bag (“Villa Sol 1/3”). Print all of them or tap to pick some, then Done goes back to the list. New Order does the same after Create Work Order when the client drops the order off there and then (the labels need the new WO number). The step is skipped when only items were counted.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Booking In: each scheduled work order now shows the day it’s due to arrive: “Pickup Tue 9 Dec” when we’re collecting it, or “Drop-off Tue 9 Dec” when the client has arranged to bring it in. The list is sorted by that day, soonest first. New Order asks for the pickup or drop-off day when you choose Arrange pickup or Scheduled drop-off, and the usual due date counts from that day.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Inspection: after Confirm counted you can split items off the batch into a sub-batch (B1.1, B1.2…), and any counted batch has a Split items off button. Choose why (Stain treatment, Outsourcing, Hang drying or Other), how many of each item to move, check and tap Split off. Stained items go into a sub-batch at Treatment, which is how they’re sent for stain treatment.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Inspection → Continue an order now shows every Processing order in two groups: Still being sorted (with how many batches are left) and Sorted, still processing. So an order’s counts can still be checked or corrected after all its batches are counted.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Inspection: the expected against counted list is now on the order’s batches page, above Batches to sort. The count items page shows just the client, job and work order number at the top, leaving more room for the items.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Inspection: an order’s page has a Show sorted batches button. Tap a batch that’s already been counted to correct its items, e.g. a sock found inside a duvet cover after washing.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Inspection: tap a batch to count its items. Add each item in quick steps: the kind of item (Bed Linen, Towels…), the item, its size, how many, then its services (the usual ones are ticked; tap to change). Each item is saved straight away, so you can stop and come back later. When the batch is fully counted, tap Confirm counted to move it on to Counted. For orders with expected items (a clone or a quote) it shows how many of each have been counted so far. After creating batches for a new order, it now goes straight to its batches to start counting.',
+      },
+      {
+        area: 'Apps',
         text: 'Laundry app → Inspection: the work order tiles show when each one is due: Due in 3 days, Due tomorrow, Due today, or Overdue once the date has passed.',
       },
       {

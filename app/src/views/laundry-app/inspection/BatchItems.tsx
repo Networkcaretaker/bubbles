@@ -1,0 +1,288 @@
+import { useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
+import { useParams } from 'react-router-dom';
+import { ArrowRight, Scissors, CheckCheck, Pencil, Plus, SearchCheck, Shirt, Trash2 } from 'lucide-react';
+import { AppPage, TouchButton, TouchCard, TouchGrid } from '../../../components/apps/Touch';
+import { Badge } from '../../../components/ui/Badge';
+import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/States';
+import { batchHooks } from '../../../hooks/batchHooks';
+import { workOrderHooks } from '../../../hooks/workOrderHooks';
+import { clientHooks, clientJobHooks } from '../../../hooks/clientHooks';
+import { itemHooks, serviceHooks } from '../../../hooks/catalogHooks';
+import { BATCH_STATUS_TONES, batchLabel, batchStatusLabel, batchSummary, itemCount, itemLineName } from '../../../functions/batch_functions';
+import { plural } from '../../../functions/shared_functions';
+import { confirmDialog } from '../../../stores/confirmStore';
+import { toast } from '../../../stores/toastStore';
+import type { Batch, BatchItemLine } from '../../../types/batch_interface';
+import { SplitSteps } from './SplitSteps';
+import type { SplitValues } from './SplitSteps';
+import { JobHeader } from '../booking-in/Parts';
+import { workOrderNumber } from '../../../functions/work_order_functions';
+import { ItemSteps } from './ItemSteps';
+import type { ItemStepValues } from './ItemSteps';
+import { BatchAdded, BatchCard, SquareButton } from './Parts';
+
+// Laundry app → Inspection → Continue an order → a batch (Feature Phase 9, James 2026-12-04): count its items.
+// The item lines so far (change / remove), Add item (ItemSteps: category → item → size → quantity → services), and
+// Confirm counted. Each line is saved as soon as it's added, so staff can stop, do something else and come back
+// later. A batch already counted (any later status) can still be corrected, e.g. a sock found in a duvet cover after
+// washing: same list, no Confirm counted. After Confirm counted, and on any counted batch: Split items off
+// (SplitSteps) into a sub-batch, e.g. stained items for Treatment or items for outsourcing. Confirm counted moves the batch to Counted (the next status after Sorting); once every batch of the order is
+// past Sorting the order leaves the Continue list. Expected against counted is on the order page (ContinueOrder). Stains and treatment come later (James).
+export default function InspectionBatchItems() {
+  const { staffId, orderId, batchId } = useParams<{ staffId: string; orderId: string; batchId: string }>();
+  const orderPage = `/laundry-app/${staffId}/inspection/continue/${orderId}`;
+
+  const { data: batch, isLoading, error, refetch } = batchHooks.useOne(batchId);
+  // A sub-batch's main batch holds the last sub-batch number used
+  const { data: parent } = batchHooks.useOne(batch?.parentBatchId ?? undefined);
+  const mainBatch = batch?.parentBatchId ? parent : batch;
+  const { data: order } = workOrderHooks.useOne(orderId);
+  const { data: job } = clientJobHooks.useOne(order?.clientJobId);
+  const { data: client } = clientHooks.useOne(order?.clientId);
+  const { data: items = [] } = itemHooks.useList();
+  const { data: services = [] } = serviceHooks.useList();
+  const addLine = batchHooks.useAddItemLine();
+  const updateLine = batchHooks.useUpdateItemLine();
+  const removeLine = batchHooks.useRemoveItemLine();
+  const updateBatch = batchHooks.useUpdate();
+
+  // counted = just confirmed: split items off or done; split = SplitSteps; splitDone = the sub-batch just made
+  const [step, setStep] = useState<'list' | 'item' | 'added' | 'counted' | 'split' | 'splitDone'>('list');
+  const [splitMade, setSplitMade] = useState<Batch | null>(null);
+  const splitOff = batchHooks.useSplitOff();
+  const [editing, setEditing] = useState<BatchItemLine | null>(null);
+  const [lastAdded, setLastAdded] = useState<ItemStepValues | null>(null);
+
+  const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
+  const serviceNames = useMemo(() => new Map(services.map((service) => [service.id, service.name])), [services]);
+
+  const page = (children: ReactNode, back: string | (() => void), label: string) => (
+    <AppPage title="Inspection" icon={SearchCheck} subtitle={<p className="truncate text-xs font-medium text-accent-300">{label}</p>} back={back}>
+      {children}
+    </AppPage>
+  );
+
+  if (isLoading) return page(<LoadingState />, orderPage, 'Loading');
+  if (error || !batch) return page(<ErrorState message={error?.message ?? 'Batch not found.'} onRetry={() => refetch()} />, orderPage, 'Not found');
+
+  const name = batchLabel(batch);
+  const lines = batch.itemLines ?? [];
+  const total = itemCount(lines);
+  const lineName = (line: Pick<BatchItemLine, 'itemId' | 'size'>) => itemLineName(line, itemById);
+
+  // Already counted (any later status): its items can still be corrected, e.g. a sock found after washing
+  const counted = batch.status !== 'sorting';
+  if (batch.status === 'rejoined') {
+    return page(<EmptyState icon={CheckCheck} title={`${name} has gone back into its main batch`} message="Correct the count on the main batch." />, orderPage, name);
+  }
+
+  const saveLine = async (values: ItemStepValues) => {
+    try {
+      if (editing) await updateLine.mutateAsync({ batchId: batch.id, lineId: editing.id, changes: values });
+      else await addLine.mutateAsync({ batchId: batch.id, line: values });
+    } catch {
+      return; // The error message is shown automatically; stay on the last step
+    }
+    if (editing) {
+      toast.success(`${lineName(values)} saved`);
+      setStep('list');
+    } else {
+      setLastAdded(values);
+      setStep('added');
+    }
+  };
+
+  const remove = async (line: BatchItemLine) => {
+    const confirmed = await confirmDialog({ title: `Remove ${line.quantity} × ${lineName(line)}?`, message: `They’re taken off ${name}.`, confirmLabel: 'Remove', danger: true });
+    if (!confirmed) return;
+    try {
+      await removeLine.mutateAsync({ batchId: batch.id, lineId: line.id });
+    } catch {
+      return;
+    }
+    toast.success(`${lineName(line)} removed`);
+  };
+
+  const confirmCounted = async () => {
+    const confirmed = await confirmDialog({
+      title: `${name}: counted?`,
+      message: `${plural(total, 'item')} in ${plural(lines.length, 'line')}. The batch moves on to Counted.`,
+      confirmLabel: 'Confirm counted',
+    });
+    if (!confirmed) return;
+    try {
+      await updateBatch.mutateAsync({ id: batch.id, changes: { status: 'counted' } });
+    } catch {
+      return;
+    }
+    toast.success(`${name} counted: ${plural(total, 'item')}`);
+    setStep('counted'); // Split items off (stain treatment, outsourcing…) or done
+  };
+
+  // The next sub-batch's code: B1.1, B1.2… (a sub-batch split again still belongs to the main batch)
+  const nextCode = `B${batch.number}.${(mainBatch?.lastSubNumber ?? 0) + 1}`;
+
+  const split = async (values: SplitValues) => {
+    let created;
+    try {
+      created = await splitOff.mutateAsync({ sourceId: batch.id, ...values });
+    } catch {
+      return; // The error message is shown automatically; stay on the last step
+    }
+    toast.success(`${batchLabel(created)} made: ${plural(itemCount(created.itemLines ?? []), 'item')}`);
+    setSplitMade(created);
+    setStep('splitDone');
+  };
+
+  if (step === 'split') {
+    return <SplitSteps batch={batch} nextCode={nextCode} busy={splitOff.isPending} onSubmit={split} onCancel={() => setStep('list')} />;
+  }
+
+  // Just counted: anything to split off?
+  if (step === 'counted') {
+    return page(
+      <BatchAdded title={`${name} counted`} detail={plural(total, 'item')}>
+        <TouchGrid>
+          <TouchCard title="Split items off" subtitle="Stain treatment, outsourcing, hang drying…" icon={Scissors} onClick={() => setStep('split')} />
+          <TouchCard title="Done" subtitle="Back to the order’s batches" icon={ArrowRight} to={orderPage} />
+        </TouchGrid>
+      </BatchAdded>,
+      orderPage,
+      `Counted · ${name}`,
+    );
+  }
+
+  // A sub-batch just made: split more, or done
+  if (step === 'splitDone' && splitMade) {
+    return page(
+      <BatchAdded
+        title={`${batchLabel(splitMade)} made`}
+        detail={`${plural(itemCount(splitMade.itemLines ?? []), 'item')} · ${batchStatusLabel(splitMade.status)}. ${name} has ${plural(total, 'item')} left.`}
+      >
+        <TouchGrid>
+          {lines.length > 0 && <TouchCard title="Split more items off" subtitle={`From ${name}`} icon={Scissors} onClick={() => setStep('split')} />}
+          <TouchCard title="Done" subtitle="Back to the order’s batches" icon={ArrowRight} to={orderPage} />
+        </TouchGrid>
+      </BatchAdded>,
+      orderPage,
+      `Split · ${name}`,
+    );
+  }
+
+  if (step === 'item') {
+    return (
+      <ItemSteps
+        batchName={name}
+        items={items}
+        services={services}
+        initial={editing ? { itemId: editing.itemId, size: editing.size ?? null, quantity: editing.quantity, group: editing.group ?? '', serviceIds: editing.serviceIds, loadServiceIds: editing.loadServiceIds } : null}
+        busy={addLine.isPending || updateLine.isPending}
+        onSubmit={saveLine}
+        onCancel={() => setStep('list')}
+      />
+    );
+  }
+
+  if (step === 'added' && lastAdded) {
+    return page(
+      <BatchAdded title={`${lastAdded.quantity} × ${lineName(lastAdded)} added`} detail={`${name}: ${plural(total, 'item')} so far`}>
+        <TouchGrid>
+          <TouchCard
+            title="Add another item"
+            icon={Plus}
+            onClick={() => {
+              setEditing(null);
+              setStep('item');
+            }}
+          />
+          <TouchCard title="Continue" subtitle="See the batch’s items" icon={ArrowRight} onClick={() => setStep('list')} />
+        </TouchGrid>
+      </BatchAdded>,
+      () => setStep('list'),
+      'Item added',
+    );
+  }
+
+  return page(
+    <>
+      {order && <JobHeader job={job} clientName={client?.name} extra={`${workOrderNumber(order)}${order.reference ? ` · ${order.reference}` : ''}`} compact />}
+      <BatchCard
+        label={name}
+        detail={[batchSummary(batch, order?.bagsCount), plural(total, 'item')].filter(Boolean).join(' · ')}
+        badge={<Badge tone={BATCH_STATUS_TONES[batch.status]}>{batchStatusLabel(batch.status)}</Badge>}
+      />
+      {counted && (
+        <p className="rounded-2xl border border-warning-500/50 bg-warning-500/10 p-3 text-sm text-warning-200">
+          {name} has already been counted ({batchStatusLabel(batch.status)}). Changes here correct its count.
+        </p>
+      )}
+
+
+      <p className="text-lg font-medium text-white">Items</p>
+      {lines.length ? (
+        <div className="space-y-3">
+          {lines.map((line) => {
+            const lineServices = [...(line.loadServiceIds ?? []), ...line.serviceIds].map((id) => serviceNames.get(id)).filter(Boolean);
+            return (
+              <div key={line.id} className="flex min-h-[72px] items-center gap-3 rounded-2xl border border-accent-500 bg-gradient-to-r from-brand-900/80 to-brand-500/90 p-4">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent-600 text-lg font-bold text-white">{line.quantity}</div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-lg font-medium text-white">{lineName(line)}</p>
+                  {lineServices.length > 0 && <p className="truncate text-sm text-accent-300">{lineServices.join(' · ')}</p>}
+                </div>
+                <SquareButton
+                  label={`Change ${lineName(line)}`}
+                  onClick={() => {
+                    setEditing(line);
+                    setStep('item');
+                  }}
+                >
+                  <Pencil className="h-5 w-5" />
+                </SquareButton>
+                <SquareButton label={`Remove ${lineName(line)}`} onClick={() => remove(line)}>
+                  <Trash2 className="h-5 w-5" />
+                </SquareButton>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <EmptyState icon={Shirt} title="No items yet" message="Add each item as you count it. They’re saved as you go." />
+      )}
+
+      <TouchButton
+        icon={Plus}
+        variant="secondary"
+        wide
+        onClick={() => {
+          setEditing(null);
+          setStep('item');
+        }}
+      >
+        Add {lines.length ? 'another' : 'an'} item
+      </TouchButton>
+      {counted ? (
+        <>
+          {lines.length > 0 && (
+            <TouchButton icon={Scissors} variant="secondary" wide onClick={() => setStep('split')}>
+              Split items off
+            </TouchButton>
+          )}
+          <TouchButton icon={ArrowRight} wide to={orderPage}>
+            Done
+          </TouchButton>
+        </>
+      ) : (
+        <>
+          <TouchButton icon={CheckCheck} wide disabled={lines.length === 0 || updateBatch.isPending} onClick={confirmCounted}>
+            Confirm counted
+          </TouchButton>
+          <p className="text-center text-sm text-accent-300">Items are saved as you add them: you can stop and come back later.</p>
+        </>
+      )}
+    </>,
+    orderPage,
+    `Count items · ${name}`,
+  );
+}

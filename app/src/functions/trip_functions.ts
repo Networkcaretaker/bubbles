@@ -35,7 +35,7 @@ export function tripKindsFor(logistics: Logistics): TripKind[] {
 // order's received date); a delivery is a slot on the due date (the agreed day), with no time window yet.
 export function newTrip(
   kind: TripKind,
-  order: Pick<WorkOrder, 'id' | 'clientId' | 'clientJobId' | 'dueDate'>,
+  order: Pick<WorkOrder, 'id' | 'clientId' | 'clientJobId' | 'dueDate' | 'arrivalDate'>,
   job: Pick<ClientJob, 'address' | 'deliveryZoneId'> | null,
   today = todayString(),
 ): Omit<Trip, 'id' | 'timestamp' | 'createdBy'> {
@@ -46,7 +46,7 @@ export function newTrip(
     kind,
     status: 'planned',
     timing: 'slot',
-    date: kind === 'collection' ? today : order.dueDate || null,
+    date: kind === 'collection' ? order.arrivalDate || today : order.dueDate || null,
     timeFrom: null,
     timeTo: null,
     address: job?.address ?? {},
