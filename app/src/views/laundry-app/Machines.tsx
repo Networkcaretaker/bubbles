@@ -6,10 +6,11 @@ import { AppPage, TouchCard, TouchGrid } from '../../components/apps/Touch';
 // For now each opens the admin Machines list filtered to that type (James, 2026-12-04); the app gets its own later.
 export default function MachineChoice() {
   const { staffId } = useParams<{ staffId: string }>();
-  const list = `/laundry-app/${staffId}/machines/list`;
+  const base = `/laundry-app/${staffId}`;
+  const list = `${base}/machines/list`;
 
   return (
-    <AppPage title="Machines" icon={Gauge} subtitle={<p className="truncate text-xs font-medium text-accent-300">Washers or dryers?</p>}>
+    <AppPage title="Machines" icon={Gauge} back={base} subtitle={<p className="truncate text-xs font-medium text-accent-300">Washers or dryers?</p>}>
       <TouchGrid>
         <TouchCard to={`${list}?type=washer`} title="Washers" icon={WashingMachine} />
         <TouchCard to={`${list}?type=dryer`} title="Dryers" icon={Wind} />

@@ -43,7 +43,7 @@ export function appContext(pathname: string): AppContext | null {
       pickerPath: '/laundry-app',
       changeLabel: 'Change staff member',
       items: [
-        { name: 'Staff Dashboard', href: base, icon: LayoutDashboard },
+        { name: 'Dashboard', href: base, icon: LayoutDashboard },
         { name: 'Clients', href: `${base}/clients`, icon: Building2 },
         { name: 'Client Jobs', href: `${base}/client-jobs`, icon: Briefcase },
         { name: 'Work Orders', href: `${base}/work-orders`, icon: ClipboardList },

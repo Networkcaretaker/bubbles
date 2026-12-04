@@ -16,6 +16,14 @@ export const updates: UpdateDay[] = [
     date: '2026-12-04',
     items: [
       {
+        area: 'Lists',
+        text: 'The Tiles view now shows 2 tiles across on phones instead of 3, so they’re easier to read. Work order tiles show the client’s name in small teal text above the work order name.',
+      },
+      {
+        area: 'Apps',
+        text: 'In the Laundry app, the Machines page (choose Washers or Dryers) has a Back button to the dashboard. The app’s sections will work step by step, so each step will get a Back button as we build them.',
+      },
+      {
         area: 'Apps',
         text: 'The Laundry app dashboard has more buttons, in two groups. First the day’s work: Deliveries, Booking In, Inspection, Machines, Ironing and Packing, marked "Soon" for now while we plan what they’ll do. Then, below a line: Clients, Client Jobs, Work Orders and Batches (Clients and Client Jobs are new in the app’s menu too). The buttons in both apps no longer have an arrow on the right, which gives the text more room.',
       },

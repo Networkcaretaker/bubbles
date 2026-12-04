@@ -62,6 +62,7 @@ export function Card({ title, subtitle, avatar, badge, expanded = false, onToggl
 
 interface TileProps {
   to: string; // The record's page
+  overline?: ReactNode; // Small teal text above the title, e.g. the client's name
   title: ReactNode;
   subtitle?: ReactNode; // Hidden on phones, where tiles are narrow
   avatar?: ReactNode;
@@ -70,7 +71,7 @@ interface TileProps {
 
 // Small square-ish card for the tiles view (DataList layout="tiles"): avatar, title and badge stacked and centred.
 // The whole tile opens the record.
-export function Tile({ to, title, subtitle, avatar, badge }: TileProps) {
+export function Tile({ to, overline, title, subtitle, avatar, badge }: TileProps) {
   return (
     <Link
       to={to}
@@ -78,6 +79,7 @@ export function Tile({ to, title, subtitle, avatar, badge }: TileProps) {
     >
       {avatar}
       <div className="w-full min-w-0">
+        {overline && <p className="truncate text-[11px] font-medium text-accent-400">{overline}</p>}
         <p className="truncate text-sm font-medium text-white">{title}</p>
         {subtitle && <p className="hidden truncate text-xs font-medium text-accent-300 md:block">{subtitle}</p>}
       </div>

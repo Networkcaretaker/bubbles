@@ -38,7 +38,7 @@ export function ListStates<T>({ query, filter, empty, noMatchMessage, children }
 interface DataListProps<T> extends Omit<ListStatesProps<T>, 'children'> {
   getKey: (item: T) => string;
   renderItem: (item: T) => ReactNode;
-  // 'list': one card per row (default). 'tiles': a grid of small tiles, 3 across on a phone and 6 on desktop.
+  // 'list': one card per row (default). 'tiles': a grid of small tiles, 2 across on a phone and 6 on desktop.
   layout?: 'list' | 'tiles';
 }
 
@@ -47,7 +47,7 @@ export function DataList<T>({ getKey, renderItem, layout = 'list', ...states }: 
   return (
     <ListStates {...states}>
       {(visible) => (
-        <div className={layout === 'tiles' ? 'grid grid-cols-3 gap-2 md:grid-cols-6' : 'space-y-2'}>
+        <div className={layout === 'tiles' ? 'grid grid-cols-2 gap-2 md:grid-cols-6' : 'space-y-2'}>
           {visible.map((item) => (
             <Fragment key={getKey(item)}>{renderItem(item)}</Fragment>
           ))}

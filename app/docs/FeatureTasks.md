@@ -167,7 +167,8 @@ Decisions (James, 2026-12-03):
 Demo versions to build a picture of the two apps a little at a time. They'll be stand-alone apps later; for now
 they live in this app under Apps. Mobile-first and touch-first (phones and tablets): apart from the app shell, the
 desktop version looks like the phone, with 2 columns from tablet size up. Buttons have no right chevron;
-chevrons are only for things that expand (James, 2026-12-04).
+chevrons are only for things that expand (James, 2026-12-04). Sections will flow like wizards, so each step gets a
+Back button (AppPage `back`), added as we build (James, 2026-12-04; first on the Machines step).
 
 Decisions (James, 2026-12-03):
 - **Client app**: Apps → Client App opens a client picker; picking one opens `/client-app/{clientId}`, the client's

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { PageHeader } from '../ui/PageHeader';
 
@@ -7,9 +8,11 @@ import { PageHeader } from '../ui/PageHeader';
 // (phones and tablets): big tap targets (at least 44px, cards 72px), no tables or hover-only controls, and 2
 // columns from tablet size up, so a desktop browser looks like a tablet.
 
-// A page in one of the apps: the usual header, then a centred column that scrolls
-export function AppPage({ title, icon, subtitle, actions, children }: {
+// A page in one of the apps: the usual header, then a centred column that scrolls. A step inside a section (the
+// apps flow like wizards) passes back: the page a Back button at the top goes to.
+export function AppPage({ title, icon, subtitle, actions, back, children }: {
   title: string;
+  back?: string;
   icon?: LucideIcon;
   subtitle?: ReactNode;
   actions?: ReactNode;
@@ -19,9 +22,25 @@ export function AppPage({ title, icon, subtitle, actions, children }: {
     <div className="flex h-full flex-col">
       <PageHeader title={title} icon={icon} subtitle={subtitle} actions={actions} />
       <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto p-4">
-        <div className="mx-auto max-w-6xl space-y-4">{children}</div>
+        <div className="mx-auto max-w-6xl space-y-4">
+          {back && <BackButton to={back} />}
+          {children}
+        </div>
       </div>
     </div>
+  );
+}
+
+// Big Back button for app steps (a 48px tap target)
+export function BackButton({ to }: { to: string }) {
+  return (
+    <Link
+      to={to}
+      className="inline-flex min-h-12 items-center gap-2 rounded-2xl border border-accent-500 bg-brand-900/60 px-5 text-lg font-medium text-accent-100 transition hover:border-accent-300 active:scale-[0.98]"
+    >
+      <ArrowLeft className="h-5 w-5" />
+      Back
+    </Link>
   );
 }
 

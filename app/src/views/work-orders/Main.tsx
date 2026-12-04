@@ -296,6 +296,7 @@ export default function Main() {
             view === 'tiles' ? (
               <Tile
                 to={`/work-orders/${order.id}`}
+                overline={clientNames.get(order.clientId)}
                 title={workOrderName(jobById.get(order.clientJobId), clientNames.get(order.clientId))}
                 subtitle={workOrderNumber(order)}
                 avatar={<JobIcon job={{ jobType: jobById.get(order.clientJobId)?.jobType ?? 'residential' }} />}
