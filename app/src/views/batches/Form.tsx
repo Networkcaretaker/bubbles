@@ -348,7 +348,8 @@ export function ItemLineForm({ initial, onSubmit, onCancel, submitting, submitLa
   const isNew = initial === null;
   const [itemId, setItemId] = useState(initial?.itemId ?? '');
   const [size, setSize] = useState<string>(initial?.size ?? '');
-  const [quantity, setQuantity] = useState(numberToText(initial?.quantity));
+  // A new line starts at 1 (James, 2026-12-05: quicker for single items)
+  const [quantity, setQuantity] = useState(initial ? numberToText(initial.quantity) : '1');
   const [group, setGroup] = useState(initial?.group ?? '');
   const [serviceIds, setServiceIds] = useState<string[]>(initial?.serviceIds ?? []);
   const [loadServiceIds, setLoadServiceIds] = useState<string[]>(initial?.loadServiceIds ?? []);
@@ -370,7 +371,8 @@ export function ItemLineForm({ initial, onSubmit, onCancel, submitting, submitLa
   const chooseItem = (id: string) => {
     setItemId(id);
     const chosen = items.find((i) => i.id === id);
-    setSize(chosen?.sizes.length === 1 ? chosen.sizes[0] : '');
+    // The item's first size (sizes are kept in the standard order), James 2026-12-05
+    setSize(chosen?.sizes[0] ?? '');
     // A new line starts with the item's usual services, split by how the item says they're charged
     if (isNew) {
       const usual = splitDefaultServices(chosen);

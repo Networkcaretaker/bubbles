@@ -92,7 +92,7 @@ The workflow spec is [workflow.md](workflow.md).
   - [x] Deploy the Firestore rules (adds 'item-sets'), 2026-12-05
   - [x] Choosing an item on a set line fills in its first size (James, 2026-12-05)
   - [x] Copy a set (like Copy item): new name, category and status, same item lines; notes not copied
-  - [ ] Same first-size default when adding items to a batch (James: do it with the batch work coming up)
+  - [x] Batch item line form: choosing an item fills in its first size, and a new line's quantity starts at 1
   - [x] Batch page → Items: + menu Add item / Add set. A set adds a line per set item (size, amount × how many sets,
         the item's usual services), grouped under the set's name (editable). One save (`addItemLines`)
   - [x] Laundry app → Inspection counting: Add a set (SetSteps: category → set → how many → check), one save;

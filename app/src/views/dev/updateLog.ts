@@ -16,6 +16,10 @@ export const updates: UpdateDay[] = [
     date: '2026-12-05',
     items: [
       {
+        area: 'Batches',
+        text: 'Adding an item line on a batch is quicker: choosing the item fills in its first size instead of Not set, and Quantity starts at 1. Both can still be changed.',
+      },
+      {
         area: 'Apps',
         text: 'Laundry app menu: Dashboard at the top, then Work (Booking In, Inspection) and Admin (Clients, Client Jobs, Work Orders, Batches). On phones the bottom bar is Bubbles LIMS, Dashboard, Booking In, Inspection and More; More lists everything in the same groups. Machines, Treatment and the rest join the menu once they’re worked on.',
       },
