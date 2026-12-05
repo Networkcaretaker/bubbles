@@ -236,6 +236,8 @@ Decisions (James, 2026-12-03):
 - [x] Inspection → Continue an order lists every Processing order: Still being sorted, then Sorted, still processing
   (James, 2026-12-04)
 - [x] Inspection: Show sorted batches on the order page; a counted batch's items can be corrected (no Confirm counted)
+- [x] Laundry app **menu** in groups (James, 2026-12-05): Dashboard; Work (Booking In, Inspection); Admin (Clients, Client
+      Jobs, Work Orders, Batches). Phone bar pins Dashboard, Booking In, Inspection. Machines, Treatment… added once worked on
 - [ ] Correcting a count after Inspection: later from Washing and Drying (James, 2026-12-04: they'll have their own
       options to adjust counts)
 - [x] Inspection → **Split items off** (James, 2026-12-04): after Confirm counted ("B1 counted": Split items off / Done)

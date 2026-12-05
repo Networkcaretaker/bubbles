@@ -4,7 +4,7 @@ import { NavLink, matchPath, useLocation } from 'react-router-dom';
 import { ArrowLeftRight, CircleUser, Ellipsis, LogOut } from 'lucide-react';
 import { messagesItem, navItems, navigation } from './navigation';
 import type { NavItem } from './navigation';
-import { appContext } from './appNavigation';
+import { appBarItems, appContext } from './appNavigation';
 import { useAppSubjectName } from '../../hooks/useAppSubjectName';
 import { authService } from '../../services/auth_service';
 import { messageHooks } from '../../hooks/messageHooks';
@@ -47,9 +47,12 @@ export function MobileNavigation() {
   const context = appContext(pathname);
   const subject = useAppSubjectName(context);
 
-  // In an app the bar fits Bubbles LIMS + the app's first 4 links + More; More lists them all
-  const barItems = context ? [homeItem, ...context.items.slice(0, 4)] : pinnedItems;
-  const groups = context ? [{ title: `${context.title} · ${subject}`, items: context.items }] : adminGroups;
+  // In an app the bar is Bubbles LIMS + the app's pinned links (at most 4) + More; More lists them all, in their groups
+  const barItems = context ? [homeItem, ...appBarItems(context).slice(0, 4)] : pinnedItems;
+  // The app's first group (no title) is headed with the app and who it's for; its Change tile goes there
+  const groups = context
+    ? context.groups.map((group, index) => ({ title: group.title ?? (index === 0 ? `${context.title} · ${subject}` : ''), items: group.items }))
+    : adminGroups;
   const moreItems = context ? [messagesItem] : adminMoreItems;
 
   // Highlight "More" when the current page lives inside it
@@ -93,7 +96,7 @@ export function MobileNavigation() {
                         tile(item.href, item.href, <item.icon className="h-5 w-5" />, item.name, undefined, exact(item.href))
                       ),
                     )}
-                    {context && tile('change', context.pickerPath, <ArrowLeftRight className="h-5 w-5" />, context.changeLabel)}
+                    {context && group === groups[0] && tile('change', context.pickerPath, <ArrowLeftRight className="h-5 w-5" />, context.changeLabel)}
                   </div>
                 </div>
               ))}

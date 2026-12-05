@@ -8,20 +8,25 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
     isActive ? 'bg-accent-500/50' : ''
   }`;
 
-// The sidebar inside an app: "Client app", who it's for, Change, then the app's links
+// The sidebar inside an app: "Client app", who it's for, Change, then the app's links in their groups (Work, Admin…)
 export function AppMenu({ context }: { context: AppContext }) {
   const name = useAppSubjectName(context);
   return (
-    <div className="space-y-1">
-      <div className="px-2 pb-1">
+    <div className="space-y-4">
+      <div className="px-2">
         <p className="text-xs font-semibold uppercase tracking-wider text-accent-300/70">{context.title}</p>
         <p className="truncate text-sm font-bold text-white">{name}</p>
         <Link to={context.pickerPath} className="text-xs text-accent-300 underline-offset-2 hover:text-white hover:underline">
           {context.changeLabel}
         </Link>
       </div>
-      {context.items.map((item) => (
-        <AppMenuLink key={item.href} item={item} end={item.href === context.base} />
+      {context.groups.map((group, index) => (
+        <div key={group.title ?? index} className="space-y-1">
+          {group.title && <p className="px-2 pb-1 text-xs font-semibold uppercase tracking-wider text-accent-300/70">{group.title}</p>}
+          {group.items.map((item) => (
+            <AppMenuLink key={item.href} item={item} end={item.href === context.base} />
+          ))}
+        </div>
       ))}
     </div>
   );

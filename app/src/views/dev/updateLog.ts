@@ -17,6 +17,10 @@ export const updates: UpdateDay[] = [
     items: [
       {
         area: 'Apps',
+        text: 'Laundry app menu: Dashboard at the top, then Work (Booking In, Inspection) and Admin (Clients, Client Jobs, Work Orders, Batches). On phones the bottom bar is Bubbles LIMS, Dashboard, Booking In, Inspection and More; More lists everything in the same groups. Machines, Treatment and the rest join the menu once they’re worked on.',
+      },
+      {
+        area: 'Apps',
         text: 'Laundry app → Inspection: counting a batch now has an Add a set button (also after adding an item). Choose the kind of set, the set and how many, check the list of items it adds, then Add. Every item comes in with its size, amount and usual services, and can be changed or removed afterwards like any other line.',
       },
       {

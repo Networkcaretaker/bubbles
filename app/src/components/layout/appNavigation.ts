@@ -1,10 +1,12 @@
 import { matchPath } from 'react-router-dom';
-import { Briefcase, Building2, ClipboardList, LayoutDashboard, Layers } from 'lucide-react';
-import type { NavItem } from './navigation';
+import { Briefcase, Building2, ClipboardList, LayoutDashboard, Layers, PackageOpen, SearchCheck } from 'lucide-react';
+import type { NavGroup, NavItem } from './navigation';
 
 // Laundry app and Client app (Feature Phase 9). Inside an app (/client-app/{clientId}…, /laundry-app/{staffId}…) the
 // menu shows the app's own links instead of the admin ones; Bubbles LIMS (the way back) and My Profile, Messages and
 // Sign Out stay. The pickers (/client-app, /laundry-app) have no id yet, so they keep the admin menu.
+// The links come in groups like the admin menu: the first has no title (the dashboard). Pinned links go in the
+// phone's bottom bar; with none pinned, the first four do.
 export interface AppContext {
   app: 'client' | 'laundry';
   id: string; // The client or staff member the app is showing
@@ -12,44 +14,71 @@ export interface AppContext {
   title: string; // "Client app"
   pickerPath: string; // Where "Change" goes
   changeLabel: string; // "Change client"
-  items: NavItem[];
+  groups: NavGroup[];
+  items: NavItem[]; // Every link in the groups, in order
 }
+
+const withItems = (context: Omit<AppContext, 'items'>): AppContext => ({ ...context, items: context.groups.flatMap((group) => group.items) });
 
 export function appContext(pathname: string): AppContext | null {
   const client = matchPath({ path: '/client-app/:id', end: false }, pathname);
   if (client?.params.id) {
     const base = `/client-app/${client.params.id}`;
-    return {
+    return withItems({
       app: 'client',
       id: client.params.id,
       base,
       title: 'Client app',
       pickerPath: '/client-app',
       changeLabel: 'Change client',
-      items: [
-        { name: 'Client Dashboard', href: base, icon: LayoutDashboard },
-        { name: 'Client Jobs', href: `${base}/jobs`, icon: Briefcase, soon: true },
+      groups: [
+        {
+          items: [
+            { name: 'Client Dashboard', href: base, icon: LayoutDashboard },
+            { name: 'Client Jobs', href: `${base}/jobs`, icon: Briefcase, soon: true },
+          ],
+        },
       ],
-    };
+    });
   }
   const laundry = matchPath({ path: '/laundry-app/:id', end: false }, pathname);
   if (laundry?.params.id) {
     const base = `/laundry-app/${laundry.params.id}`;
-    return {
+    // James, 2026-12-05: Work = the app's own flows built so far (Machines, Treatment… once they're worked on);
+    // Admin = the record lists. Phones pin Dashboard, Booking In and Inspection.
+    return withItems({
       app: 'laundry',
       id: laundry.params.id,
       base,
       title: 'Laundry app',
       pickerPath: '/laundry-app',
       changeLabel: 'Change staff member',
-      items: [
-        { name: 'Dashboard', href: base, icon: LayoutDashboard },
-        { name: 'Clients', href: `${base}/clients`, icon: Building2 },
-        { name: 'Client Jobs', href: `${base}/client-jobs`, icon: Briefcase },
-        { name: 'Work Orders', href: `${base}/work-orders`, icon: ClipboardList },
-        { name: 'Batches', href: `${base}/batches`, icon: Layers },
+      groups: [
+        { items: [{ name: 'Dashboard', href: base, icon: LayoutDashboard, pinned: true }] },
+        {
+          title: 'Work',
+          items: [
+            { name: 'Booking In', href: `${base}/booking-in`, icon: PackageOpen, pinned: true },
+            { name: 'Inspection', href: `${base}/inspection`, icon: SearchCheck, pinned: true },
+          ],
+        },
+        {
+          title: 'Admin',
+          items: [
+            { name: 'Clients', href: `${base}/clients`, icon: Building2 },
+            { name: 'Client Jobs', href: `${base}/client-jobs`, icon: Briefcase },
+            { name: 'Work Orders', href: `${base}/work-orders`, icon: ClipboardList },
+            { name: 'Batches', href: `${base}/batches`, icon: Layers },
+          ],
+        },
       ],
-    };
+    });
   }
   return null;
+}
+
+// The phone's bottom bar inside an app: the pinned links, or the first four when none are pinned
+export function appBarItems(context: AppContext): NavItem[] {
+  const pinned = context.items.filter((item) => item.pinned);
+  return pinned.length ? pinned : context.items.slice(0, 4);
 }
