@@ -94,6 +94,15 @@ export const batchHooks = {
     });
   },
 
+  // All of an item set's lines at once
+  useAddItemLines() {
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationFn: ({ batchId, lines }: { batchId: string; lines: Omit<BatchItemLine, 'id'>[] }) => batchService.addItemLines(batchId, lines),
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: ['batches'] }),
+    });
+  },
+
   useUpdateItemLine() {
     const queryClient = useQueryClient();
     return useMutation({

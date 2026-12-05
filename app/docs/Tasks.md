@@ -86,6 +86,20 @@ The workflow spec is [workflow.md](workflow.md).
 - [x] New clients start as Prospect; a Client Job makes them Active (form, wizard, adding a job). Walk-ins are Active
 - [x] Dev → Updates (2026-11-28): day-by-day update log for people using the app, in `views/dev/updateLog.ts`.
       Add the day's changes before each commit
+- [ ] Item sets (James, 2026-12-05): groups of items with sizes and amounts, e.g. Superking Linen Set
+  - [x] Setup → Item Sets section ('item-sets'): name, category, status, lines (item + size + how many), notes.
+        Items come from the set's category, with "Show items from all categories". Items used in a set can't be deleted
+  - [x] Deploy the Firestore rules (adds 'item-sets'), 2026-12-05
+  - [x] Choosing an item on a set line fills in its first size (James, 2026-12-05)
+  - [x] Copy a set (like Copy item): new name, category and status, same item lines; notes not copied
+  - [ ] Same first-size default when adding items to a batch (James: do it with the batch work coming up)
+  - [x] Batch page → Items: + menu Add item / Add set. A set adds a line per set item (size, amount × how many sets,
+        the item's usual services), grouped under the set's name (editable). One save (`addItemLines`)
+  - [ ] Add a set in the Laundry app (Inspection counting), later with the laundry workflow
+- [x] More item categories (2026-12-05): Delicates, Accessories, Uniforms, Sport, Workwear, Wetwear, Soft
+      Furnishings, Home Upholstery, Boat Upholstery, Carpets, Other
+- [x] Item Reference (2026-12-05): optional free text, the laundry's own code, for people only (Details + search).
+      New sizes XS and XXXL
 
 ## Later
 - [ ] Delivery zone filter on Client Jobs, so a zone's Client Jobs count (Delivery zones table) can link to them

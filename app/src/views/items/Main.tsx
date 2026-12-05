@@ -96,7 +96,7 @@ export default function Main() {
   ].filter((part): part is string => Boolean(part));
 
   const listFilter = (item: CatalogItem) =>
-    matchesSearch(search, item.name, itemCategoryLabel(item.category)) &&
+    matchesSearch(search, item.name, item.reference ?? '', itemCategoryLabel(item.category)) &&
     (!category || item.category === category) &&
     (!status || item.status === status);
   const empty = <EmptyState icon={Shirt} title="No items yet" message="Add an item with the + button at the top." />;
@@ -149,7 +149,7 @@ export default function Main() {
           footer={view === 'table' && <ColumnPicker choices={table.choices(columns)} onToggle={table.toggle} />}
         >
           <FilterField label="Search" wide>
-            <Input compact type="search" placeholder="Item name…" value={search} onChange={(e) => filters.set('q', e.target.value)} autoFocus />
+            <Input compact type="search" placeholder="Item name or reference…" value={search} onChange={(e) => filters.set('q', e.target.value)} autoFocus />
           </FilterField>
           <FilterField label="Category">
             <Select compact placeholder="All" options={ITEM_CATEGORY_OPTIONS} value={category} onChange={(e) => filters.set('category', e.target.value)} />

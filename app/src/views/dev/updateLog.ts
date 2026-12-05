@@ -13,6 +13,27 @@ export interface UpdateDay {
 
 export const updates: UpdateDay[] = [
   {
+    date: '2026-12-05',
+    items: [
+      {
+        area: 'Batches',
+        text: 'The + on a batch’s Items section now offers Add item or Add set. Add set: choose a saved item set and how many (e.g. 2 × Superking Linen Set), and all its items are added in one go with their sizes and amounts, each with the item’s usual services. They’re grouped under the set’s name, which you can change before adding (e.g. to the room). Each line can then be edited as usual.',
+      },
+      {
+        area: 'Setup',
+        text: 'New Setup → Item Sets section: groups of items that usually come in together, e.g. Superking Linen Set = Super King Duvet × 1, Super King Fitted Sheet × 1, Super King Flat Sheet × 1, Large Pillow Cover × 4. Give the set a name and category, then add its items with their size and how many. Sets will later be added to a batch in one go, to make counting quicker. Choosing an item fills in its first size, and the Copy button at the top of a set makes a new set with the same items (e.g. King Linen Set from the Superking one, then change the sizes).',
+      },
+      {
+        area: 'Items',
+        text: 'More item categories: Delicates, Accessories, Uniforms, Sport, Workwear, Wetwear, Soft Furnishings, Home Upholstery, Boat Upholstery, Carpets and Other. They show everywhere categories are chosen (items, wash recipes, standing instructions).',
+      },
+      {
+        area: 'Items',
+        text: 'Items have a new optional Reference: the laundry’s own short code for the item, handy when two items share a name but have different prices. Add or change it under Details (pencil) on the item’s page; it shows in Details and the Items search finds it. Two new sizes: XS and XXXL.',
+      },
+    ],
+  },
+  {
     date: '2026-12-04',
     items: [
       {

@@ -24,6 +24,7 @@ import {
 
 export interface ItemDetailsValues {
   name: string;
+  reference?: string | null; // The laundry's own short code, for people to read
   category: ItemCategory;
   status: ItemStatus;
   drying: ItemDrying;
@@ -39,14 +40,19 @@ export function ItemDetailsForm({ initial, onSubmit, onCancel, submitLabel = 'Sa
       setNameError('Enter a name, e.g. Pillow Case');
       return;
     }
-    await onSubmit({ ...values, name: values.name.trim() });
+    await onSubmit({ ...values, name: values.name.trim(), reference: values.reference?.trim() || null });
   };
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-3">
-      <Field label="Name" required error={nameError}>
-        <Input value={values.name} onChange={(e) => setValues({ ...values, name: e.target.value })} aria-invalid={Boolean(nameError)} />
-      </Field>
+      <FieldRow>
+        <Field label="Name" required error={nameError}>
+          <Input value={values.name} onChange={(e) => setValues({ ...values, name: e.target.value })} aria-invalid={Boolean(nameError)} />
+        </Field>
+        <Field label="Reference" hint="Optional: the laundry's own code, e.g. SK-D1">
+          <Input value={values.reference ?? ''} onChange={(e) => setValues({ ...values, reference: e.target.value })} />
+        </Field>
+      </FieldRow>
       <FieldRow>
         <Field label="Category">
           <Select

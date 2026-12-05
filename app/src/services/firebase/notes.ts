@@ -13,6 +13,7 @@ const RECORD_TYPES: Record<string, string> = {
   products: 'product',
   'wash-programs': 'wash recipe',
   'delivery-zones': 'delivery zone',
+  'item-sets': 'item set',
   batches: 'batch',
   'work-orders': 'work order',
 };

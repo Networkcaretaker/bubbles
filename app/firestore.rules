@@ -25,7 +25,7 @@ service cloud.firestore {
         && collection in ['clients', 'client-jobs', 'contacts', 'items', 'services', 'work-orders', 'counters',
                          'batches', 'quotes', 'templates', 'equipment',
                          'products', 'wash-programs', 'vendors', 'process-steps', 'label-designs', 'packages', 'outsourcing',
-                         'logos', 'qr-codes', 'delivery-zones', 'logistics', 'settings', 'payments'];
+                         'logos', 'qr-codes', 'delivery-zones', 'logistics', 'settings', 'payments', 'item-sets'];
     }
 
     // Roles added in Admin → Roles (the built-in roles are in code). Any staff can read them; only owners and

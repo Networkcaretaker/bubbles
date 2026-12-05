@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ClipboardList, Layers, Pencil, Plus, Sparkles, Split, Trash2, Undo2, X } from 'lucide-react';
+import { ArrowLeft, Boxes, ClipboardList, Layers, Pencil, Plus, Shirt, Sparkles, Split, Trash2, Undo2, X } from 'lucide-react';
 import { WaitingBadge } from './WaitingBadge';
 import PackingSection from './PackingSection';
 import OutsourcingSection from '../outsourcing/OutsourcingSection';
 import { Button } from '../../components/ui/Button';
 import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
+import { MenuButton } from '../../components/ui/MenuButton';
 import { Panel, Section } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { ErrorState, LoadingState, NotSet } from '../../components/ui/States';
@@ -42,12 +43,12 @@ import { batchHooks } from '../../hooks/batchHooks';
 import { workOrderHooks } from '../../hooks/workOrderHooks';
 import { quoteHooks } from '../../hooks/quoteHooks';
 import { clientHooks, clientJobHooks } from '../../hooks/clientHooks';
-import { itemHooks, serviceHooks } from '../../hooks/catalogHooks';
+import { itemHooks, itemSetHooks, serviceHooks } from '../../hooks/catalogHooks';
 import { useSectionEditing } from '../../hooks/useSectionEditing';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 import { StandingInstructionsView } from '../client-jobs/StandingInstructions';
-import { BatchDetailsForm, BatchStatusForm, ItemLineForm, MoveItemsForm, SizeForm } from './Form';
+import { AddSetForm, BatchDetailsForm, BatchStatusForm, ItemLineForm, MoveItemsForm, SizeForm } from './Form';
 import { ChargingSummary } from './ChargingSummary';
 import { ChargesSection } from './ChargesSection';
 import type { ItemLineValues, MoveItemsValues } from './Form';
@@ -70,10 +71,13 @@ export default function Page() {
   const updateBatch = batchHooks.useUpdate();
   const removeBatch = batchHooks.useRemove();
   const addLine = batchHooks.useAddItemLine();
+  const addLines = batchHooks.useAddItemLines();
+  const { data: itemSets = [] } = itemSetHooks.useList();
   const updateLine = batchHooks.useUpdateItemLine();
   const removeLine = batchHooks.useRemoveItemLine();
   const { editing, setEditing, editButton } = useSectionEditing<EditingSection>();
-  const [lineEditing, setLineEditing] = useState<string | 'new' | null>(null);
+  // 'new' = adding one item line, 'set' = adding an item set's lines, or the id of the line being edited
+  const [lineEditing, setLineEditing] = useState<string | 'new' | 'set' | null>(null);
   // Moving items: split off (from the Sub-batches section, or 'treat' = the stains shortcut), or return
   const [moving, setMoving] = useState<'split' | 'treat' | 'return' | null>(null);
   const { data: orderBatches = [] } = batchHooks.useForWorkOrder(batch?.workOrderId);
@@ -145,6 +149,17 @@ export default function Page() {
       return;
     }
     toast.success(lineEditing === 'new' ? 'Item line added' : 'Item line saved');
+    setLineEditing(null);
+  };
+
+  // All of an item set's lines in one save
+  const saveSetLines = async (setLines: ItemLineValues[]) => {
+    try {
+      await addLines.mutateAsync({ batchId: batch.id, lines: setLines });
+    } catch {
+      return;
+    }
+    toast.success(`${plural(setLines.length, 'item line')} added`);
     setLineEditing(null);
   };
 
@@ -449,14 +464,33 @@ export default function Page() {
       <Section
         title={`Items${count ? ` (${count})` : ''}`}
         actions={
-          <IconButton
-            icon={lineEditing === 'new' ? X : Plus}
-            label={lineEditing === 'new' ? 'Cancel' : 'Add item line'}
-            active={lineEditing === 'new'}
-            onClick={() => setLineEditing(lineEditing === 'new' ? null : 'new')}
-          />
+          lineEditing === 'new' || lineEditing === 'set' ? (
+            <IconButton icon={X} label="Cancel" active onClick={() => setLineEditing(null)} />
+          ) : (
+            <MenuButton
+              icon={Plus}
+              label="Add items"
+              menuLabel="Add"
+              options={[
+                { key: 'item', label: 'Add item', icon: Shirt, onSelect: () => setLineEditing('new') },
+                { key: 'set', label: 'Add set', icon: Boxes, onSelect: () => setLineEditing('set') },
+              ]}
+            />
+          )
         }
       >
+        {lineEditing === 'set' && (
+          <div className="rounded-lg border border-accent-500/30 bg-brand-900/30 p-3">
+            <AddSetForm
+              sets={itemSets}
+              items={items}
+              groups={groupNames(lines)}
+              onSubmit={saveSetLines}
+              onCancel={() => setLineEditing(null)}
+              submitting={addLines.isPending}
+            />
+          </div>
+        )}
         {(lineEditing === 'new' || editingLine) && (
           <div className="rounded-lg border border-accent-500/30 bg-brand-900/30 p-3">
             <ItemLineForm
@@ -484,7 +518,7 @@ export default function Page() {
           </div>
         )}
 
-        {lines.length === 0 && lineEditing !== 'new' && (
+        {lines.length === 0 && lineEditing !== 'new' && lineEditing !== 'set' && (
           <p className="text-muted-300">{rejoined ? 'None: all returned to the main batch.' : 'No items counted yet. Use + to add a line.'}</p>
         )}
         {awayCount > 0 && <p className="text-warning-300">+ {plural(awayCount, 'item')} away in sub-batches</p>}

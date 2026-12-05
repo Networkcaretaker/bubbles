@@ -3,6 +3,8 @@ import type { FormEvent } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { BatchChargeBy, BatchColour, BatchItemLine, BatchService, BatchStatus, SubBatchReason } from '../../types/batch_interface';
 import type { CatalogItem, ItemSize } from '../../types/item_interface';
+import type { ItemSet } from '../../types/item_set_interface';
+import { setToBatchLines } from '../../functions/item_set_functions';
 import type { PricingUnit, Service } from '../../types/service_interface';
 import { CheckChip, Choice, Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
 import { toggleIn } from '../../functions/shared_functions';
@@ -459,6 +461,96 @@ export function ItemLineForm({ initial, onSubmit, onCancel, submitting, submitLa
         )}
       </fieldset>
       <FormActions onCancel={onCancel} submitting={submitting} submitLabel={submitLabel} />
+    </form>
+  );
+}
+
+// ---------- Add a set: all of an item set's items at once (James, 2026-12-05) ----------
+
+interface AddSetFormProps {
+  sets: ItemSet[];
+  items: CatalogItem[];
+  groups: string[]; // Group labels already used in the batch
+  onSubmit: (lines: ItemLineValues[]) => Promise<void>;
+  onCancel: () => void;
+  submitting?: boolean;
+}
+
+// Choose a set and how many; each of its items becomes a line with its size, amount × how many, the item's usual
+// services, and the set's name as the group (which can be changed, e.g. to the room)
+export function AddSetForm({ sets, items, groups, onSubmit, onCancel, submitting }: AddSetFormProps) {
+  const [setId, setSetId] = useState('');
+  const [count, setCount] = useState('1');
+  const [group, setGroup] = useState('');
+  const [errors, setErrors] = useState<{ set?: string; count?: string }>({});
+  const groupListId = useId();
+
+  const itemById = new Map(items.map((item) => [item.id, item]));
+  const choosable = sets.filter((entry) => entry.status === 'active' && entry.lines.length > 0);
+  const chosen = sets.find((entry) => entry.id === setId);
+  const howMany = toPositiveWholeNumber(count);
+
+  const chooseSet = (id: string) => {
+    const next = sets.find((entry) => entry.id === id);
+    // The group follows the set's name until it's changed by hand
+    if (!group.trim() || group === chosen?.name) setGroup(next?.name ?? '');
+    setSetId(id);
+  };
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    const next: typeof errors = {};
+    if (!chosen) next.set = 'Choose a set';
+    if (howMany === null) next.count = 'How many sets?';
+    setErrors(next);
+    if (!chosen || howMany === null) return;
+    const { lines } = setToBatchLines(chosen, itemById, group, howMany);
+    if (lines.length === 0) {
+      setErrors({ set: 'None of this set’s items exist any more. Check the set under Setup → Item Sets.' });
+      return;
+    }
+    await onSubmit(lines);
+  };
+
+  const preview = chosen ? setToBatchLines(chosen, itemById, group, howMany ?? 1) : null;
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="space-y-3">
+      {choosable.length === 0 && <p className="text-sm text-muted-300">No active item sets with items yet. Add them under Setup → Item Sets.</p>}
+      <FieldRow>
+        <Field label="Set" required error={errors.set}>
+          <Select
+            placeholder="Choose a set…"
+            options={choosable.map((entry) => ({ value: entry.id, label: entry.name }))}
+            value={setId}
+            onChange={(e) => chooseSet(e.target.value)}
+            aria-invalid={Boolean(errors.set)}
+          />
+        </Field>
+        <Field label="How many sets" required error={errors.count}>
+          <Input type="number" min={1} inputMode="numeric" value={count} onChange={(e) => setCount(e.target.value)} aria-invalid={Boolean(errors.count)} />
+        </Field>
+      </FieldRow>
+      <Field label="Group" hint="The set's name to start with; change it to the room if you like">
+        <Input value={group} onChange={(e) => setGroup(e.target.value)} list={groupListId} />
+        <datalist id={groupListId}>
+          {[...new Set([...groups, ...BATCH_NAME_SUGGESTIONS])].map((name) => (
+            <option key={name} value={name} />
+          ))}
+        </datalist>
+      </Field>
+      {preview && (
+        <div className="space-y-1 text-sm">
+          <p className="text-xs font-medium text-accent-400">Adds {plural(preview.lines.length, 'line')}, with each item’s usual services</p>
+          {preview.lines.map((line, index) => (
+            <p key={index} className="border-l-2 border-accent-400 pl-3">
+              <span className="font-bold">{itemLineName(line, itemById)}</span> <span className="text-accent-300">× {line.quantity}</span>
+            </p>
+          ))}
+          {preview.missing > 0 && <p className="text-warning-300">{plural(preview.missing, 'item')} in the set no longer exist and will be left out.</p>}
+        </div>
+      )}
+      <FormActions onCancel={onCancel} submitting={submitting} submitLabel={preview ? `Add ${plural(preview.lines.length, 'line')}` : 'Add set'} />
     </form>
   );
 }

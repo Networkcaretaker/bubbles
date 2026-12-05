@@ -350,6 +350,13 @@ export const batchService = {
       { ...line, loadServiceIds: line.loadServiceIds ?? [], group: line.group?.trim() ?? '', id: newLineId() },
     ]),
 
+  // Adds several lines in one save, e.g. all of an item set's items
+  addItemLines: (batchId: string, newLines: Omit<BatchItemLine, 'id'>[]) =>
+    changeLines(batchId, 'add the item lines', (lines) => [
+      ...lines,
+      ...newLines.map((line) => ({ ...line, loadServiceIds: line.loadServiceIds ?? [], group: line.group?.trim() ?? '', id: newLineId() })),
+    ]),
+
   updateItemLine: (batchId: string, lineId: string, changes: Partial<Omit<BatchItemLine, 'id'>>) =>
     changeLines(batchId, 'save the item line', (lines) => {
       if (!lines.some((line) => line.id === lineId)) throw lineNotFound();

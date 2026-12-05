@@ -194,13 +194,16 @@ export default function Page() {
       <Section title="Details" actions={editButton('details', 'Edit details')}>
         {editing === 'details' ? (
           <ItemDetailsForm
-            initial={{ name: item.name, category: item.category, status: item.status, drying: item.drying ?? 'tumble' }}
+            initial={{ name: item.name, reference: item.reference ?? '', category: item.category, status: item.status, drying: item.drying ?? 'tumble' }}
             onSubmit={(values) => save(values, 'Details saved')}
             onCancel={() => setEditing(null)}
             submitting={updateItem.isPending}
           />
         ) : (
           <>
+            <p>
+              <span className="text-muted-300">Reference:</span> {item.reference || <NotSet />}
+            </p>
             <p>
               <span className="text-muted-300">Category:</span> {itemCategoryLabel(item.category)}
             </p>

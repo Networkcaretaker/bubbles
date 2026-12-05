@@ -24,6 +24,7 @@ export const USED_BY: Record<string, UsageCheck[]> = {
   items: [
     { collection: 'batches', field: 'itemIds', contains: true, label: 'batch', labelPlural: 'batches' },
     { collection: 'quotes', field: 'itemIds', contains: true, label: 'quote' },
+    { collection: 'item-sets', field: 'itemIds', contains: true, label: 'item set' },
   ],
   'work-orders': [
     { collection: 'invoices', field: 'workOrderId', label: 'invoice' },

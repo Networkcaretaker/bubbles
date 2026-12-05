@@ -3,10 +3,21 @@ import type { CreatedBy, PricingUnit, Timestamp } from './shared_interface';
 export type ItemCategory =
   | 'bed-linen'
   | 'bedding'
-  | 'clothing'
   | 'towel'
+  | 'clothing'
   | 'dining'
-  | 'service';
+  | 'service'
+  | 'delicates'
+  | 'accessories'
+  | 'uniforms'
+  | 'sport'
+  | 'workwear'
+  | 'wetwear'
+  | 'soft-furnishings'
+  | 'home-upholstery'
+  | 'boat-upholstery'
+  | 'carpets'
+  | 'other';
 
 export type ItemSize =
   | 'standard'
@@ -16,11 +27,13 @@ export type ItemSize =
   | 'king'
   | 'superking'
   | 'emperor'
+  | 'xs'
   | 'small'
   | 'medium'
   | 'large'
   | 'xl'
-  | 'xxl';
+  | 'xxl'
+  | 'xxxl';
 
 export type ItemStatus = 'active' | 'inactive';
 
@@ -50,6 +63,7 @@ export interface ItemServicePrice {
 export interface CatalogItem {
   id: string;
   name: string;
+  reference?: string | null; // The laundry's own short code (James, 2026-12-05): for people to read, e.g. to tell apart items with the same name and different prices. Not used by the app
   category: ItemCategory;
   status: ItemStatus;
   sizes: ItemSize[];

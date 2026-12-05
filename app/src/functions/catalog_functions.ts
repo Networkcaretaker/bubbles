@@ -34,6 +34,17 @@ export const ITEM_CATEGORY_OPTIONS: { value: ItemCategory; label: string }[] = [
   { value: 'clothing', label: 'Clothing' },
   { value: 'dining', label: 'Dining' },
   { value: 'service', label: 'Service' },
+  { value: 'delicates', label: 'Delicates' },
+  { value: 'accessories', label: 'Accessories' },
+  { value: 'uniforms', label: 'Uniforms' },
+  { value: 'sport', label: 'Sport' },
+  { value: 'workwear', label: 'Workwear' },
+  { value: 'wetwear', label: 'Wetwear' },
+  { value: 'soft-furnishings', label: 'Soft Furnishings' },
+  { value: 'home-upholstery', label: 'Home Upholstery' },
+  { value: 'boat-upholstery', label: 'Boat Upholstery' },
+  { value: 'carpets', label: 'Carpets' },
+  { value: 'other', label: 'Other' },
 ];
 
 export const ITEM_SIZE_OPTIONS: { value: ItemSize; label: string }[] = [
@@ -44,11 +55,13 @@ export const ITEM_SIZE_OPTIONS: { value: ItemSize; label: string }[] = [
   { value: 'king', label: 'King' },
   { value: 'superking', label: 'Super King' },
   { value: 'emperor', label: 'Emperor' },
+  { value: 'xs', label: 'XS' },
   { value: 'small', label: 'Small' },
   { value: 'medium', label: 'Medium' },
   { value: 'large', label: 'Large' },
   { value: 'xl', label: 'XL' },
   { value: 'xxl', label: 'XXL' },
+  { value: 'xxxl', label: 'XXXL' },
 ];
 
 export const STATUS_OPTIONS: { value: ServiceStatus & ItemStatus; label: string }[] = [

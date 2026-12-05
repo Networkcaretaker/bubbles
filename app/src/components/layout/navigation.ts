@@ -8,6 +8,7 @@ import {
   Receipt,
   WashingMachine,
   Shirt,
+  Boxes,
   UserCog,
   ShieldCheck,
   Settings,
@@ -86,6 +87,7 @@ export const navigation: NavGroup[] = [
     items: [
       { name: 'Services', href: '/services', icon: WashingMachine },
       { name: 'Items', href: '/items', icon: Shirt },
+      { name: 'Item Sets', href: '/item-sets', icon: Boxes },
       { name: 'Equipment', href: '/equipment', icon: Wrench },
       { name: 'Products', href: '/products', icon: FlaskConical },
       { name: 'Wash Recipes', href: '/wash-programs', icon: Droplets },
