@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
-import { ArrowRight, Scissors, CheckCheck, Pencil, Plus, SearchCheck, Shirt, Trash2 } from 'lucide-react';
+import { ArrowRight, Boxes, Scissors, CheckCheck, Pencil, Plus, SearchCheck, Shirt, Trash2 } from 'lucide-react';
 import { AppPage, TouchButton, TouchCard, TouchGrid } from '../../../components/apps/Touch';
 import { Badge } from '../../../components/ui/Badge';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/States';
 import { batchHooks } from '../../../hooks/batchHooks';
 import { workOrderHooks } from '../../../hooks/workOrderHooks';
 import { clientHooks, clientJobHooks } from '../../../hooks/clientHooks';
-import { itemHooks, serviceHooks } from '../../../hooks/catalogHooks';
+import { itemHooks, itemSetHooks, serviceHooks } from '../../../hooks/catalogHooks';
 import { BATCH_STATUS_TONES, batchLabel, batchStatusLabel, batchSummary, itemCount, itemLineName } from '../../../functions/batch_functions';
 import { plural } from '../../../functions/shared_functions';
 import { confirmDialog } from '../../../stores/confirmStore';
@@ -20,10 +20,13 @@ import { JobHeader } from '../booking-in/Parts';
 import { workOrderNumber } from '../../../functions/work_order_functions';
 import { ItemSteps } from './ItemSteps';
 import type { ItemStepValues } from './ItemSteps';
+import { SetSteps } from './SetSteps';
+import type { ItemSet } from '../../../types/item_set_interface';
 import { BatchAdded, BatchCard, SquareButton } from './Parts';
 
 // Laundry app → Inspection → Continue an order → a batch (Feature Phase 9, James 2026-12-04): count its items.
-// The item lines so far (change / remove), Add item (ItemSteps: category → item → size → quantity → services), and
+// The item lines so far (change / remove), Add item (ItemSteps: category → item → size → quantity → services), Add a set
+// (SetSteps: all of an item set's items at once, 2026-12-05), and
 // Confirm counted. Each line is saved as soon as it's added, so staff can stop, do something else and come back
 // later. A batch already counted (any later status) can still be corrected, e.g. a sock found in a duvet cover after
 // washing: same list, no Confirm counted. After Confirm counted, and on any counted batch: Split items off
@@ -43,16 +46,20 @@ export default function InspectionBatchItems() {
   const { data: items = [] } = itemHooks.useList();
   const { data: services = [] } = serviceHooks.useList();
   const addLine = batchHooks.useAddItemLine();
+  const addLines = batchHooks.useAddItemLines();
+  const { data: itemSets = [] } = itemSetHooks.useList();
   const updateLine = batchHooks.useUpdateItemLine();
   const removeLine = batchHooks.useRemoveItemLine();
   const updateBatch = batchHooks.useUpdate();
 
   // counted = just confirmed: split items off or done; split = SplitSteps; splitDone = the sub-batch just made
-  const [step, setStep] = useState<'list' | 'item' | 'added' | 'counted' | 'split' | 'splitDone'>('list');
+  // set = SetSteps, setAdded = a set's items just added
+  const [step, setStep] = useState<'list' | 'item' | 'added' | 'set' | 'setAdded' | 'counted' | 'split' | 'splitDone'>('list');
   const [splitMade, setSplitMade] = useState<Batch | null>(null);
   const splitOff = batchHooks.useSplitOff();
   const [editing, setEditing] = useState<BatchItemLine | null>(null);
   const [lastAdded, setLastAdded] = useState<ItemStepValues | null>(null);
+  const [lastSet, setLastSet] = useState<{ set: ItemSet; count: number; pieces: number } | null>(null);
 
   const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const serviceNames = useMemo(() => new Map(services.map((service) => [service.id, service.name])), [services]);
@@ -91,6 +98,17 @@ export default function InspectionBatchItems() {
       setLastAdded(values);
       setStep('added');
     }
+  };
+
+  // All of a set's items in one save
+  const saveSet = async (setLines: ItemStepValues[], set: ItemSet, count: number) => {
+    try {
+      await addLines.mutateAsync({ batchId: batch.id, lines: setLines });
+    } catch {
+      return; // The error message is shown automatically; stay on the last step
+    }
+    setLastSet({ set, count, pieces: setLines.reduce((sum, line) => sum + line.quantity, 0) });
+    setStep('setAdded');
   };
 
   const remove = async (line: BatchItemLine) => {
@@ -184,23 +202,46 @@ export default function InspectionBatchItems() {
     );
   }
 
+  if (step === 'set') {
+    return <SetSteps batchName={name} sets={itemSets} items={items} busy={addLines.isPending} onSubmit={saveSet} onCancel={() => setStep('list')} />;
+  }
+
+  // After adding an item or a set: add more, or see the list
+  const addMore = (
+    <TouchGrid>
+      <TouchCard
+        title="Add another item"
+        icon={Plus}
+        onClick={() => {
+          setEditing(null);
+          setStep('item');
+        }}
+      />
+      <TouchCard title="Add a set" subtitle="All of a set’s items at once" icon={Boxes} onClick={() => setStep('set')} />
+      <TouchCard title="Continue" subtitle="See the batch’s items" icon={ArrowRight} onClick={() => setStep('list')} />
+    </TouchGrid>
+  );
+
   if (step === 'added' && lastAdded) {
     return page(
       <BatchAdded title={`${lastAdded.quantity} × ${lineName(lastAdded)} added`} detail={`${name}: ${plural(total, 'item')} so far`}>
-        <TouchGrid>
-          <TouchCard
-            title="Add another item"
-            icon={Plus}
-            onClick={() => {
-              setEditing(null);
-              setStep('item');
-            }}
-          />
-          <TouchCard title="Continue" subtitle="See the batch’s items" icon={ArrowRight} onClick={() => setStep('list')} />
-        </TouchGrid>
+        {addMore}
       </BatchAdded>,
       () => setStep('list'),
       'Item added',
+    );
+  }
+
+  if (step === 'setAdded' && lastSet) {
+    return page(
+      <BatchAdded
+        title={`${lastSet.count > 1 ? `${lastSet.count} × ` : ''}${lastSet.set.name} added`}
+        detail={`${plural(lastSet.pieces, 'item')} added. ${name}: ${plural(total, 'item')} so far`}
+      >
+        {addMore}
+      </BatchAdded>,
+      () => setStep('list'),
+      'Set added',
     );
   }
 
@@ -261,6 +302,9 @@ export default function InspectionBatchItems() {
         }}
       >
         Add {lines.length ? 'another' : 'an'} item
+      </TouchButton>
+      <TouchButton icon={Boxes} variant="secondary" wide onClick={() => setStep('set')}>
+        Add a set
       </TouchButton>
       {counted ? (
         <>

@@ -95,7 +95,8 @@ The workflow spec is [workflow.md](workflow.md).
   - [ ] Same first-size default when adding items to a batch (James: do it with the batch work coming up)
   - [x] Batch page → Items: + menu Add item / Add set. A set adds a line per set item (size, amount × how many sets,
         the item's usual services), grouped under the set's name (editable). One save (`addItemLines`)
-  - [ ] Add a set in the Laundry app (Inspection counting), later with the laundry workflow
+  - [x] Laundry app → Inspection counting: Add a set (SetSteps: category → set → how many → check), one save;
+        also offered after adding an item or a set. Lines grouped under the set's name (not shown in the app)
 - [x] More item categories (2026-12-05): Delicates, Accessories, Uniforms, Sport, Workwear, Wetwear, Soft
       Furnishings, Home Upholstery, Boat Upholstery, Carpets, Other
 - [x] Item Reference (2026-12-05): optional free text, the laundry's own code, for people only (Details + search).

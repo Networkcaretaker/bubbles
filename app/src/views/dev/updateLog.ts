@@ -16,6 +16,10 @@ export const updates: UpdateDay[] = [
     date: '2026-12-05',
     items: [
       {
+        area: 'Apps',
+        text: 'Laundry app → Inspection: counting a batch now has an Add a set button (also after adding an item). Choose the kind of set, the set and how many, check the list of items it adds, then Add. Every item comes in with its size, amount and usual services, and can be changed or removed afterwards like any other line.',
+      },
+      {
         area: 'Batches',
         text: 'The + on a batch’s Items section now offers Add item or Add set. Add set: choose a saved item set and how many (e.g. 2 × Superking Linen Set), and all its items are added in one go with their sizes and amounts, each with the item’s usual services. They’re grouped under the set’s name, which you can change before adding (e.g. to the room). Each line can then be edited as usual.',
       },
