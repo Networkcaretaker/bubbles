@@ -16,6 +16,10 @@ export const updates: UpdateDay[] = [
     date: '2026-12-06',
     items: [
       {
+        area: 'Apps',
+        text: 'Laundry app → Dashboard: the line under “Good morning, Jimmy” now changes. Before you clock in, on a break or after you stop, it tells you what to do on the Timeclock. While you’re working it slowly rotates through what needs attention: overdue work orders, orders due today, drop-offs and collections expected today, orders waiting for Inspection, batches waiting for treatment, ironing or packing, outsourcing due back, machines out of service and unread messages. Tap a message to open its page. In between there are friendly messages and tips, and a nudge to take a break after 4 hours, or to rest on a long day.',
+      },
+      {
         area: 'Timeclock',
         text: 'A day can now have more than one shift. After Stop, the button is Start again (it was Carry on), and it begins a new shift, so the time between shifts is no longer counted as hours worked (before, Carry on lost the Stop time). Days already saved became one shift each.',
       },

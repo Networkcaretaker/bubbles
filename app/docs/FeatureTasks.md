@@ -142,8 +142,9 @@ Build:
       `shifts: [{ start, end, breaks }]` (replaces start, end, breaks); after Stop the button is **Start** and begins a
       new shift. Hours shows one line per shift; the day editor edits shifts (Add a shift). Rules deployed; saved days
       converted to one shift each (backup taken first)
-- [ ] `workdays/XSZL9qRydWG2HDPyOqBd_2026-12-03` (Jimmy, 09:30–11:30) not converted: its id starts with another
-      staff id than its `staffId` (left over from the move to staff records), so the rules refuse any change to it
+- [x] `workdays/XSZL9qRydWG2HDPyOqBd_2026-12-03` (Jimmy, 09:30–11:30) wasn't converted: its id started with another
+      staff id than its `staffId` (left over from the move to staff records), so the rules refused any change to it.
+      Moved to `pgioLFz7EmYPBH1dAt6O_2026-12-03` as one shift, edit log kept (James OK'd, 2026-12-06)
 
 ### 8e Staff section *(James 2026-12-03)*
 Not every user is staff (developers, clients later), and staff don't have to have a login. So staff get their own
@@ -251,6 +252,12 @@ Decisions (James, 2026-12-03):
 - [x] Dashboard **Work buttons only while Working** (James, 2026-12-06): greyed out before Start, on a break and after
       Stop, with a hint saying what to tap; the Admin buttons always open. Menu Work links (sidebar, phone bar, More;
       `needsWork`, `WorkNavLink`): when not working, a popup with Open Timeclock. Page addresses typed in aren't locked
+- [x] Dashboard **welcome line** (James, 2026-12-06): not working → a Timeclock message (fixed); working → attention
+      messages rotating every 12s (only counts above 0, most important first: long day 9h/10h, break after 4h, overdue,
+      due today, drop-offs today, collections today, waiting for Inspection, treatment, washing/drying, ironing,
+      packing, deliveries today, outsourcing overdue / due back / to send, machines out of service, unread messages),
+      a friendly message after every 2. Work messages link to their page (collections and deliveries: no link until
+      Logistics). Counts every 5 min while working, no new indexes (`welcome_service.ts`, `welcome_functions.ts`)
 - [ ] Correcting a count after Inspection: later from Washing and Drying (James, 2026-12-04: they'll have their own
       options to adjust counts)
 - [x] Inspection → **Split items off** (James, 2026-12-04): after Confirm counted ("B1 counted": Split items off / Done)

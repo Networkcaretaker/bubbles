@@ -9,6 +9,7 @@ import { useNow } from '../../hooks/useNow';
 import { formatDay, greeting } from '../../functions/shared_functions';
 import { CLOCK_STATUS, clockDetail, clockStatus, dayKey } from '../../functions/workday_functions';
 import type { ClockStatus, Workday } from '../../types/workday_interface';
+import { WelcomeLine } from './WelcomeLine';
 
 // /laundry-app/{staffId} (Feature Phase 9): the staff member's dashboard. A welcome and the app's sections for now;
 // features come later. Booking In and Inspection are the app's own flows (booking-in/, inspection/, James
@@ -39,7 +40,7 @@ export default function StaffDashboard() {
             <p className="text-3xl font-bold text-white">
               {greeting()}, {member.name.split(' ')[0]}
             </p>
-            <p className="mt-2 text-accent-100">Welcome to the laundry app.</p>
+            <WelcomeLine status={status} workday={workday} loading={clock.isLoading} base={base} />
           </div>
           {/* Your day: clock in and out, and your hours */}
           <TouchGrid>
