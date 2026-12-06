@@ -71,6 +71,10 @@ import LaundryTimeclock from './views/laundry-app/Timeclock';
 import AppMessages from './views/laundry-app/messages/List';
 import NewAppConversation from './views/laundry-app/messages/New';
 import AppConversationPage from './views/laundry-app/messages/Conversation';
+import AppClients from './views/laundry-app/records/Clients';
+import AppClientJobs from './views/laundry-app/records/ClientJobs';
+import AppWorkOrders from './views/laundry-app/records/WorkOrders';
+import AppBatches from './views/laundry-app/records/Batches';
 import BookingInList from './views/laundry-app/booking-in/List';
 import BookingInWizard from './views/laundry-app/booking-in/Wizard';
 import NewOrderClient from './views/laundry-app/booking-in/NewClient';
@@ -158,9 +162,18 @@ function App() {
               <Route path="client-app/:clientId" element={<ClientDashboard />} />
               <Route path="laundry-app" element={<StaffPicker />} />
               <Route path="laundry-app/:staffId" element={<StaffDashboard />} />
-              {/* The admin lists for now, replaced by touch versions later */}
-              <Route path="laundry-app/:staffId/work-orders" element={<WorkOrders />} />
-              <Route path="laundry-app/:staffId/batches" element={<Batches />} />
+              {/* Records in the app's style (James, 2026-12-06): Clients → Client Jobs → Work Orders → Batches, each a step
+                  down; the menu's Client Jobs, Work Orders and Batches list the active ones (views/laundry-app/records) */}
+              <Route path="laundry-app/:staffId/clients" element={<AppClients />} />
+              <Route path="laundry-app/:staffId/clients/:clientId" element={<AppClientJobs />} />
+              <Route path="laundry-app/:staffId/clients/:clientId/jobs/:jobId" element={<AppWorkOrders />} />
+              <Route path="laundry-app/:staffId/clients/:clientId/jobs/:jobId/orders/:orderId" element={<AppBatches />} />
+              <Route path="laundry-app/:staffId/client-jobs" element={<AppClientJobs />} />
+              <Route path="laundry-app/:staffId/client-jobs/:jobId" element={<AppWorkOrders />} />
+              <Route path="laundry-app/:staffId/client-jobs/:jobId/orders/:orderId" element={<AppBatches />} />
+              <Route path="laundry-app/:staffId/work-orders" element={<AppWorkOrders />} />
+              <Route path="laundry-app/:staffId/work-orders/:orderId" element={<AppBatches />} />
+              <Route path="laundry-app/:staffId/batches" element={<AppBatches />} />
               <Route path="laundry-app/:staffId/machines" element={<MachineChoice />} />
               <Route path="laundry-app/:staffId/timeclock" element={<LaundryTimeclock />} />
               <Route path="laundry-app/:staffId/messages" element={<AppMessages />} />
@@ -184,8 +197,6 @@ function App() {
               <Route path="laundry-app/:staffId/booking-in/new-client/wizard" element={<NewClientWizard />} />
               <Route path="laundry-app/:staffId/booking-in/new-client/walk-in" element={<WalkIn />} />
               <Route path="laundry-app/:staffId/machines/list" element={<Machines />} />
-              <Route path="laundry-app/:staffId/clients" element={<Clients />} />
-              <Route path="laundry-app/:staffId/client-jobs" element={<ClientJobs />} />
               <Route path="invoices" element={<Invoices />} />
               <Route path="invoices/:id" element={<InvoicePage />} />
               <Route path="payments" element={<Payments />} />

@@ -1,0 +1,100 @@
+import { useMemo, useState } from 'react';
+import { useParams, useSearchParams } from 'react-router-dom';
+import { Droplets, Handshake, Layers, Package, Shirt } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { AppPage } from '../../../components/apps/Touch';
+import { Badge } from '../../../components/ui/Badge';
+import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/States';
+import { batchHooks } from '../../../hooks/batchHooks';
+import { workOrderHooks } from '../../../hooks/workOrderHooks';
+import { clientHooks, clientJobHooks } from '../../../hooks/clientHooks';
+import { BATCH_STATUS_OPTIONS, BATCH_STATUS_TONES, batchLabel, batchStatusLabel, batchSummary, isActiveBatch } from '../../../functions/batch_functions';
+import { workOrderName, workOrderNumber } from '../../../functions/work_order_functions';
+import { matchesSearch } from '../../../lib/search';
+import type { Batch, BatchStatus } from '../../../types/batch_interface';
+import { BatchCard } from '../inspection/Parts';
+import { GroupTitle, SearchBox } from './Parts';
+import { useRecordPath } from './useRecordPath';
+
+// The Dashboard's buttons for one step (batches?status=…): their own title and icon
+const STEP_PAGES: Partial<Record<BatchStatus, { title: string; icon: LucideIcon }>> = {
+  treatment: { title: 'Treatment', icon: Droplets },
+  ironing: { title: 'Ironing', icon: Shirt },
+  packing: { title: 'Packing', icon: Package },
+  'at-vendor': { title: 'Outsourcing', icon: Handshake },
+};
+
+// Batches: one work order's (…/orders/{orderId} or work-orders/{orderId}: all of them, B1 first), or from the menu
+// (batches) every active one (not Ready), in groups by status; ?status= shows one status (the Dashboard's Treatment,
+// Ironing, Packing and Outsourcing). No links yet: later a batch opens in its section by status (James, 2026-12-06).
+export default function AppBatches() {
+  const { orderId } = useParams<{ orderId?: string }>();
+  const [params] = useSearchParams();
+  const status = params.get('status') as BatchStatus | null;
+  const { back } = useRecordPath();
+  const forOrder = batchHooks.useForWorkOrder(orderId);
+  const active = batchHooks.useActive({ enabled: !orderId });
+  const { data: order } = workOrderHooks.useOne(orderId);
+  const { data: activeOrders = [] } = workOrderHooks.useActive({ enabled: !orderId });
+  const { data: clients = [] } = clientHooks.useList();
+  const { data: jobs = [] } = clientJobHooks.useList();
+  const [search, setSearch] = useState('');
+  const { data: batches, isLoading, error, refetch } = orderId ? forOrder : active;
+
+  const clientNames = useMemo(() => new Map(clients.map((client) => [client.id, client.name])), [clients]);
+  const jobById = useMemo(() => new Map(jobs.map((job) => [job.id, job])), [jobs]);
+  const orderById = useMemo(() => new Map(activeOrders.map((entry) => [entry.id, entry])), [activeOrders]);
+  const orderOf = (batch: Batch) => (orderId ? order : orderById.get(batch.workOrderId));
+  const nameOf = (batch: Batch) => workOrderName(jobById.get(batch.clientJobId), clientNames.get(batch.clientId));
+
+  const shown = (batches ?? [])
+    .filter((batch) => !status || batch.status === status)
+    .filter((batch) => {
+      const its = orderOf(batch);
+      return matchesSearch(search, batchLabel(batch), nameOf(batch), its && workOrderNumber(its), clientNames.get(batch.clientId));
+    });
+
+  const card = (batch: Batch) => {
+    const its = orderOf(batch);
+    const summary = batchSummary(batch, its?.bagsCount);
+    const detail = orderId ? summary : [its && workOrderNumber(its), nameOf(batch), summary].filter(Boolean).join(' · ');
+    return (
+      <BatchCard
+        key={batch.id}
+        label={batchLabel(batch)}
+        detail={detail}
+        badge={<Badge tone={isActiveBatch(batch) ? BATCH_STATUS_TONES[batch.status] : 'muted'}>{batchStatusLabel(batch.status)}</Badge>}
+      />
+    );
+  };
+
+  const step = status ? STEP_PAGES[status] : undefined;
+  const title = orderId ? (order ? `${workOrderNumber(order)} ${workOrderName(jobById.get(order.clientJobId), clientNames.get(order.clientId))}` : 'Batches') : (step?.title ?? (status ? batchStatusLabel(status) : 'Batches'));
+  const subtitle = orderId ? 'Its batches' : status ? `Batches at ${batchStatusLabel(status)}` : 'Active batches, every work order';
+
+  return (
+    <AppPage title={title} icon={step?.icon ?? Layers} back={back} subtitle={<p className="truncate text-xs font-medium text-accent-300">{subtitle}</p>}>
+      <SearchBox value={search} onChange={setSearch} placeholder={orderId ? 'Search batches…' : 'Search batch, client, job or WO number…'} />
+      {isLoading ? (
+        <LoadingState />
+      ) : error ? (
+        <ErrorState message={error.message} onRetry={() => refetch()} />
+      ) : !shown.length ? (
+        <EmptyState icon={Layers} title={search ? 'No batches match your search' : orderId ? 'No batches yet' : 'No batches here right now'} />
+      ) : orderId || status ? (
+        <div className="space-y-3">{shown.map(card)}</div>
+      ) : (
+        BATCH_STATUS_OPTIONS.filter((option) => option.value !== 'ready').map(({ value, label }) => {
+          const group = shown.filter((batch) => batch.status === value);
+          if (!group.length) return null;
+          return (
+            <div key={value} className="space-y-3">
+              <GroupTitle title={label} count={group.length} />
+              {group.map(card)}
+            </div>
+          );
+        })
+      )}
+    </AppPage>
+  );
+}

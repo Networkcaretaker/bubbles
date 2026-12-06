@@ -14,9 +14,9 @@ import { WelcomeLine } from './WelcomeLine';
 
 // /laundry-app/{staffId} (Feature Phase 9): the staff member's dashboard. A welcome and the app's sections for now;
 // features come later. Booking In and Inspection are the app's own flows (booking-in/, inspection/, James
-// 2026-12-04). For now Treatment, Ironing, Packing and Outsourcing open the admin Batches list filtered to Treatment,
+// 2026-12-04). Treatment, Ironing, Packing and Outsourcing open the app's Batches list filtered to Treatment,
 // Ironing, Packing and At vendor; Machines asks washers or dryers, then opens the admin Machines list for that type;
-// Clients, Client Jobs, Work Orders and Batches open the admin lists. Logistics (collections and deliveries; was
+// Clients, Client Jobs, Work Orders and Batches open the app's own lists (records/, 2026-12-06). Logistics (collections and deliveries; was
 // Deliveries, James 2026-12-04) is a placeholder until James explains it. Batches will get more statuses (waiting for the next step).
 export default function StaffDashboard() {
   const { staffId } = useParams<{ staffId: string }>();

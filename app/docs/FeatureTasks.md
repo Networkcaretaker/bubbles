@@ -264,6 +264,13 @@ Decisions (James, 2026-12-03):
       what they'd see; the standalone app will have private messages between its own users). Welcome line unread uses
       these. No Board, statuses, rename, delete or record links in the app
 - [x] Rules for `app-conversations` deployed (2026-12-06, James OK'd)
+- [x] Laundry app **records** in the app's style (James, 2026-12-06; `views/laundry-app/records`): Clients (all,
+      by status) → a client's Client Jobs (all, by status) → a job's Work Orders (by status, handed over last) → an
+      order's Batches (no links). The address follows the way taken, so Back is one step up. Menu: Client Jobs = every
+      job not Inactive, Work Orders = active, Batches = active (`batchService.getActive`, one status query); the
+      Dashboard's Treatment, Ironing, Packing, Outsourcing use `batches?status=`. Search on every list
+- [ ] Later: a batch opens in its section by status (Sorting → Inspection…); a Scheduled work order opens in
+      Booking In step 2
 - [ ] Correcting a count after Inspection: later from Washing and Drying (James, 2026-12-04: they'll have their own
       options to adjust counts)
 - [x] Inspection → **Split items off** (James, 2026-12-04): after Confirm counted ("B1 counted": Split items off / Done)

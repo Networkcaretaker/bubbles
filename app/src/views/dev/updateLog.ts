@@ -17,6 +17,10 @@ export const updates: UpdateDay[] = [
     items: [
       {
         area: 'Apps',
+        text: 'Laundry app: Clients, Client Jobs, Work Orders and Batches now have their own pages in the app’s style instead of opening the main app’s lists. Start at Clients and go one step at a time: choose a client to see their jobs, a job to see its work orders, and a work order to see its batches. Back goes one step up. From the menu, Client Jobs, Work Orders and Batches list the active ones for every client. Each list has a search box and is grouped by status. The Dashboard’s Treatment, Ironing, Packing and Outsourcing buttons open the app’s batch list for that step. Batches can’t be opened yet: later each will open in the right section for its status.',
+      },
+      {
+        area: 'Apps',
         text: 'New: Laundry app → Messages (a button after Timeclock on the Dashboard, and in the menu under Dashboard). Staff see their conversations with the unread ones first, open one to read and reply, and start a topic everyone can join or a private message to other staff. In the test app you are the staff member you picked, so you see what they would see. These messages are separate from the main Messages page, which hasn’t changed. The Dashboard button and the welcome line show when there are new messages.',
       },
       {

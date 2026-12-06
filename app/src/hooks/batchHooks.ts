@@ -25,6 +25,11 @@ export const batchHooks = {
     });
   },
 
+  // Batches not Ready yet, every work order's (Laundry app → Batches). Refreshes automatically after any batch change.
+  useActive(options: { enabled?: boolean } = {}) {
+    return useQuery({ queryKey: ['batches', 'active'], queryFn: () => batchService.getActive(), enabled: options.enabled ?? true });
+  },
+
   // Every batch still at Sorting (Inspection). Refreshes automatically after any batch change.
   useSorting(options: { enabled?: boolean } = {}) {
     return useQuery({ queryKey: ['batches', 'status', 'sorting'], queryFn: () => batchService.getSorting(), enabled: options.enabled ?? true });

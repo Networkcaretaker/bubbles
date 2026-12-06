@@ -1,10 +1,12 @@
-import { collection, doc, orderBy, runTransaction } from 'firebase/firestore';
+import { collection, doc, getDocs, orderBy, query, runTransaction, where } from 'firebase/firestore';
 import { db } from './firebase/config';
 import { AppError, createCrudService, currentUserStamp, friendlyError, listWhere, updatedFields } from './firebase/crud';
 import type { RecordChanges } from './firebase/crud';
 import type { Batch, BatchItemLine, BatchService, SubBatchReason } from '../types/batch_interface';
 import type { WorkOrder } from '../types/work_order_interface';
 import {
+  BATCH_STATUS_OPTIONS,
+  isActiveBatch,
   batchLabel,
   fullLines,
   itemIdsOf,
@@ -80,6 +82,18 @@ export const batchService = {
   // A work order's batches, B1 first, each followed by its sub-batches (B1.1, B1.2…)
   async getForWorkOrder(workOrderId: string): Promise<Batch[]> {
     return sortBatches(await listWhere<Batch>('batches', 'workOrderId', workOrderId, "load the work order's batches"));
+  },
+
+  // Batches not Ready (or rejoined) yet (Laundry app → Batches): one query on status, no index needed, and it stays
+  // small however many finished batches build up
+  async getActive(): Promise<Batch[]> {
+    try {
+      const statuses = BATCH_STATUS_OPTIONS.map((option) => option.value).filter((status) => isActiveBatch({ status }));
+      const snapshot = await getDocs(query(collection(db, 'batches'), where('status', 'in', statuses)));
+      return sortBatches(snapshot.docs.map((snap) => ({ ...snap.data(), id: snap.id }) as Batch));
+    } catch (error) {
+      throw friendlyError('load the active batches', error);
+    }
   },
 
   // Batches still being sorted (Laundry app → Inspection → Continue an order): one query on status, no index needed
