@@ -67,6 +67,7 @@ import ClientDashboard from './views/client-app/Dashboard';
 import StaffPicker from './views/laundry-app/Picker';
 import StaffDashboard from './views/laundry-app/Dashboard';
 import MachineChoice from './views/laundry-app/Machines';
+import LaundryTimeclock from './views/laundry-app/Timeclock';
 import BookingInList from './views/laundry-app/booking-in/List';
 import BookingInWizard from './views/laundry-app/booking-in/Wizard';
 import NewOrderClient from './views/laundry-app/booking-in/NewClient';
@@ -158,6 +159,7 @@ function App() {
               <Route path="laundry-app/:staffId/work-orders" element={<WorkOrders />} />
               <Route path="laundry-app/:staffId/batches" element={<Batches />} />
               <Route path="laundry-app/:staffId/machines" element={<MachineChoice />} />
+              <Route path="laundry-app/:staffId/timeclock" element={<LaundryTimeclock />} />
               <Route path="laundry-app/:staffId/booking-in" element={<BookingInList />} />
               <Route path="laundry-app/:staffId/inspection" element={<InspectionStart />} />
               <Route path="laundry-app/:staffId/inspection/new" element={<InspectionNewList />} />

@@ -1,6 +1,7 @@
+import type { BadgeTone } from '../components/ui/Badge';
 import type { AppUser } from '../types/user_interface';
 import type { StaffMember } from '../types/staff_interface';
-import type { ClockStatus, WorkBreak, Workday } from '../types/workday_interface';
+import type { ClockStatus, WorkBreak, WorkShift, Workday } from '../types/workday_interface';
 import { canManageStaff } from './staff_functions';
 
 // Managers and owners edit anyone's times; everyone else only their own (the staff member linked to their login).
@@ -20,29 +21,46 @@ export const addDays = (day: string, days: number) => {
   return dayKey(date);
 };
 
+// The shift going on now (the last one, still open), if any
+export const openShift = (workday: Pick<Workday, 'shifts'> | undefined): WorkShift | undefined => {
+  const last = workday?.shifts.at(-1);
+  return last && !last.end ? last : undefined;
+};
+
 export function clockStatus(workday: Workday | undefined): ClockStatus {
-  if (!workday?.start) return 'off';
-  if (workday.end) return 'finished';
-  return workday.breaks.some((entry) => !entry.end) ? 'break' : 'working';
+  if (!workday?.shifts.length) return 'off';
+  const open = openShift(workday);
+  if (!open) return 'finished';
+  return open.breaks.some((entry) => !entry.end) ? 'break' : 'working';
 }
 
 const ms = (iso: string) => new Date(iso).getTime();
 
-// Minutes on breaks (an open break counts up to now, or to the end of the shift)
-export function breakMinutes(workday: Pick<Workday, 'breaks' | 'end'>, now = new Date()): number {
-  const until = workday.end ? ms(workday.end) : now.getTime();
-  return workday.breaks.reduce((total, entry) => {
+// A shift's minutes on breaks (an open break counts up to now, or to the end of the shift)
+function shiftBreakMinutes(shift: WorkShift, now: Date): number {
+  const until = shift.end ? ms(shift.end) : now.getTime();
+  return shift.breaks.reduce((total, entry) => {
     const end = entry.end ? ms(entry.end) : until;
     return total + Math.max(0, end - ms(entry.start)) / 60_000;
   }, 0);
 }
 
-// Minutes worked: start to end (or now) less the breaks
-export function workedMinutes(workday: Pick<Workday, 'start' | 'end' | 'breaks'>, now = new Date()): number {
-  if (!workday.start) return 0;
-  const end = workday.end ? ms(workday.end) : now.getTime();
-  return Math.max(0, (end - ms(workday.start)) / 60_000 - breakMinutes(workday, now));
+// A shift's minutes worked: start to end (or now) less its breaks
+export function shiftMinutes(shift: WorkShift, now = new Date()): number {
+  const end = shift.end ? ms(shift.end) : now.getTime();
+  return Math.max(0, (end - ms(shift.start)) / 60_000 - shiftBreakMinutes(shift, now));
 }
+
+// The day's minutes on breaks, every shift
+export const breakMinutes = (workday: Pick<Workday, 'shifts'>, now = new Date()) =>
+  workday.shifts.reduce((total, shift) => total + shiftBreakMinutes(shift, now), 0);
+
+// The day's minutes worked: every shift, less its breaks. The time between shifts isn't counted.
+export const workedMinutes = (workday: Pick<Workday, 'shifts'>, now = new Date()) =>
+  workday.shifts.reduce((total, shift) => total + shiftMinutes(shift, now), 0);
+
+// "08:00–13:00" ("08:00–now" while it's going on)
+export const shiftTimes = (shift: WorkShift) => `${clockTime(shift.start)}–${shift.end ? clockTime(shift.end) : 'now'}`;
 
 // "7h 38m", "45m", "0m"
 export function formatMinutes(minutes: number): string {
@@ -55,6 +73,34 @@ export function formatMinutes(minutes: number): string {
 // "08:02" (local), '' when missing
 export const clockTime = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '';
+
+// The day so far in one line, as on the Timeclock: "Since 08:02 · 3h 10m worked", "Not clocked in today"
+export function clockDetail(workday: Workday | undefined, now = new Date()): string {
+  const status = clockStatus(workday);
+  if (!workday || status === 'off') return 'Not clocked in today';
+  const worked = formatMinutes(workedMinutes(workday, now));
+  const open = openShift(workday);
+  if (status === 'working') return `Since ${clockTime(open?.start)} · ${worked} worked`;
+  if (status === 'break') return `Break since ${clockTime(open?.breaks.find((entry) => !entry.end)?.start)} · ${worked} worked`;
+  const breaks = workday.shifts.some((shift) => shift.breaks.length) ? ` · ${formatMinutes(breakMinutes(workday, now))} breaks` : '';
+  return `${workday.shifts.map(shiftTimes).join(', ')} · ${worked} worked${breaks}`;
+}
+
+// A person's day on the Timeclock: today's, or yesterday's if it's still going (a shift past midnight)
+export function currentDay(days: Workday[] | undefined, staffId: string | undefined, today: string): Workday | undefined {
+  const mine = (days ?? []).filter((day) => day.staffId === staffId);
+  const todays = mine.find((day) => day.day === today);
+  const running = mine.find((day) => day.day !== today && openShift(day));
+  return todays?.shifts.length ? todays : running ?? todays;
+}
+
+// How each clock status shows (Timeclock, the Laundry app's Hours button)
+export const CLOCK_STATUS: Record<ClockStatus, { label: string; tone: BadgeTone }> = {
+  off: { label: 'Not started', tone: 'muted' },
+  working: { label: 'Working', tone: 'success' },
+  break: { label: 'On a break', tone: 'warning' },
+  finished: { label: 'Finished', tone: 'brand' },
+};
 
 // A time typed for a day ("07:55") as ISO. `after` = this time must be after it (a shift end, a break): when it's
 // earlier, it's taken as the next day (past midnight).
@@ -87,18 +133,29 @@ export const shiftMonth = (month: string, by: number) => {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
 };
 
-// What changed between the day before and after an edit, for the edit log ("Start 08:02 → 07:55")
-export function describeChanges(
-  before: Pick<Workday, 'start' | 'end' | 'breaks' | 'note'> | undefined,
-  after: Pick<Workday, 'start' | 'end' | 'breaks' | 'note'>,
-): string[] {
+// What changed between the day before and after an edit, for the edit log. With the same number of shifts, each
+// change on its own ("Start 08:02 → 07:55", "Shift 2: End none → 19:45"); a shift added or removed shows every
+// shift before and after ("Shifts 08:00–13:00 → 08:00–13:00, 17:00–19:45").
+export function describeChanges(before: Pick<Workday, 'shifts' | 'note'> | undefined, after: Pick<Workday, 'shifts' | 'note'>): string[] {
+  if (!before) return ['Added the day by hand'];
   const changes: string[] = [];
   const show = (iso: string | null | undefined) => clockTime(iso) || 'none';
-  if (!before) return ['Added the day by hand'];
-  if (before.start !== after.start) changes.push(`Start ${show(before.start)} → ${show(after.start)}`);
-  if (before.end !== after.end) changes.push(`End ${show(before.end)} → ${show(after.end)}`);
   const breakText = (breaks: WorkBreak[]) => breaks.map((entry) => `${show(entry.start)}–${show(entry.end)}`).join(', ') || 'none';
-  if (breakText(before.breaks) !== breakText(after.breaks)) changes.push(`Breaks ${breakText(before.breaks)} → ${breakText(after.breaks)}`);
+  const shiftText = (shifts: WorkShift[]) => shifts.map((shift) => `${show(shift.start)}–${show(shift.end)}`).join(', ') || 'none';
+  if (before.shifts.length !== after.shifts.length) {
+    changes.push(`Shifts ${shiftText(before.shifts)} → ${shiftText(after.shifts)}`);
+    const breaksBefore = before.shifts.flatMap((shift) => shift.breaks);
+    const breaksAfter = after.shifts.flatMap((shift) => shift.breaks);
+    if (breakText(breaksBefore) !== breakText(breaksAfter)) changes.push(`Breaks ${breakText(breaksBefore)} → ${breakText(breaksAfter)}`);
+  } else {
+    after.shifts.forEach((shift, index) => {
+      const old = before.shifts[index];
+      const label = after.shifts.length > 1 ? `Shift ${index + 1}: ` : '';
+      if (old.start !== shift.start) changes.push(`${label}Start ${show(old.start)} → ${show(shift.start)}`);
+      if (old.end !== shift.end) changes.push(`${label}End ${show(old.end)} → ${show(shift.end)}`);
+      if (breakText(old.breaks) !== breakText(shift.breaks)) changes.push(`${label}Breaks ${breakText(old.breaks)} → ${breakText(shift.breaks)}`);
+    });
+  }
   if ((before.note ?? '') !== after.note) changes.push('Note changed');
   return changes;
 }

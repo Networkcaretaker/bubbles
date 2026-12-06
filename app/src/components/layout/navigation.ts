@@ -42,6 +42,7 @@ export interface NavItem {
   pinned?: boolean; // Always visible in the mobile bottom bar (keep to 4)
   count?: 'unreadMessages'; // Shows a live count next to it (and a dot on the phone's More button)
   soon?: boolean; // Not built yet: shown greyed with "Soon", can't be tapped
+  needsWork?: boolean; // Laundry app Work links: open only while the staff member is working, else a popup (WorkNavLink)
 }
 
 export interface NavGroup {

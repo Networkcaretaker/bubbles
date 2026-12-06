@@ -2,6 +2,7 @@ import { Link, NavLink } from 'react-router-dom';
 import { useAppSubjectName } from '../../hooks/useAppSubjectName';
 import type { AppContext } from './appNavigation';
 import type { NavItem } from './navigation';
+import { WorkNavLink } from './WorkNavLink';
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `flex items-center gap-3 rounded-md px-2 py-1 text-sm font-medium text-accent-50 transition-colors hover:bg-accent-500/50 ${
@@ -24,7 +25,7 @@ export function AppMenu({ context }: { context: AppContext }) {
         <div key={group.title ?? index} className="space-y-1">
           {group.title && <p className="px-2 pb-1 text-xs font-semibold uppercase tracking-wider text-accent-300/70">{group.title}</p>}
           {group.items.map((item) => (
-            <AppMenuLink key={item.href} item={item} end={item.href === context.base} />
+            <AppMenuLink key={item.href} item={item} end={item.href === context.base} context={context} />
           ))}
         </div>
       ))}
@@ -32,7 +33,7 @@ export function AppMenu({ context }: { context: AppContext }) {
   );
 }
 
-function AppMenuLink({ item, end }: { item: NavItem; end: boolean }) {
+function AppMenuLink({ item, end, context }: { item: NavItem; end: boolean; context: AppContext }) {
   if (item.soon) {
     return (
       <span className="flex cursor-default items-center gap-3 rounded-md px-2 py-1 text-sm font-medium text-accent-50/40" aria-disabled="true">
@@ -42,10 +43,22 @@ function AppMenuLink({ item, end }: { item: NavItem; end: boolean }) {
       </span>
     );
   }
-  return (
-    <NavLink to={item.href} end={end} className={linkClass}>
+  const content = (
+    <>
       <item.icon className="h-4 w-4" />
       <span>{item.name}</span>
+    </>
+  );
+  if (item.needsWork) {
+    return (
+      <WorkNavLink to={item.href} end={end} className={linkClass} staffId={context.id} timeclockHref={`${context.base}/timeclock`}>
+        {content}
+      </WorkNavLink>
+    );
+  }
+  return (
+    <NavLink to={item.href} end={end} className={linkClass}>
+      {content}
     </NavLink>
   );
 }

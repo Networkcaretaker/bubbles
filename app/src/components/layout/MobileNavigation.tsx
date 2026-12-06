@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { NavLink, matchPath, useLocation } from 'react-router-dom';
+import type { NavLinkProps } from 'react-router-dom';
+import { WorkNavLink } from './WorkNavLink';
 import { ArrowLeftRight, CircleUser, Ellipsis, LogOut } from 'lucide-react';
 import { messagesItem, navItems, navigation } from './navigation';
 import type { NavItem } from './navigation';
@@ -62,13 +64,32 @@ export function MobileNavigation() {
   // Home and an app's dashboard are only highlighted on exactly that page (every page inside starts with them)
   const exact = (href: string) => href === '/' || href === context?.base;
 
-  const tile = (key: string, to: string, icon: ReactNode, label: string, extra?: ReactNode, end = false) => (
-    <NavLink key={key} to={to} end={end} onClick={close} className={({ isActive }) => tileClass(isActive)}>
-      {icon}
-      <span>{label}</span>
-      {extra}
-    </NavLink>
-  );
+  // A link; a Laundry app Work link checks the staff member is working first (WorkNavLink)
+  const link = (key: string, props: NavLinkProps, needsWork = false) =>
+    needsWork && context ? (
+      <WorkNavLink key={key} {...props} staffId={context.id} timeclockHref={`${context.base}/timeclock`} />
+    ) : (
+      <NavLink key={key} {...props} />
+    );
+
+  const tile = (key: string, to: string, icon: ReactNode, label: string, extra?: ReactNode, end = false, needsWork = false) =>
+    link(
+      key,
+      {
+        to,
+        end,
+        onClick: close,
+        className: ({ isActive }) => tileClass(isActive),
+        children: (
+          <>
+            {icon}
+            <span>{label}</span>
+            {extra}
+          </>
+        ),
+      },
+      needsWork,
+    );
 
   const soonTag = <span className="rounded bg-muted-500/30 px-1 text-[9px] font-semibold uppercase tracking-wider text-muted-300">Soon</span>;
 
@@ -93,7 +114,7 @@ export function MobileNavigation() {
                           {soonTag}
                         </div>
                       ) : (
-                        tile(item.href, item.href, <item.icon className="h-5 w-5" />, item.name, undefined, exact(item.href))
+                        tile(item.href, item.href, <item.icon className="h-5 w-5" />, item.name, undefined, exact(item.href), item.needsWork)
                       ),
                     )}
                     {context && group === groups[0] && tile('change', context.pickerPath, <ArrowLeftRight className="h-5 w-5" />, context.changeLabel)}
@@ -123,10 +144,22 @@ export function MobileNavigation() {
                 <span className="absolute right-1 top-1">{soonTag}</span>
               </span>
             ) : (
-              <NavLink key={item.href} to={item.href} end={exact(item.href)} onClick={close} className={({ isActive }) => tabClass(isActive)}>
-                <item.icon className="h-5 w-5" />
-                <span>{item.name}</span>
-              </NavLink>
+              link(
+                item.href,
+                {
+                  to: item.href,
+                  end: exact(item.href),
+                  onClick: close,
+                  className: ({ isActive }) => tabClass(isActive),
+                  children: (
+                    <>
+                      <item.icon className="h-5 w-5" />
+                      <span>{item.name}</span>
+                    </>
+                  ),
+                },
+                item.needsWork,
+              )
             ),
           )}
           <button onClick={() => setMoreOpen(!moreOpen)} className={tabClass(moreOpen || onMorePage)}>

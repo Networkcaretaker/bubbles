@@ -138,6 +138,12 @@ Build:
       editing (own vs someone else's as a manager), adding a missed day, the edit log
 - [ ] Later: PIN on the laundry computer; overtime / expected hours; export for payroll; staff details (contract,
       hourly rate) on the user page
+- [x] **Shifts** (James, 2026-12-06): Carry on lost the Stop time, so the gap counted as worked. A day now has
+      `shifts: [{ start, end, breaks }]` (replaces start, end, breaks); after Stop the button is **Start** and begins a
+      new shift. Hours shows one line per shift; the day editor edits shifts (Add a shift). Rules deployed; saved days
+      converted to one shift each (backup taken first)
+- [ ] `workdays/XSZL9qRydWG2HDPyOqBd_2026-12-03` (Jimmy, 09:30–11:30) not converted: its id starts with another
+      staff id than its `staffId` (left over from the move to staff records), so the rules refuse any change to it
 
 ### 8e Staff section *(James 2026-12-03)*
 Not every user is staff (developers, clients later), and staff don't have to have a login. So staff get their own
@@ -238,6 +244,13 @@ Decisions (James, 2026-12-03):
 - [x] Inspection: Show sorted batches on the order page; a counted batch's items can be corrected (no Confirm counted)
 - [x] Laundry app **menu** in groups (James, 2026-12-05): Dashboard; Work (Booking In, Inspection); Admin (Clients, Client
       Jobs, Work Orders, Batches). Phone bar pins Dashboard, Booking In, Inspection. Machines, Treatment… added once worked on
+- [x] Laundry app **Timeclock** (James, 2026-12-06): `/laundry-app/{staffId}/timeclock`, one page with Back: the staff
+      member's timeclock above their month of hours; no one to pick (the app's staff member). Menu: under Dashboard.
+      Admin Timeclock and Hours unchanged. Dashboard: a Timeclock button in its own section under the welcome, with
+      today's status and times
+- [x] Dashboard **Work buttons only while Working** (James, 2026-12-06): greyed out before Start, on a break and after
+      Stop, with a hint saying what to tap; the Admin buttons always open. Menu Work links (sidebar, phone bar, More;
+      `needsWork`, `WorkNavLink`): when not working, a popup with Open Timeclock. Page addresses typed in aren't locked
 - [ ] Correcting a count after Inspection: later from Washing and Drying (James, 2026-12-04: they'll have their own
       options to adjust counts)
 - [x] Inspection → **Split items off** (James, 2026-12-04): after Confirm counted ("B1 counted": Split items off / Done)

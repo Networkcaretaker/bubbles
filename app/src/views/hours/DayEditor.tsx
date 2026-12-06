@@ -10,15 +10,24 @@ import { confirmDialog } from '../../stores/confirmStore';
 import { clockTime, timeOnDay } from '../../functions/workday_functions';
 import { formatDate, formatDay } from '../../functions/shared_functions';
 import type { NamedStaff } from '../../types/staff_interface';
-import type { WorkBreak, Workday } from '../../types/workday_interface';
+import type { WorkBreak, WorkShift, Workday } from '../../types/workday_interface';
 
 interface BreakTimes {
   start: string;
   end: string;
 }
 
-// Edit one day by hand (or add a missed one): start, end, breaks and a note. Times are typed as hh:mm on the day;
-// an end earlier than the start is taken as the next day (past midnight). Every change goes in the day's edit log.
+interface ShiftTimes {
+  start: string;
+  end: string;
+  breaks: BreakTimes[];
+}
+
+const EMPTY_SHIFT: ShiftTimes = { start: '', end: '', breaks: [] };
+
+// Edit one day by hand (or add a missed one): its shifts (start, end, breaks; James 2026-12-06: Add a shift) and a
+// note. Times are typed as hh:mm on the day; a time earlier than the one before it (an end before its start, a second
+// shift after midnight) is taken as the next day. Every change goes in the day's edit log.
 export function DayEditor({ person, day, workday, manager, onDone }: {
   person: NamedStaff;
   day: string;
@@ -28,30 +37,47 @@ export function DayEditor({ person, day, workday, manager, onDone }: {
 }) {
   const save = workdayHooks.useSaveDay();
   const remove = workdayHooks.useRemoveDay();
-  const [start, setStart] = useState(clockTime(workday?.start));
-  const [end, setEnd] = useState(clockTime(workday?.end));
-  const [breaks, setBreaks] = useState<BreakTimes[]>(() => (workday?.breaks ?? []).map((entry) => ({ start: clockTime(entry.start), end: clockTime(entry.end) })));
+  const [shifts, setShifts] = useState<ShiftTimes[]>(() =>
+    workday?.shifts.length
+      ? workday.shifts.map((shift) => ({
+          start: clockTime(shift.start),
+          end: clockTime(shift.end),
+          breaks: shift.breaks.map((entry) => ({ start: clockTime(entry.start), end: clockTime(entry.end) })),
+        }))
+      : [EMPTY_SHIFT],
+  );
   const [note, setNote] = useState(workday?.note ?? '');
   const [error, setError] = useState<string>();
 
-  const setBreak = (index: number, changes: Partial<BreakTimes>) =>
-    setBreaks((current) => current.map((entry, i) => (i === index ? { ...entry, ...changes } : entry)));
+  const setShift = (index: number, changes: Partial<ShiftTimes>) =>
+    setShifts((current) => current.map((shift, i) => (i === index ? { ...shift, ...changes } : shift)));
+  const setBreak = (shiftIndex: number, index: number, changes: Partial<BreakTimes>) =>
+    setShift(shiftIndex, { breaks: shifts[shiftIndex].breaks.map((entry, i) => (i === index ? { ...entry, ...changes } : entry)) });
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    const startIso = start ? timeOnDay(day, start) : null;
-    if (!startIso) return setError('Add a start time');
-    const endIso = end ? timeOnDay(day, end, startIso) : null;
-    const breakTimes: WorkBreak[] = [];
-    for (const entry of breaks) {
-      if (!entry.start && !entry.end) continue; // An empty row: ignored
-      const breakStart = timeOnDay(day, entry.start, startIso);
-      if (!breakStart) return setError('Each break needs a start time');
-      breakTimes.push({ start: breakStart, end: entry.end ? timeOnDay(day, entry.end, breakStart) : null });
+    const shiftTimes: WorkShift[] = [];
+    let after: string | null = null; // Each time is after the one before it (past midnight → the next day)
+    for (const [index, shift] of shifts.entries()) {
+      if (!shift.start && !shift.end && !shift.breaks.length) continue; // An empty shift: ignored
+      const label = shifts.length > 1 ? `Shift ${index + 1}: ` : '';
+      const startIso: string | null = shift.start ? timeOnDay(day, shift.start, after) : null;
+      if (!startIso) return setError(`${label}add a start time`);
+      const endIso: string | null = shift.end ? timeOnDay(day, shift.end, startIso) : null;
+      const breakTimes: WorkBreak[] = [];
+      for (const entry of shift.breaks) {
+        if (!entry.start && !entry.end) continue; // An empty row: ignored
+        const breakStart = timeOnDay(day, entry.start, startIso);
+        if (!breakStart) return setError(`${label}each break needs a start time`);
+        breakTimes.push({ start: breakStart, end: entry.end ? timeOnDay(day, entry.end, breakStart) : null });
+      }
+      shiftTimes.push({ start: startIso, end: endIso, breaks: breakTimes });
+      after = endIso ?? startIso;
     }
+    if (!shiftTimes.length) return setError('Add a start time');
     setError(undefined);
     try {
-      await save.mutateAsync({ person: { id: person.id, name: person.name }, day, changes: { start: startIso, end: endIso, breaks: breakTimes, note } });
+      await save.mutateAsync({ person: { id: person.id, name: person.name }, day, changes: { shifts: shiftTimes, note } });
     } catch {
       return; // The error message is shown automatically; keep what was typed
     }
@@ -87,29 +113,47 @@ export function DayEditor({ person, day, workday, manager, onDone }: {
         <IconButton icon={X} label="Close" onClick={onDone} />
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Start" required error={error}>
-          <Input type="time" value={start} onChange={(e) => setStart(e.target.value)} />
-        </Field>
-        <Field label="End" hint="Empty: still working">
-          <Input type="time" value={end} onChange={(e) => setEnd(e.target.value)} />
-        </Field>
-      </div>
-
-      <div className="space-y-2">
-        <p className="text-xs font-medium text-accent-400">Breaks</p>
-        {breaks.map((entry, index) => (
-          <div key={index} className="flex items-center gap-2">
-            <Input type="time" aria-label={`Break ${index + 1} start`} value={entry.start} onChange={(e) => setBreak(index, { start: e.target.value })} />
-            <span className="text-accent-300">–</span>
-            <Input type="time" aria-label={`Break ${index + 1} end`} value={entry.end} onChange={(e) => setBreak(index, { end: e.target.value })} />
-            <IconButton icon={Trash2} label="Remove the break" onClick={() => setBreaks((current) => current.filter((_, i) => i !== index))} />
+      {shifts.map((shift, shiftIndex) => (
+        <div key={shiftIndex} className="space-y-3 rounded-lg border border-accent-500/60 p-3">
+          {shifts.length > 1 && (
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-medium text-white">Shift {shiftIndex + 1}</p>
+              <IconButton icon={Trash2} label="Remove the shift" onClick={() => setShifts((current) => current.filter((_, i) => i !== shiftIndex))} />
+            </div>
+          )}
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Start" required>
+              <Input type="time" value={shift.start} onChange={(e) => setShift(shiftIndex, { start: e.target.value })} />
+            </Field>
+            <Field label="End" hint={shiftIndex === shifts.length - 1 ? 'Empty: still working' : undefined}>
+              <Input type="time" value={shift.end} onChange={(e) => setShift(shiftIndex, { end: e.target.value })} />
+            </Field>
           </div>
-        ))}
-        <Button variant="secondary" icon={Plus} className="py-1" onClick={() => setBreaks((current) => [...current, { start: '', end: '' }])}>
-          Add a break
-        </Button>
-      </div>
+
+          <div className="space-y-2">
+            <p className="text-xs font-medium text-accent-400">Breaks</p>
+            {shift.breaks.map((entry, index) => (
+              <div key={index} className="flex items-center gap-2">
+                <Input type="time" aria-label={`Break ${index + 1} start`} value={entry.start} onChange={(e) => setBreak(shiftIndex, index, { start: e.target.value })} />
+                <span className="text-accent-300">–</span>
+                <Input type="time" aria-label={`Break ${index + 1} end`} value={entry.end} onChange={(e) => setBreak(shiftIndex, index, { end: e.target.value })} />
+                <IconButton
+                  icon={Trash2}
+                  label="Remove the break"
+                  onClick={() => setShift(shiftIndex, { breaks: shift.breaks.filter((_, i) => i !== index) })}
+                />
+              </div>
+            ))}
+            <Button variant="secondary" icon={Plus} className="py-1" onClick={() => setShift(shiftIndex, { breaks: [...shift.breaks, { start: '', end: '' }] })}>
+              Add a break
+            </Button>
+          </div>
+        </div>
+      ))}
+      <Button variant="secondary" icon={Plus} className="py-1" onClick={() => setShifts((current) => [...current, EMPTY_SHIFT])}>
+        Add a shift
+      </Button>
+      {error && <p className="text-sm text-danger-400">{error}</p>}
 
       <Field label="Note" hint="Optional, e.g. why the times were changed">
         <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} />

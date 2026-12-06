@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { daysQuery, timeclockQuery, toWorkday, workdayService } from '../services/workday_service';
 import type { DayChanges } from '../services/workday_service';
 import type { Workday } from '../types/workday_interface';
-import { dayKey } from '../functions/workday_functions';
+import { clockStatus, currentDay, dayKey } from '../functions/workday_functions';
 
 type Action = Parameters<typeof workdayService.clock>[1];
 type Person = { id: string; name: string }; // A staff member
@@ -41,6 +41,13 @@ export const workdayHooks = {
     const today = useToday();
     const yesterday = dayKey(new Date(new Date(`${today}T12:00:00`).getTime() - 86_400_000));
     return { today, ...useLiveDays(yesterday, today, timeclockQuery) };
+  },
+
+  // One staff member's day on the Timeclock and its status, live (the Laundry app: Dashboard, Timeclock, Work links)
+  useStaffDay(staffId: string | undefined) {
+    const clock = workdayHooks.useTimeclock();
+    const workday = currentDay(clock.data, staffId, clock.today);
+    return { ...clock, workday, status: clockStatus(workday) };
   },
 
   // Everyone's days in a range (e.g. a month), live

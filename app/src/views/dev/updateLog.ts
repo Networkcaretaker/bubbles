@@ -13,6 +13,35 @@ export interface UpdateDay {
 
 export const updates: UpdateDay[] = [
   {
+    date: '2026-12-06',
+    items: [
+      {
+        area: 'Timeclock',
+        text: 'A day can now have more than one shift. After Stop, the button is Start again (it was Carry on), and it begins a new shift, so the time between shifts is no longer counted as hours worked (before, Carry on lost the Stop time). Days already saved became one shift each.',
+      },
+      {
+        area: 'Hours',
+        text: 'Each day shows its shifts one under the other, with their breaks, and the day’s total adds them up. Editing a day by hand works shift by shift: each has its Start, End and breaks, and Add a shift adds another (for example someone who came back in the evening). Only the last shift can be left without an end.',
+      },
+      {
+        area: 'Apps',
+        text: 'New: Laundry app → Timeclock (in the menu under Dashboard). Staff clock in and out and see their own hours on one page: Start, Break, Back to work and Stop at the top, and the month of hours below, with a total for each week and the month. There’s no one to pick, because the app already knows who you are. Back returns to the Dashboard. Staff → Timeclock and Staff → Hours are unchanged.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Dashboard: a Timeclock button under the welcome message shows how your day is going: Not started, Working, On a break or Finished, with your times and hours worked today (for example “Since 08:02 · 3h 10m worked”). It updates by itself. Tap it to clock in or out.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Dashboard: the work buttons (Booking In, Inspection, Treatment, Machines, Ironing, Packing, Outsourcing) only open while you’re working. Before you Start, on a break or after you Stop, they’re greyed out, with a line above them saying what to tap on the Timeclock. Clients, Client Jobs, Work Orders and Batches always open.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app menu: the Work links (Booking In, Inspection) in the side menu, the phone’s bottom bar and More also need you to be working. If you’re not, a popup says why, with Open Timeclock to start, or carry on, your day.',
+      },
+    ],
+  },
+  {
     date: '2026-12-05',
     items: [
       {

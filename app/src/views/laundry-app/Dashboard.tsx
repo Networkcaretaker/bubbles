@@ -1,10 +1,14 @@
 import { useParams } from 'react-router-dom';
-import { Briefcase, Building2, ClipboardList, Droplets, Gauge, Handshake, LayoutDashboard, Layers, Package, PackageOpen, SearchCheck, Shirt, Truck } from 'lucide-react';
+import { Briefcase, Building2, ClipboardList, Clock, Droplets, Gauge, Handshake, LayoutDashboard, Layers, Package, PackageOpen, SearchCheck, Shirt, Truck } from 'lucide-react';
 import { AppPage, TouchCard, TouchGrid } from '../../components/apps/Touch';
 import { ErrorState, LoadingState } from '../../components/ui/States';
+import { Badge } from '../../components/ui/Badge';
 import { staffHooks } from '../../hooks/staffHooks';
+import { workdayHooks } from '../../hooks/workdayHooks';
+import { useNow } from '../../hooks/useNow';
 import { formatDay, greeting } from '../../functions/shared_functions';
-import { dayKey } from '../../functions/workday_functions';
+import { CLOCK_STATUS, clockDetail, clockStatus, dayKey } from '../../functions/workday_functions';
+import type { ClockStatus, Workday } from '../../types/workday_interface';
 
 // /laundry-app/{staffId} (Feature Phase 9): the staff member's dashboard. A welcome and the app's sections for now;
 // features come later. Booking In and Inspection are the app's own flows (booking-in/, inspection/, James
@@ -15,7 +19,12 @@ import { dayKey } from '../../functions/workday_functions';
 export default function StaffDashboard() {
   const { staffId } = useParams<{ staffId: string }>();
   const { data: member, isLoading, error, refetch } = staffHooks.useOneNamed(staffId);
+  const clock = workdayHooks.useStaffDay(staffId);
+  const { workday, status } = clock;
   const base = `/laundry-app/${staffId}`;
+  // The Work buttons open only while you're working (James, 2026-12-06): not before Start, on a break or after Stop.
+  // The Admin buttons always open.
+  const locked = clock.isLoading || status !== 'working';
 
   return (
     <AppPage title="Dashboard" icon={LayoutDashboard} subtitle={member && <p className="truncate text-xs font-medium text-accent-300">{member.name}</p>}>
@@ -32,16 +41,22 @@ export default function StaffDashboard() {
             </p>
             <p className="mt-2 text-accent-100">Welcome to the laundry app.</p>
           </div>
-          {/* The day's work, in the order it happens */}
+          {/* Your day: clock in and out, and your hours */}
           <TouchGrid>
-            <TouchCard to={`${base}/booking-in`} title="Booking In" subtitle="New work orders" icon={PackageOpen} />
-            <TouchCard to={`${base}/inspection`} title="Inspection" subtitle="Sort orders into batches" icon={SearchCheck} />
-            <TouchCard to={`${base}/batches?status=treatment`} title="Treatment" subtitle="Batches in stain treatment" icon={Droplets} />
-            <TouchCard to={`${base}/machines`} title="Machines" subtitle="Washers and dryers" icon={Gauge} />
-            <TouchCard to={`${base}/batches?status=ironing`} title="Ironing" subtitle="Batches being ironed" icon={Shirt} />
-            <TouchCard to={`${base}/batches?status=packing`} title="Packing" subtitle="Batches being packed" icon={Package} />
+            <TimeclockCard workday={workday} loading={clock.isLoading} to={`${base}/timeclock`} />
+          </TouchGrid>
+          <hr className="border-accent-500/50" />
+          {/* The day's work, in the order it happens */}
+          {!clock.isLoading && locked && <p className="text-center text-sm font-medium text-accent-300">{LOCKED_HINT[status]}</p>}
+          <TouchGrid>
+            <TouchCard to={`${base}/booking-in`} title="Booking In" subtitle="New work orders" icon={PackageOpen} disabled={locked} />
+            <TouchCard to={`${base}/inspection`} title="Inspection" subtitle="Sort orders into batches" icon={SearchCheck} disabled={locked} />
+            <TouchCard to={`${base}/batches?status=treatment`} title="Treatment" subtitle="Batches in stain treatment" icon={Droplets} disabled={locked} />
+            <TouchCard to={`${base}/machines`} title="Machines" subtitle="Washers and dryers" icon={Gauge} disabled={locked} />
+            <TouchCard to={`${base}/batches?status=ironing`} title="Ironing" subtitle="Batches being ironed" icon={Shirt} disabled={locked} />
+            <TouchCard to={`${base}/batches?status=packing`} title="Packing" subtitle="Batches being packed" icon={Package} disabled={locked} />
             <TouchCard title="Logistics" subtitle="Collections and deliveries" icon={Truck} soon />
-            <TouchCard to={`${base}/batches?status=at-vendor`} title="Outsourcing" subtitle="Batches out with vendors" icon={Handshake} />
+            <TouchCard to={`${base}/batches?status=at-vendor`} title="Outsourcing" subtitle="Batches out with vendors" icon={Handshake} disabled={locked} />
           </TouchGrid>
           <hr className="border-accent-500/50" />
           {/* Records */}
@@ -54,5 +69,28 @@ export default function StaffDashboard() {
         </>
       )}
     </AppPage>
+  );
+}
+
+// Why the Work buttons are greyed out
+const LOCKED_HINT: Record<ClockStatus, string> = {
+  off: 'Tap Timeclock and Start your day to open the work buttons.',
+  working: '',
+  break: 'You’re on a break. Tap Timeclock and Back to work to open the work buttons.',
+  finished: 'You’ve stopped work. Tap Timeclock and Start a new shift to open the work buttons.',
+};
+
+// The Timeclock button (James, 2026-12-06; was Hours): today's status and times, live, as on the Timeclock
+function TimeclockCard({ workday, loading, to }: { workday: Workday | undefined; loading: boolean; to: string }) {
+  const now = useNow(30_000);
+  const status = CLOCK_STATUS[clockStatus(workday)];
+  return (
+    <TouchCard
+      to={to}
+      title="Timeclock"
+      subtitle={loading ? 'Loading…' : clockDetail(workday, now)}
+      icon={Clock}
+      badge={!loading && <Badge tone={status.tone}>{status.label}</Badge>}
+    />
   );
 }

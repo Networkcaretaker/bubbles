@@ -141,11 +141,12 @@ service cloud.firestore {
     match /workdays/{workdayId} {
       function validWorkday() {
         let data = request.resource.data;
-        return data.keys().hasOnly(['staffId', 'name', 'day', 'start', 'end', 'breaks', 'note', 'edits', 'createdBy',
+        // A day's shifts (2026-12-06; was start, end, breaks), each { start, end, breaks }
+        return data.keys().hasOnly(['staffId', 'name', 'day', 'shifts', 'note', 'edits', 'createdBy',
                                     'createdAt', 'updatedBy', 'updatedAt'])
           && workdayId == data.staffId + '_' + data.day
           && data.day is string && data.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-          && data.breaks is list && data.breaks.size() <= 50
+          && data.shifts is list && data.shifts.size() <= 20
           && data.edits is list && data.edits.size() <= 500
           && data.note is string && data.note.size() <= 1000;
       }

@@ -17,12 +17,13 @@ import {
   canEditDay,
   canManageHours,
   clockStatus,
-  clockTime,
+  openShift,
   dayKey,
   formatMinutes,
   monthLabel,
   monthRange,
   shiftMonth,
+  shiftTimes,
   weekStart,
   workedMinutes,
 } from '../../functions/workday_functions';
@@ -100,9 +101,9 @@ function Everyone({ staff, days, now, onPick }: { staff: NamedStaff[]; days: Wor
   return (
     <div className="space-y-2">
       {staff.map((user) => {
-        const theirs = days.filter((day) => day.staffId === user.id && day.start);
+        const theirs = days.filter((day) => day.staffId === user.id && day.shifts.length);
         const week = theirs.filter((day) => weekStart(day.day) === thisWeek);
-        const running = theirs.find((day) => !day.end);
+        const running = theirs.find((day) => openShift(day));
         return (
           <button
             key={user.id}
@@ -129,7 +130,7 @@ function Everyone({ staff, days, now, onPick }: { staff: NamedStaff[]; days: Wor
 }
 
 // One person's month: days grouped by week (Monday first), with totals, and editing
-function PersonMonth({ person, month, days, now, canEdit, manager }: {
+export function PersonMonth({ person, month, days, now, canEdit, manager }: {
   person: NamedStaff;
   month: string;
   days: Workday[];
@@ -168,7 +169,7 @@ function PersonMonth({ person, month, days, now, canEdit, manager }: {
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium text-white">{person.name}</p>
           <p className="text-xs font-medium text-accent-300">
-            {monthLabel(month)} · {days.filter((day) => day.start).length} days
+            {monthLabel(month)} · {days.filter((day) => day.shifts.length).length} days
             {person.contractHours ? ` · contract ${person.contractHours}h a week` : ''}
           </p>
         </div>
@@ -215,7 +216,6 @@ function PersonMonth({ person, month, days, now, canEdit, manager }: {
 
 function DayRow({ workday, now, onEdit }: { workday: Workday; now: Date; onEdit?: () => void }) {
   const status = clockStatus(workday);
-  const breaks = breakMinutes(workday, now);
   return (
     <div className="flex items-center gap-3 rounded-lg border border-accent-500/60 bg-brand-900/70 px-3 py-2">
       <div className="w-24 shrink-0">
@@ -229,10 +229,18 @@ function DayRow({ workday, now, onEdit }: { workday: Workday; now: Date; onEdit?
         )}
       </div>
       <div className="min-w-0 flex-1 text-xs text-accent-200">
-        <p>
-          {workday.start ? clockTime(workday.start) : '–'} – {workday.end ? clockTime(workday.end) : status === 'off' ? '–' : 'now'}
-          {workday.breaks.length > 0 && ` · ${workday.breaks.length} break${workday.breaks.length === 1 ? '' : 's'} ${formatMinutes(breaks)}`}
-        </p>
+        {/* One line per shift (James, 2026-12-06), with its breaks */}
+        {workday.shifts.length ? (
+          workday.shifts.map((shift, index) => (
+            <p key={index}>
+              {shiftTimes(shift)}
+              {shift.breaks.length > 0 &&
+                ` · ${shift.breaks.length} break${shift.breaks.length === 1 ? '' : 's'} ${formatMinutes(breakMinutes({ shifts: [shift] }, now))}`}
+            </p>
+          ))
+        ) : (
+          <p>–</p>
+        )}
         {workday.note && <p className="truncate text-muted-300">{workday.note}</p>}
       </div>
       {status === 'working' && <Badge tone="success">Working</Badge>}
