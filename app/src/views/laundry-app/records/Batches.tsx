@@ -1,15 +1,15 @@
 import { useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { Droplets, Handshake, Layers, Package, Shirt } from 'lucide-react';
+import { Droplets, Handshake, Layers, Package, PackageOpen, Plus, Shirt } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { AppPage } from '../../../components/apps/Touch';
+import { AppPage, TouchButton } from '../../../components/apps/Touch';
 import { Badge } from '../../../components/ui/Badge';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/States';
 import { batchHooks } from '../../../hooks/batchHooks';
 import { workOrderHooks } from '../../../hooks/workOrderHooks';
 import { clientHooks, clientJobHooks } from '../../../hooks/clientHooks';
 import { BATCH_STATUS_OPTIONS, BATCH_STATUS_TONES, batchLabel, batchStatusLabel, batchSummary, isActiveBatch } from '../../../functions/batch_functions';
-import { workOrderName, workOrderNumber } from '../../../functions/work_order_functions';
+import { isHandedOver, workOrderName, workOrderNumber } from '../../../functions/work_order_functions';
 import { matchesSearch } from '../../../lib/search';
 import type { Batch, BatchStatus } from '../../../types/batch_interface';
 import { BatchCard } from '../inspection/Parts';
@@ -27,11 +27,12 @@ const STEP_PAGES: Partial<Record<BatchStatus, { title: string; icon: LucideIcon 
 // Batches: one work order's (…/orders/{orderId} or work-orders/{orderId}: all of them, B1 first), or from the menu
 // (batches) every active one (not Ready), in groups by status; ?status= shows one status (the Dashboard's Treatment,
 // Ironing, Packing and Outsourcing). No links yet: later a batch opens in its section by status (James, 2026-12-06).
+// An order's page has Add batches, which opens Inspection step 3 (Book it in for a Scheduled order).
 export default function AppBatches() {
   const { orderId } = useParams<{ orderId?: string }>();
   const [params] = useSearchParams();
   const status = params.get('status') as BatchStatus | null;
-  const { back } = useRecordPath();
+  const { base, back } = useRecordPath();
   const forOrder = batchHooks.useForWorkOrder(orderId);
   const active = batchHooks.useActive({ enabled: !orderId });
   const { data: order } = workOrderHooks.useOne(orderId);
@@ -72,8 +73,27 @@ export default function AppBatches() {
   const title = orderId ? (order ? `${workOrderNumber(order)} ${workOrderName(jobById.get(order.clientJobId), clientNames.get(order.clientId))}` : 'Batches') : (step?.title ?? (status ? batchStatusLabel(status) : 'Batches'));
   const subtitle = orderId ? 'Its batches' : status ? `Batches at ${batchStatusLabel(status)}` : 'Active batches, every work order';
 
+  // One order's page (James, 2026-12-06): batches are added in Inspection step 3, not here. Received (none yet):
+  // Start a new order; later, until it's handed over: Continue an order. A Scheduled order is booked in first.
+  const addButton =
+    orderId && order ? (
+      order.status === 'scheduled' ? (
+        <TouchButton to={`${base}/booking-in/${order.id}`} icon={PackageOpen}>
+          Book it in
+        </TouchButton>
+      ) : order.status === 'received' ? (
+        <TouchButton to={`${base}/inspection/new/${order.id}`} icon={Plus}>
+          Add batches
+        </TouchButton>
+      ) : !isHandedOver(order.status) ? (
+        <TouchButton to={`${base}/inspection/continue/${order.id}`} icon={Plus}>
+          Add batches
+        </TouchButton>
+      ) : undefined
+    ) : undefined;
+
   return (
-    <AppPage title={title} icon={step?.icon ?? Layers} back={back} subtitle={<p className="truncate text-xs font-medium text-accent-300">{subtitle}</p>}>
+    <AppPage title={title} icon={step?.icon ?? Layers} back={back} subtitle={<p className="truncate text-xs font-medium text-accent-300">{subtitle}</p>} buttons={addButton}>
       <SearchBox value={search} onChange={setSearch} placeholder={orderId ? 'Search batches…' : 'Search batch, client, job or WO number…'} />
       {isLoading ? (
         <LoadingState />

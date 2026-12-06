@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
-import { ArrowRight, ChevronDown, ChevronUp, Plus, RotateCcw } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, ChevronUp, Plus, RotateCcw } from 'lucide-react';
 import { AppPage, TouchButton, TouchCard, TouchGrid } from '../../../components/apps/Touch';
 import { Badge } from '../../../components/ui/Badge';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/States';
@@ -97,6 +97,10 @@ export default function InspectionContinueOrder() {
       <OrderDetails order={order} job={job} clientName={client?.name} standing />
       {order.status !== 'processing' && <p className="text-warning-300">{workOrderNumber(order)} isn’t Processing any more.</p>}
       <ExpectedCounted order={order} batches={all} />
+      {/* Add a batch above the batches (James, 2026-12-06) */}
+      <TouchButton icon={Plus} variant="secondary" wide disabled={order.status === 'collected' || order.status === 'delivered'} onClick={() => setStep('batch')}>
+        Add a batch
+      </TouchButton>
       <p className="text-lg font-medium text-white">Batches to sort</p>
       {toSort.length > 0 && <p className="-mt-2 text-sm text-accent-300">Tap a batch to count its items.</p>}
       {toSort.length > 0 ? (
@@ -135,8 +139,9 @@ export default function InspectionContinueOrder() {
           )}
         </>
       )}
-      <TouchButton icon={Plus} variant="secondary" wide disabled={order.status === 'collected' || order.status === 'delivered'} onClick={() => setStep('batch')}>
-        Add a batch
+      {/* Done: back to step 2, the orders to continue (James, 2026-12-06) */}
+      <TouchButton to={`${inspection}/continue`} icon={Check} wide>
+        Done
       </TouchButton>
     </>,
     `${inspection}/continue`,

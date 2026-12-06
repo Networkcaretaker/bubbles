@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowRight, Check, UserPlus } from 'lucide-react';
+import { ArrowRight, Briefcase, Building2, Check, FilePlus, UserPlus } from 'lucide-react';
 import type { ClientType, JobType, PaymentTerms } from '../../../types/client_interface';
 import type { ContactRole } from '../../../types/contact_interface';
 import type { Address } from '../../../types/shared_interface';
@@ -97,10 +97,17 @@ const hasBilling = (values: Values) =>
 const selectedMark = <Check className="h-6 w-6 shrink-0 text-accent-300" />;
 const emoji = (text: string) => <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent-600 text-2xl">{text}</div>;
 
-export default function NewClientWizard() {
+// from = where it was opened (James, 2026-12-06): booking-in (above), or clients (Laundry app → Clients → Add client):
+// there the Client Job is optional (without one the client is a Prospect), and after Save a "client added" screen
+// offers a work order for the new job (Booking In's New Order step 3), adding a job, or their page.
+export default function NewClientWizard({ from = 'booking-in' }: { from?: 'booking-in' | 'clients' }) {
   const { staffId } = useParams<{ staffId: string }>();
   const navigate = useNavigate();
-  const bookingIn = `/laundry-app/${staffId}/booking-in`;
+  const base = `/laundry-app/${staffId}`;
+  const bookingIn = `${base}/booking-in`;
+  const jobOptional = from === 'clients';
+  const exitTo = from === 'clients' ? `${base}/clients` : `${bookingIn}/new-client`;
+  const [saved, setSaved] = useState<{ clientId: string; jobId: string | null; name: string; jobName: string } | null>(null);
   const createClient = clientHooks.useCreateFromWizard();
 
   const [values, setValues] = useState<Values>(EMPTY);
@@ -111,6 +118,7 @@ export default function NewClientWizard() {
 
   const set = <K extends keyof Values>(key: K, value: Values[K]) => setValues((current) => ({ ...current, [key]: value }));
   const hasPerson = Boolean(values.personName.trim());
+  const hasJobStarted = Boolean(values.jobName.trim() || values.jobType); // A job is being added (then both are needed)
   const started = values.clientType !== null || values.name.trim() !== '';
 
   const go = (next: Step) => setHistory((current) => [...current, next]);
@@ -121,7 +129,7 @@ export default function NewClientWizard() {
       return;
     }
     if (started && !(await confirmDialog({ title: 'Discard this new client?', message: 'Nothing has been saved yet.', confirmLabel: 'Discard', danger: true }))) return;
-    navigate(`${bookingIn}/new-client`);
+    navigate(exitTo);
   };
 
   // Next step, or back to the review when a part was opened from there
@@ -141,7 +149,7 @@ export default function NewClientWizard() {
       if (values.paymentTerms === 'fixed-date' && !values.paymentDay) next.paymentDay = 'Choose the day they pay';
       if (values.invoiceEmail.trim() && !isValidEmail(values.invoiceEmail)) next.invoiceEmail = 'Enter a valid email address';
     }
-    if (step === 'job') {
+    if (step === 'job' && (!jobOptional || hasJobStarted)) {
       if (!values.jobName.trim()) next.jobName = 'Enter the job’s name';
       if (!values.jobType) next.jobType = 'Choose the job’s type';
     }
@@ -156,21 +164,21 @@ export default function NewClientWizard() {
   };
 
   const save = async () => {
-    if (!values.jobName.trim() || !values.jobType) {
+    if ((!jobOptional || hasJobStarted) && (!values.jobName.trim() || !values.jobType)) {
       go('job');
       return;
     }
     let created;
     try {
       created = await createClient.mutateAsync({
-        job: { name: values.jobName.trim(), jobType: values.jobType },
+        job: values.jobType && values.jobName.trim() ? { name: values.jobName.trim(), jobType: values.jobType } : null,
         contact: hasPerson
           ? { name: values.personName.trim(), email: values.personEmail.trim(), phone: values.personPhone.trim(), role: values.personRole }
           : null,
         client: {
           name: values.name.trim(),
           clientType: values.clientType ?? 'other',
-          status: 'active', // It has a Client Job
+          status: values.jobType && values.jobName.trim() ? 'active' : 'prospect', // Active with a Client Job
           phone: values.phone.trim(),
           email: values.email.trim(),
           address: values.address,
@@ -185,9 +193,35 @@ export default function NewClientWizard() {
       return; // The error message is shown automatically; stay on the review
     }
     toast.success(`${values.name.trim()} added`);
+    if (from === 'clients') {
+      // The "client added" screen, with what to do next
+      setSaved({ clientId: created.client.id, jobId: created.job?.id ?? null, name: created.client.name, jobName: created.job?.name ?? '' });
+      return;
+    }
     // On to New Order step 3 for the new job; Back from there goes to the client's jobs, not into this wizard
     navigate(`${bookingIn}/new/${created.client.id}/${created.job?.id ?? ''}`, { replace: true });
   };
+
+  // From Clients, once saved: a work order for the new job (or a job first, for a Prospect), or their page
+  if (saved) {
+    const clientPage = `${base}/clients/${saved.clientId}`;
+    return (
+      <AppPage title="Client added" icon={UserPlus} subtitle={<p className="truncate text-xs font-medium text-accent-300">What next?</p>} back={`${base}/clients`}>
+        <div className="space-y-1">
+          <p className="text-2xl font-bold text-white">{saved.name} is added</p>
+          <p className="text-sm text-accent-300">{saved.jobId ? `With their Client Job, ${saved.jobName}.` : 'As a Prospect: add a Client Job when they have one.'}</p>
+        </div>
+        <TouchGrid>
+          {saved.jobId ? (
+            <TouchCard to={`${bookingIn}/new/${saved.clientId}/${saved.jobId}`} title="New work order" subtitle={`For ${saved.jobName}`} icon={FilePlus} />
+          ) : (
+            <TouchCard to={`${clientPage}/new-job`} title="Add a Client Job" subtitle="The villa, yacht or property" icon={Briefcase} />
+          )}
+          <TouchCard to={clientPage} title={`Open ${saved.name}`} subtitle="Their Client Jobs" icon={Building2} />
+        </TouchGrid>
+      </AppPage>
+    );
+  }
 
   // ---------- The buttons under each step ----------
 
@@ -337,11 +371,13 @@ export default function NewClientWizard() {
       break;
 
     case 'job':
-      hint = 'Needed for the work order: the villa, yacht or property their laundry comes from.';
+      hint = jobOptional
+        ? 'Optional: the villa, yacht or property their laundry comes from. Without one they’re saved as a Prospect.'
+        : 'Needed for the work order: the villa, yacht or property their laundry comes from.';
       content = (
         <>
           <JobFields name={values.jobName} jobType={values.jobType} onName={(name) => set('jobName', name)} onType={(jobType) => set('jobType', jobType)} errors={errors} />
-          {nextButton()}
+          {nextButton(!jobOptional || hasJobStarted)}
         </>
       );
       break;
@@ -432,7 +468,7 @@ export default function NewClientWizard() {
                 .join(' · ')}
             </ReviewRow>
             <ReviewRow label="Client Job" onEdit={() => go('job')}>
-              {values.jobName.trim() && values.jobType ? `${jobTypeEmoji(values.jobType)} ${values.jobName.trim()} · ${jobTypeName(values.jobType)}` : <Empty>Needed</Empty>}
+              {values.jobName.trim() && values.jobType ? `${jobTypeEmoji(values.jobType)} ${values.jobName.trim()} · ${jobTypeName(values.jobType)}` : jobOptional ? <Empty>None: saved as a Prospect</Empty> : <Empty>Needed</Empty>}
             </ReviewRow>
             <ReviewRow label="Contact person" onEdit={() => go('person')}>
               {hasPerson ? [values.personName.trim(), values.personPhone.trim(), values.personEmail.trim()].filter(Boolean).join(' · ') : <Empty />}

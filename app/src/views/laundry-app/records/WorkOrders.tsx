@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { ClipboardList } from 'lucide-react';
-import { AppPage, TileGrid } from '../../../components/apps/Touch';
+import { ClipboardList, FilePlus } from 'lucide-react';
+import { AppPage, TileGrid, TouchButton } from '../../../components/apps/Touch';
 import { Tile } from '../../../components/ui/Card';
 import { Badge } from '../../../components/ui/Badge';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/States';
@@ -19,10 +19,10 @@ const ACTIVE = WORK_ORDER_STATUS_OPTIONS.filter((option) => !isHandedOver(option
 
 // Work orders, in groups by status (Scheduled → Out for delivery), soonest due first: one Client Job's (…/jobs/{jobId}
 // or client-jobs/{jobId}: also the ones handed over, newest first), or from the menu (work-orders) every active one.
-// An order opens its batches. Later a Scheduled order will open in Booking In instead (James, 2026-12-06).
+// An order opens its batches; a Scheduled one opens in Booking In step 2 instead (James, 2026-12-06).
 export default function AppWorkOrders() {
   const { jobId } = useParams<{ jobId?: string }>();
-  const { back, here } = useRecordPath();
+  const { base, back, here } = useRecordPath();
   const forJob = workOrderHooks.useForClientJob(jobId);
   const active = workOrderHooks.useActive({ enabled: !jobId });
   const { data: clients = [] } = clientHooks.useList();
@@ -43,7 +43,8 @@ export default function AppWorkOrders() {
   const tile = (order: WorkOrder) => (
     <Tile
       key={order.id}
-      to={jobId ? `${here}/orders/${order.id}` : `${here}/${order.id}`}
+      // A Scheduled order has no batches yet: it opens in Booking In, step 2 (James, 2026-12-06)
+      to={order.status === 'scheduled' ? `${base}/booking-in/${order.id}` : jobId ? `${here}/orders/${order.id}` : `${here}/${order.id}`}
       overline={jobId ? undefined : clientNames.get(order.clientId)}
       title={jobId ? workOrderNumber(order) : nameOf(order)}
       subtitle={jobId ? order.reference : `${workOrderNumber(order)} · ${order.reference}`}
@@ -58,6 +59,21 @@ export default function AppWorkOrders() {
       icon={ClipboardList}
       back={back}
       subtitle={<p className="truncate text-xs font-medium text-accent-300">{jobId ? 'Its work orders: choose one to see its batches' : 'Active work orders, every client'}</p>}
+      buttons={
+        // New work order (James, 2026-12-06): a job's page goes to Booking In's New Order step 3 for that job (new or
+        // clone); the main list opens Booking In's New Order page, which starts by choosing the client
+        jobId ? (
+          job?.clientId && (
+            <TouchButton to={`${base}/booking-in/new/${job.clientId}/${job.id}`} icon={FilePlus}>
+              New work order
+            </TouchButton>
+          )
+        ) : (
+          <TouchButton to={`${base}/booking-in/new`} icon={FilePlus}>
+            New work order
+          </TouchButton>
+        )
+      }
     >
       <SearchBox value={search} onChange={setSearch} placeholder={jobId ? 'Search WO number…' : 'Search client, job or WO number…'} />
       {isLoading ? (

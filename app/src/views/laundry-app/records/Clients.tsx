@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Building2 } from 'lucide-react';
-import { AppPage, TileGrid } from '../../../components/apps/Touch';
+import { Building2, UserPlus } from 'lucide-react';
+import { AppPage, TileGrid, TouchButton } from '../../../components/apps/Touch';
 import { Tile } from '../../../components/ui/Card';
 import { Avatar, Badge } from '../../../components/ui/Badge';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/States';
@@ -11,9 +11,10 @@ import type { ClientStatus } from '../../../types/client_interface';
 import { GroupTitle, SearchBox } from './Parts';
 import { useRecordPath } from './useRecordPath';
 
-const ORDER: ClientStatus[] = ['active', 'prospect', 'suspended', 'inactive'];
+// Only the clients we work with (James, 2026-12-06): Suspended and Inactive ones aren't listed
+const ORDER: ClientStatus[] = ['active', 'prospect'];
 
-// /laundry-app/{staffId}/clients: every client, Active first, then Prospect, Suspended and Inactive. A client opens
+// /laundry-app/{staffId}/clients: Active clients, then Prospects. Add client opens the New Client wizard (clients/new). A client opens
 // its Client Jobs.
 export default function AppClients() {
   const { back, here } = useRecordPath();
@@ -27,11 +28,22 @@ export default function AppClients() {
     return counts;
   }, [jobs]);
   const shown = (clients ?? [])
+    .filter((client) => ORDER.includes(client.status ?? 'active'))
     .filter((client) => matchesSearch(search, client.name, clientTypeLabel(client.clientType)))
     .sort((a, b) => a.name.localeCompare(b.name));
 
   return (
-    <AppPage title="Clients" icon={Building2} back={back} subtitle={<p className="truncate text-xs font-medium text-accent-300">Choose a client to see their jobs</p>}>
+    <AppPage
+      title="Clients"
+      icon={Building2}
+      back={back}
+      subtitle={<p className="truncate text-xs font-medium text-accent-300">Choose a client to see their jobs</p>}
+      buttons={
+        <TouchButton to={`${here}/new`} icon={UserPlus}>
+          Add client
+        </TouchButton>
+      }
+    >
       <SearchBox value={search} onChange={setSearch} placeholder="Search clients…" />
       {isLoading ? (
         <LoadingState />

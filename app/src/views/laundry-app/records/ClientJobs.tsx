@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Briefcase } from 'lucide-react';
-import { AppPage, TileGrid } from '../../../components/apps/Touch';
+import { Briefcase, BriefcaseBusiness } from 'lucide-react';
+import { AppPage, TileGrid, TouchButton } from '../../../components/apps/Touch';
 import { Tile } from '../../../components/ui/Card';
 import { Badge } from '../../../components/ui/Badge';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/States';
@@ -47,14 +47,26 @@ export default function AppClientJobs() {
       icon={Briefcase}
       back={back}
       subtitle={<p className="truncate text-xs font-medium text-accent-300">{clientId ? 'Their Client Jobs: choose one to see its work orders' : 'Jobs in use, every client'}</p>}
+      buttons={
+        // A client's page: add a job (James, 2026-12-06: a Prospect has none yet; the first makes them Active)
+        clientId && (
+          <TouchButton to={`${here}/new-job`} icon={BriefcaseBusiness}>
+            Add a job
+          </TouchButton>
+        )
+      }
     >
-      <SearchBox value={search} onChange={setSearch} placeholder={clientId ? 'Search jobs…' : 'Search jobs or clients…'} />
+      {(jobs ?? []).length > 0 && <SearchBox value={search} onChange={setSearch} placeholder={clientId ? 'Search jobs…' : 'Search jobs or clients…'} />}
       {isLoading ? (
         <LoadingState />
       ) : error ? (
         <ErrorState message={error.message} onRetry={() => refetch()} />
       ) : !shown.length ? (
-        <EmptyState icon={Briefcase} title={search ? 'No jobs match your search' : 'No Client Jobs'} />
+        <EmptyState
+          icon={Briefcase}
+          title={search ? 'No jobs match your search' : 'No Client Jobs yet'}
+          message={!search && clientId ? 'Add their villa, yacht or property with Add a job. The first job makes a Prospect an Active client.' : undefined}
+        />
       ) : (
         ORDER.map((status) => {
           const group = shown.filter((job) => job.status === status);

@@ -17,6 +17,22 @@ export const updates: UpdateDay[] = [
     items: [
       {
         area: 'Apps',
+        text: 'Laundry app → Work Orders: a Scheduled order has no batches yet, so choosing it now opens Booking In at step 2, ready to book it in. An order’s batches page has Add batches, which opens Inspection at step 3, where the new batch is added (no separate wizard). Orders already handed over have no button.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Inspection → Continue an order: Add a batch is now above the batches to sort, so it’s easy to find, and a new Done button at the bottom closes the order and goes back to the list of orders to continue.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Work Orders (from the menu) now has a New work order button. It opens Booking In’s New Order page, where you choose the client and job, so there’s no second wizard to learn.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Clients: only Active clients and Prospects are listed. Add client opens the same New Client wizard as Booking In, but the Client Job step can be skipped: without a job the client is saved as a Prospect. Once saved, choose what’s next: New work order for their job (or Add a Client Job for a Prospect), or open the client. A client’s page has Add a job (the first job makes a Prospect Active), and a job’s page has New work order, which opens Booking In’s New or clone step.',
+      },
+      {
+        area: 'Apps',
         text: 'Laundry app: Clients, Client Jobs, Work Orders and Batches now have their own pages in the app’s style instead of opening the main app’s lists. Start at Clients and go one step at a time: choose a client to see their jobs, a job to see its work orders, and a work order to see its batches. Back goes one step up. From the menu, Client Jobs, Work Orders and Batches list the active ones for every client. Each list has a search box and is grouped by status. The Dashboard’s Treatment, Ironing, Packing and Outsourcing buttons open the app’s batch list for that step. Batches can’t be opened yet: later each will open in the right section for its status.',
       },
       {

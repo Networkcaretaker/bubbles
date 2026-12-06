@@ -11,10 +11,12 @@ import { JobFields } from './Parts';
 // Booking In → New Order → (existing client) → New Job (Feature Phase 9, James 2026-12-04): the Client Job step of
 // the New Client wizard for a client we already have. Name and type are needed. Saved as Pending (until its first
 // work order) with the usual new-job defaults, then on to New Order step 3 for it (New work order / Clone).
-export default function NewJobForm() {
+// from = clients (James, 2026-12-06: Laundry app → Clients → a client → Add a job, e.g. for a Prospect): Back goes to
+// the client's jobs, and once saved the new job's work orders open (with New work order) instead of New Order step 3.
+export default function NewJobForm({ from = 'booking-in' }: { from?: 'booking-in' | 'clients' }) {
   const { staffId, clientId } = useParams<{ staffId: string; clientId: string }>();
   const navigate = useNavigate();
-  const clientJobs = `/laundry-app/${staffId}/booking-in/new/${clientId}`;
+  const clientJobs = from === 'clients' ? `/laundry-app/${staffId}/clients/${clientId}` : `/laundry-app/${staffId}/booking-in/new/${clientId}`;
   const { data: client } = clientHooks.useOne(clientId);
   const createJob = clientJobHooks.useCreate();
 
@@ -37,7 +39,7 @@ export default function NewJobForm() {
     }
     toast.success(`${created.name} added`);
     // Back from step 3 goes to the client's jobs (now with this one), not into this form
-    navigate(`${clientJobs}/${created.id}`, { replace: true });
+    navigate(from === 'clients' ? `${clientJobs}/jobs/${created.id}` : `${clientJobs}/${created.id}`, { replace: true });
   };
 
   return (

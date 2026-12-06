@@ -269,8 +269,16 @@ Decisions (James, 2026-12-03):
       order's Batches (no links). The address follows the way taken, so Back is one step up. Menu: Client Jobs = every
       job not Inactive, Work Orders = active, Batches = active (`batchService.getActive`, one status query); the
       Dashboard's Treatment, Ironing, Packing, Outsourcing use `batches?status=`. Search on every list
-- [ ] Later: a batch opens in its section by status (Sorting → Inspection…); a Scheduled work order opens in
-      Booking In step 2
+- [x] Records → **Clients** (James, 2026-12-06): Active and Prospect only (no Suspended / Inactive). Add client →
+      `clients/new`, the Booking In New Client wizard with `from="clients"`: Client Job optional (none = Prospect),
+      then a "client added" screen: New work order (Booking In New Order step 3) or Add a Client Job, and Open the
+      client. A client's jobs: Add a job (`clients/{id}/new-job`, NewJobForm `from="clients"`, then the job's work
+      orders). A job's work orders: New work order (Booking In New Order step 3)
+- [x] Records → a **Scheduled** work order opens in Booking In step 2 (`booking-in/{orderId}`; James, 2026-12-06).
+      An order's batches page has a button instead of a wizard: Received (no batches yet) → Add batches
+      (`inspection/new/{id}`, Inspection step 3); later, until handed over → Add batches (`inspection/continue/{id}`);
+      Scheduled → Book it in
+- [ ] Later: a batch opens in its section by status (Sorting → Inspection…)
 - [ ] Correcting a count after Inspection: later from Washing and Drying (James, 2026-12-04: they'll have their own
       options to adjust counts)
 - [x] Inspection → **Split items off** (James, 2026-12-04): after Confirm counted ("B1 counted": Split items off / Done)
