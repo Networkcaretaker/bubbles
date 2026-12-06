@@ -76,7 +76,7 @@ export function attentionMessages(counts: LaundryCounts | undefined, workday: Wo
     add(out.length === 1, `${out[0]} is out of service`, `${base}/machines`);
     add(out.length > 1, `${out.length} machines are out of service: ${out.join(', ')}`, `${base}/machines`);
   }
-  add(unread > 0, `You have ${plural(unread, 'unread message')}`, '/messages');
+  add(unread > 0, unread === 1 ? 'You have new messages in 1 conversation' : `You have new messages in ${unread} conversations`, `${base}/messages`);
   return messages;
 }
 

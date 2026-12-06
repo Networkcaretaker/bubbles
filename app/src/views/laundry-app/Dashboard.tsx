@@ -1,10 +1,11 @@
 import { useParams } from 'react-router-dom';
-import { Briefcase, Building2, ClipboardList, Clock, Droplets, Gauge, Handshake, LayoutDashboard, Layers, Package, PackageOpen, SearchCheck, Shirt, Truck } from 'lucide-react';
+import { Briefcase, Building2, ClipboardList, Clock, Droplets, MessagesSquare, Gauge, Handshake, LayoutDashboard, Layers, Package, PackageOpen, SearchCheck, Shirt, Truck } from 'lucide-react';
 import { AppPage, TouchCard, TouchGrid } from '../../components/apps/Touch';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { Badge } from '../../components/ui/Badge';
 import { staffHooks } from '../../hooks/staffHooks';
 import { workdayHooks } from '../../hooks/workdayHooks';
+import { appMessageHooks } from '../../hooks/appMessageHooks';
 import { useNow } from '../../hooks/useNow';
 import { formatDay, greeting } from '../../functions/shared_functions';
 import { CLOCK_STATUS, clockDetail, clockStatus, dayKey } from '../../functions/workday_functions';
@@ -22,6 +23,7 @@ export default function StaffDashboard() {
   const { data: member, isLoading, error, refetch } = staffHooks.useOneNamed(staffId);
   const clock = workdayHooks.useStaffDay(staffId);
   const { workday, status } = clock;
+  const unread = appMessageHooks.useUnreadCount(staffId);
   const base = `/laundry-app/${staffId}`;
   // The Work buttons open only while you're working (James, 2026-12-06): not before Start, on a break or after Stop.
   // The Admin buttons always open.
@@ -40,11 +42,18 @@ export default function StaffDashboard() {
             <p className="text-3xl font-bold text-white">
               {greeting()}, {member.name.split(' ')[0]}
             </p>
-            <WelcomeLine status={status} workday={workday} loading={clock.isLoading} base={base} />
+            <WelcomeLine status={status} workday={workday} loading={clock.isLoading} unread={unread} base={base} />
           </div>
-          {/* Your day: clock in and out, and your hours */}
+          {/* Your day: clock in and out, your hours and your messages */}
           <TouchGrid>
             <TimeclockCard workday={workday} loading={clock.isLoading} to={`${base}/timeclock`} />
+            <TouchCard
+              to={`${base}/messages`}
+              title="Messages"
+              subtitle={unread ? `New messages in ${unread} conversation${unread === 1 ? '' : 's'}` : 'No new messages'}
+              icon={MessagesSquare}
+              badge={unread > 0 && <Badge tone="warning">{unread}</Badge>}
+            />
           </TouchGrid>
           <hr className="border-accent-500/50" />
           {/* The day's work, in the order it happens */}

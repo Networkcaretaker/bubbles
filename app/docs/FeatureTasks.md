@@ -258,6 +258,12 @@ Decisions (James, 2026-12-03):
       packing, deliveries today, outsourcing overdue / due back / to send, machines out of service, unread messages),
       a friendly message after every 2. Work messages link to their page (collections and deliveries: no link until
       Logistics). Counts every 5 min while working, no new indexes (`welcome_service.ts`, `welcome_functions.ts`)
+- [x] Laundry app **Messages** (James, 2026-12-06): Dashboard button after Timeclock (unread count), menu under
+      Dashboard; list (unread first), conversation (reply), New topic / Message someone. Separate from the admin
+      Messages: `app-conversations` between staff members, "you" = the staff member picked (James: the test app shows
+      what they'd see; the standalone app will have private messages between its own users). Welcome line unread uses
+      these. No Board, statuses, rename, delete or record links in the app
+- [x] Rules for `app-conversations` deployed (2026-12-06, James OK'd)
 - [ ] Correcting a count after Inspection: later from Washing and Drying (James, 2026-12-04: they'll have their own
       options to adjust counts)
 - [x] Inspection → **Split items off** (James, 2026-12-04): after Confirm counted ("B1 counted": Split items off / Done)

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { welcomeService } from '../../services/welcome_service';
-import { messageHooks } from '../../hooks/messageHooks';
 import { useNow } from '../../hooks/useNow';
 import { attentionMessages, clockMessage, friendlyMessages, rotation } from '../../functions/welcome_functions';
 import type { WelcomeMessage } from '../../functions/welcome_functions';
@@ -15,11 +14,16 @@ const REFRESH_MS = 5 * 60_000; // The counts: at most every 5 minutes, and only 
 
 // The Dashboard's welcome line (functions/welcome_functions.ts has the messages). Not working: the Timeclock message.
 // Working: what needs attention and friendly messages, one at a time, fading from one to the next.
-export function WelcomeLine({ status, workday, loading, base }: { status: ClockStatus; workday: Workday | undefined; loading: boolean; base: string }) {
+export function WelcomeLine({ status, workday, loading, unread, base }: {
+  status: ClockStatus;
+  workday: Workday | undefined;
+  loading: boolean;
+  unread: number; // Conversations with new messages (the app's Messages)
+  base: string;
+}) {
   const now = useNow(30_000);
   const today = dayKey(now);
   const working = status === 'working';
-  const unread = messageHooks.useUnreadCount();
   const { data: counts } = useQuery({
     queryKey: ['laundry-welcome', today],
     queryFn: () => welcomeService.getLaundryCounts(today),

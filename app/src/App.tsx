@@ -68,6 +68,9 @@ import StaffPicker from './views/laundry-app/Picker';
 import StaffDashboard from './views/laundry-app/Dashboard';
 import MachineChoice from './views/laundry-app/Machines';
 import LaundryTimeclock from './views/laundry-app/Timeclock';
+import AppMessages from './views/laundry-app/messages/List';
+import NewAppConversation from './views/laundry-app/messages/New';
+import AppConversationPage from './views/laundry-app/messages/Conversation';
 import BookingInList from './views/laundry-app/booking-in/List';
 import BookingInWizard from './views/laundry-app/booking-in/Wizard';
 import NewOrderClient from './views/laundry-app/booking-in/NewClient';
@@ -160,6 +163,9 @@ function App() {
               <Route path="laundry-app/:staffId/batches" element={<Batches />} />
               <Route path="laundry-app/:staffId/machines" element={<MachineChoice />} />
               <Route path="laundry-app/:staffId/timeclock" element={<LaundryTimeclock />} />
+              <Route path="laundry-app/:staffId/messages" element={<AppMessages />} />
+              <Route path="laundry-app/:staffId/messages/new" element={<NewAppConversation />} />
+              <Route path="laundry-app/:staffId/messages/:conversationId" element={<AppConversationPage />} />
               <Route path="laundry-app/:staffId/booking-in" element={<BookingInList />} />
               <Route path="laundry-app/:staffId/inspection" element={<InspectionStart />} />
               <Route path="laundry-app/:staffId/inspection/new" element={<InspectionNewList />} />

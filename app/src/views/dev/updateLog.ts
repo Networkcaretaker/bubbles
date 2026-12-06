@@ -17,6 +17,10 @@ export const updates: UpdateDay[] = [
     items: [
       {
         area: 'Apps',
+        text: 'New: Laundry app → Messages (a button after Timeclock on the Dashboard, and in the menu under Dashboard). Staff see their conversations with the unread ones first, open one to read and reply, and start a topic everyone can join or a private message to other staff. In the test app you are the staff member you picked, so you see what they would see. These messages are separate from the main Messages page, which hasn’t changed. The Dashboard button and the welcome line show when there are new messages.',
+      },
+      {
+        area: 'Apps',
         text: 'Laundry app → Dashboard: the line under “Good morning, Jimmy” now changes. Before you clock in, on a break or after you stop, it tells you what to do on the Timeclock. While you’re working it slowly rotates through what needs attention: overdue work orders, orders due today, drop-offs and collections expected today, orders waiting for Inspection, batches waiting for treatment, ironing or packing, outsourcing due back, machines out of service and unread messages. Tap a message to open its page. In between there are friendly messages and tips, and a nudge to take a break after 4 hours, or to rest on a long day.',
       },
       {

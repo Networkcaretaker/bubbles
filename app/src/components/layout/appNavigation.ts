@@ -1,5 +1,5 @@
 import { matchPath } from 'react-router-dom';
-import { Briefcase, Building2, ClipboardList, Clock, LayoutDashboard, Layers, PackageOpen, SearchCheck } from 'lucide-react';
+import { Briefcase, Building2, ClipboardList, Clock, LayoutDashboard, Layers, MessagesSquare, PackageOpen, SearchCheck } from 'lucide-react';
 import type { NavGroup, NavItem } from './navigation';
 
 // Laundry app and Client app (Feature Phase 9). Inside an app (/client-app/{clientId}…, /laundry-app/{staffId}…) the
@@ -46,7 +46,7 @@ export function appContext(pathname: string): AppContext | null {
     const base = `/laundry-app/${laundry.params.id}`;
     // James, 2026-12-05: Work = the app's own flows built so far (Machines, Treatment… once they're worked on);
     // Admin = the record lists. Phones pin Dashboard, Booking In and Inspection.
-    // Timeclock (2026-12-06): the staff member's own timeclock and hours, under Dashboard. Work links open only while
+    // Timeclock and Messages (2026-12-06): the staff member's own, under Dashboard. Work links open only while
     // the staff member is working (needsWork: a popup with Open Timeclock otherwise; breaks count as not working).
     return withItems({
       app: 'laundry',
@@ -60,6 +60,7 @@ export function appContext(pathname: string): AppContext | null {
           items: [
             { name: 'Dashboard', href: base, icon: LayoutDashboard, pinned: true },
             { name: 'Timeclock', href: `${base}/timeclock`, icon: Clock },
+            { name: 'Messages', href: `${base}/messages`, icon: MessagesSquare },
           ],
         },
         {

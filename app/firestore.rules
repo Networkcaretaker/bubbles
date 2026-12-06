@@ -138,6 +138,36 @@ service cloud.firestore {
     // name). Times changed by hand are added to `edits`; adding an edit to a day that isn't yours (the staff member
     // linked to your login) needs a manager (also canEditDay(), functions/workday_functions.ts). Managers can delete a
     // day.
+    // Laundry app Messages (James, 2026-12-06; services/app_message_service.ts): a test of the standalone app's
+    // messages, between staff members. The app acts as the staff member picked in it (trust-based, like the
+    // Timeclock), so any staff login can read and write; the login is kept on each record. Separate from the admin
+    // Messages above. Messages are never changed; nothing is deleted from the app.
+    match /app-conversations/{conversationId} {
+      function validAppConversation() {
+        let data = request.resource.data;
+        return data.keys().hasOnly(['kind', 'title', 'memberIds', 'memberNames', 'startedBy', 'createdBy', 'createdAt',
+                                    'lastMessage', 'lastMessageAt', 'readBy', 'messageCount'])
+          && data.kind in ['topic', 'private']
+          && data.title is string && data.title.size() <= 120
+          && data.memberIds is list && data.memberIds.size() <= 50
+          && data.readBy is map
+          && (data.kind == 'topic' ? data.title.size() > 0 && data.memberIds.size() == 0 : data.memberIds.size() >= 2);
+      }
+      allow read: if isStaff();
+      allow create: if isStaff() && validAppConversation() && request.resource.data.createdBy.uid == request.auth.uid;
+      allow update: if isStaff() && validAppConversation()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMessage', 'lastMessageAt', 'readBy', 'messageCount']);
+
+      match /messages/{messageId} {
+        allow read: if isStaff();
+        allow create: if isStaff()
+          && request.resource.data.keys().hasOnly(['text', 'author', 'signedIn', 'createdAt'])
+          && request.resource.data.signedIn.uid == request.auth.uid
+          && request.resource.data.text is string && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 5000;
+      }
+    }
+
     match /workdays/{workdayId} {
       function validWorkday() {
         let data = request.resource.data;
