@@ -278,7 +278,9 @@ Decisions (James, 2026-12-03):
       An order's batches page has a button instead of a wizard: Received (no batches yet) → Add batches
       (`inspection/new/{id}`, Inspection step 3); later, until handed over → Add batches (`inspection/continue/{id}`);
       Scheduled → Book it in
-- [ ] Later: a batch opens in its section by status (Sorting → Inspection…)
+- [x] Records → Batches: a batch at **Sorting** opens Inspection's item count
+      (`inspection/continue/{orderId}/batch/{batchId}`; James, 2026-12-06)
+- [ ] Later: the other batch statuses open their own sections (Washing, Drying, Treatment…)
 - [ ] Correcting a count after Inspection: later from Washing and Drying (James, 2026-12-04: they'll have their own
       options to adjust counts)
 - [x] Inspection → **Split items off** (James, 2026-12-04): after Confirm counted ("B1 counted": Split items off / Done)

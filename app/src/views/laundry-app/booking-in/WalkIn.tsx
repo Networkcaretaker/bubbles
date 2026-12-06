@@ -10,11 +10,13 @@ import { toast } from '../../../stores/toastStore';
 // Booking In → New Order → New Client → New walk-in (Feature Phase 9, James 2026-12-04): a quick walk-in, as in the
 // admin New Work Order form. Name (required) and phone (optional) add the client (Individual, Active) and its
 // "General" Client Job together. The walk-in is here with the laundry, so it goes on to the New Order wizard at step 5
-// with Drop-off now already chosen.
-export default function WalkIn() {
+// with Drop-off now already chosen. From Laundry app → Clients → Add client (from="clients", James 2026-12-06) it goes
+// to the new job's work orders instead, where New work order is one tap away.
+export default function WalkIn({ from = 'booking-in' }: { from?: 'booking-in' | 'clients' }) {
   const { staffId } = useParams<{ staffId: string }>();
   const navigate = useNavigate();
   const bookingIn = `/laundry-app/${staffId}/booking-in`;
+  const clients = `/laundry-app/${staffId}/clients`;
   const quickAdd = clientHooks.useQuickAddWalkIn();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -33,6 +35,10 @@ export default function WalkIn() {
       return; // The error message is shown automatically
     }
     toast.success(`${added.client.name} added`);
+    if (from === 'clients') {
+      navigate(`${clients}/${added.client.id}/jobs/${added.job.id}`, { replace: true });
+      return;
+    }
     // Back from the order wizard goes to New Order step 3 for the new job, not into this form
     navigate(`${bookingIn}/new/${added.client.id}/${added.job.id}/order?arrival=drop-off`, { replace: true });
   };
@@ -41,8 +47,8 @@ export default function WalkIn() {
     <AppPage
       title="New Walk-in"
       icon={Footprints}
-      subtitle={<p className="truncate text-xs font-medium text-accent-300">Name and phone, then the order</p>}
-      back={`${bookingIn}/new-client`}
+      subtitle={<p className="truncate text-xs font-medium text-accent-300">{from === 'clients' ? 'Name and phone' : 'Name and phone, then the order'}</p>}
+      back={from === 'clients' ? `${clients}/new` : `${bookingIn}/new-client`}
     >
       <form onSubmit={submit} noValidate className="space-y-4">
         <Field label="Name" required error={error}>

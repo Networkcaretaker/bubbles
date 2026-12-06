@@ -165,7 +165,9 @@ function App() {
               {/* Records in the app's style (James, 2026-12-06): Clients → Client Jobs → Work Orders → Batches, each a step
                   down; the menu's Client Jobs, Work Orders and Batches list the active ones (views/laundry-app/records) */}
               <Route path="laundry-app/:staffId/clients" element={<AppClients />} />
-              <Route path="laundry-app/:staffId/clients/new" element={<NewClientWizard from="clients" />} />
+              <Route path="laundry-app/:staffId/clients/new" element={<NewClientChoice from="clients" />} />
+              <Route path="laundry-app/:staffId/clients/new/wizard" element={<NewClientWizard from="clients" />} />
+              <Route path="laundry-app/:staffId/clients/new/walk-in" element={<WalkIn from="clients" />} />
               <Route path="laundry-app/:staffId/clients/:clientId/new-job" element={<NewJobForm from="clients" />} />
               <Route path="laundry-app/:staffId/clients/:clientId" element={<AppClientJobs />} />
               <Route path="laundry-app/:staffId/clients/:clientId/jobs/:jobId" element={<AppWorkOrders />} />

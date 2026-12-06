@@ -106,7 +106,7 @@ export default function NewClientWizard({ from = 'booking-in' }: { from?: 'booki
   const base = `/laundry-app/${staffId}`;
   const bookingIn = `${base}/booking-in`;
   const jobOptional = from === 'clients';
-  const exitTo = from === 'clients' ? `${base}/clients` : `${bookingIn}/new-client`;
+  const exitTo = from === 'clients' ? `${base}/clients/new` : `${bookingIn}/new-client`;
   const [saved, setSaved] = useState<{ clientId: string; jobId: string | null; name: string; jobName: string } | null>(null);
   const createClient = clientHooks.useCreateFromWizard();
 

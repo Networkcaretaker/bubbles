@@ -29,6 +29,14 @@ export const updates: UpdateDay[] = [
       },
       {
         area: 'Apps',
+        text: 'Laundry app → Batches: a batch at Sorting now opens Inspection’s item count for it, from an order’s batches or from the Batches list. Batches at other steps don’t open anything yet; they’ll open their own sections later.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Clients → Add client now starts with the same choice as Booking In: New client (the full wizard) or New walk-in (just a name and phone). A walk-in is added with a General job and opens that job’s work orders, ready for New work order.',
+      },
+      {
+        area: 'Apps',
         text: 'Laundry app → Clients: only Active clients and Prospects are listed. Add client opens the same New Client wizard as Booking In, but the Client Job step can be skipped: without a job the client is saved as a Prospect. Once saved, choose what’s next: New work order for their job (or Add a Client Job for a Prospect), or open the client. A client’s page has Add a job (the first job makes a Prospect Active), and a job’s page has New work order, which opens Booking In’s New or clone step.',
       },
       {

@@ -26,7 +26,8 @@ const STEP_PAGES: Partial<Record<BatchStatus, { title: string; icon: LucideIcon 
 
 // Batches: one work order's (…/orders/{orderId} or work-orders/{orderId}: all of them, B1 first), or from the menu
 // (batches) every active one (not Ready), in groups by status; ?status= shows one status (the Dashboard's Treatment,
-// Ironing, Packing and Outsourcing). No links yet: later a batch opens in its section by status (James, 2026-12-06).
+// Ironing, Packing and Outsourcing). A batch at Sorting opens Inspection's item count; later the other statuses open
+// their own sections (James, 2026-12-06).
 // An order's page has Add batches, which opens Inspection step 3 (Book it in for a Scheduled order).
 export default function AppBatches() {
   const { orderId } = useParams<{ orderId?: string }>();
@@ -62,6 +63,8 @@ export default function AppBatches() {
     return (
       <BatchCard
         key={batch.id}
+        // At Sorting: opens Inspection's item count for it (James, 2026-12-06); other statuses have no link yet
+        to={batch.status === 'sorting' ? `${base}/inspection/continue/${batch.workOrderId}/batch/${batch.id}` : undefined}
         label={batchLabel(batch)}
         detail={detail}
         badge={<Badge tone={isActiveBatch(batch) ? BATCH_STATUS_TONES[batch.status] : 'muted'}>{batchStatusLabel(batch.status)}</Badge>}
