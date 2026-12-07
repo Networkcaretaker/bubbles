@@ -34,6 +34,9 @@ export interface Service {
   prices: ServicePrice[];
   provider?: ServiceProvider;
   defaultVendorId?: string | null; // Only for outsourced services; the vendor normally used
+  // How many days that vendor usually takes for this service (James, 2026-12-07). Fills in the expected back day when
+  // it's sent; the vendor's own usual turnaround is used when not set.
+  vendorTurnaroundDays?: number | null;
   timestamp?: Timestamp;
   createdBy?: CreatedBy;
   updatedBy?: CreatedBy; // Who changed it last (from 2026-11-22)

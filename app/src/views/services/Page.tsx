@@ -5,7 +5,8 @@ import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { DetailRow, Panel, Section } from '../../components/ui/Card';
 import { Avatar, Badge } from '../../components/ui/Badge';
-import { ErrorState, LoadingState } from '../../components/ui/States';
+import { ErrorState, LoadingState, NotSet } from '../../components/ui/States';
+import { plural } from '../../functions/shared_functions';
 import { RecordSection } from '../../components/ui/RecordSection';
 import type { Service } from '../../types/service_interface';
 import {
@@ -186,7 +187,7 @@ export default function Page() {
       <Section title="Done by" actions={editButton('provider', 'Edit who does it')}>
         {editing === 'provider' ? (
           <ServiceProviderForm
-            initial={{ provider: serviceProvider(service), defaultVendorId: service.defaultVendorId ?? null }}
+            initial={{ provider: serviceProvider(service), defaultVendorId: service.defaultVendorId ?? null, vendorTurnaroundDays: service.vendorTurnaroundDays ?? null }}
             vendors={vendors}
             onSubmit={(values) => save(values, 'Saved')}
             onCancel={() => setEditing(null)}
@@ -204,6 +205,12 @@ export default function Page() {
               ) : (
                 <p className="text-muted-300">No default vendor yet.</p>
               ))}
+            {outsourced && (
+              <p>
+                <span className="text-muted-300">Turnaround:</span>{' '}
+                {service.vendorTurnaroundDays ? plural(service.vendorTurnaroundDays, 'day') : vendor?.turnaroundDays ? `${plural(vendor.turnaroundDays, 'day')} (the vendor's usual)` : <NotSet />}
+              </p>
+            )}
           </>
         )}
       </Section>

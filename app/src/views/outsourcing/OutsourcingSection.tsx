@@ -10,7 +10,8 @@ import { LabelPrintPicker } from '../../components/labels/LabelPrintPicker';
 import { labelNames, vendorLabels } from '../../functions/package_functions';
 import { labelHooks } from '../../hooks/labelHooks';
 import type { Outsourcing } from '../../types/outsourcing_interface';
-import type { VendorComingBack, VendorGoingOut } from '../../types/vendor_interface';
+import type { Vendor, VendorComingBack, VendorGoingOut } from '../../types/vendor_interface';
+import type { Service } from '../../types/service_interface';
 import { Section } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -20,7 +21,6 @@ import { ErrorState, Spinner } from '../../components/ui/States';
 import { NotesSection } from '../../components/notes/NotesSection';
 import { plural, toggleIn, toWholeNumber } from '../../functions/shared_functions';
 import { itemCount, isSubBatch } from '../../functions/batch_functions';
-import { serviceProvider } from '../../functions/catalog_functions';
 import { COMING_BACK_OPTIONS, GOING_OUT_OPTIONS, comingBackLabel, goingOutLabel } from '../../functions/vendor_functions';
 import {
   OUTSOURCING_STATUS_TONES,
@@ -31,6 +31,8 @@ import {
   outsourcedServiceIds,
   outsourcingStatusLabel,
   suggestedVendorId,
+  turnaroundFor,
+  vendorServiceIds,
 } from '../../functions/outsourcing_functions';
 import { formatDueDate, toDayString } from '../../functions/work_order_functions';
 import { outsourcingHooks } from '../../hooks/outsourcingHooks';
@@ -198,7 +200,8 @@ function RecordCard({
       {serviceNames.length > 0 && <p className="text-xs text-accent-100">{serviceNames.join(', ')}</p>}
       <p className="text-xs text-muted-300">
         {[
-          goingOutLabel(record.goingOut),
+          // The day it's planned to go (James, 2026-12-07), while it's still to send: "Vendor collects Thu 10 Dec 2026"
+          [goingOutLabel(record.goingOut), record.status === 'to-send' && record.goingOutDate ? formatDueDate(record.goingOutDate) : ''].filter(Boolean).join(' '),
           comingBackLabel(record.comingBack),
           record.vendorReference ? `their ref ${record.vendorReference}` : '',
         ]
@@ -259,13 +262,16 @@ function RecordCard({
   );
 }
 
-// ---------- The form: vendor, services, how it goes and comes back, expected back, their reference ----------
+// ---------- The form: vendor, services, how it goes and comes back, when, expected back, their reference ----------
+// (James, 2026-12-07, as the laundry app's Send to vendor: no Suppliers; only the services the chosen vendor does;
+// expected back from those services' turnaround with this vendor, else the vendor's usual; the day it's planned to go)
 
 interface RecordValues {
   vendorId: string;
   serviceIds: string[];
   goingOut: VendorGoingOut | null;
   comingBack: VendorComingBack | null;
+  goingOutDate: string | null;
   expectedBackDate: string | null;
   vendorReference: string;
 }
@@ -273,8 +279,8 @@ interface RecordValues {
 interface RecordFormProps {
   initial?: Outsourcing;
   batch: Batch;
-  vendors: { id: string; name: string; status: string; goingOut: VendorGoingOut | null; comingBack: VendorComingBack | null; turnaroundDays: number | null }[];
-  services: { id: string; name: string; status: string; provider?: 'in-house' | 'outsourced'; defaultVendorId?: string | null }[];
+  vendors: Vendor[];
+  services: Service[];
   outsourced: string[];
   onSubmit: (values: RecordValues) => Promise<void>;
   onCancel: () => void;
@@ -283,29 +289,53 @@ interface RecordFormProps {
 
 function RecordForm({ initial, batch, vendors, services, outsourced, onSubmit, onCancel, submitting }: RecordFormProps) {
   const serviceById = new Map(services.map((service) => [service.id, service]));
-  const startVendor = initial?.vendorId ?? suggestedVendorId(outsourced, serviceById);
   const vendorOf = (id: string) => vendors.find((vendor) => vendor.id === id);
+  const startVendor = initial?.vendorId ?? suggestedVendorId(outsourced, serviceById);
   const today = toDayString(new Date());
+  const toSend = !initial || initial.status === 'to-send'; // The planned day only matters before it goes
+  // The batch's outsourced services that this vendor does
+  const servicesFor = (id: string) => {
+    const vendor = vendorOf(id);
+    const available = vendor ? vendorServiceIds(vendor, services) : [];
+    return outsourced.filter((serviceId) => available.includes(serviceId));
+  };
+  // Expected back: the day it goes (or went) + the turnaround
+  const autoExpected = (id: string, ids: string[], day: string) => expectedBackFor(initial?.sentDate ?? (day || today), turnaroundFor(vendorOf(id), ids, serviceById)) ?? '';
 
+  const startServices = initial?.serviceIds ?? servicesFor(startVendor);
+  const startDay = initial?.goingOutDate ?? (initial ? '' : today);
   const [vendorId, setVendorId] = useState(startVendor);
-  const [serviceIds, setServiceIds] = useState<string[]>(initial?.serviceIds ?? outsourced);
+  const [serviceIds, setServiceIds] = useState<string[]>(startServices);
   const [goingOut, setGoingOut] = useState<string>(initial?.goingOut ?? vendorOf(startVendor)?.goingOut ?? '');
   const [comingBack, setComingBack] = useState<string>(initial?.comingBack ?? vendorOf(startVendor)?.comingBack ?? '');
-  const [expectedBack, setExpectedBack] = useState(initial?.expectedBackDate ?? expectedBackFor(today, vendorOf(startVendor)?.turnaroundDays) ?? '');
+  const [goingOutDate, setGoingOutDate] = useState(startDay);
+  const [expectedBack, setExpectedBack] = useState(initial?.expectedBackDate ?? autoExpected(startVendor, startServices, startDay));
   const [reference, setReference] = useState(initial?.vendorReference ?? '');
   const [error, setError] = useState<string>();
 
-  // Choosing a vendor fills in its usual arrangements and turnaround
+  // Choosing a vendor fills in its usual arrangements, its services among the batch's, and the expected back day
   const chooseVendor = (id: string) => {
+    const ids = servicesFor(id);
     setVendorId(id);
-    const vendor = vendorOf(id);
-    setGoingOut(vendor?.goingOut ?? '');
-    setComingBack(vendor?.comingBack ?? '');
-    setExpectedBack(expectedBackFor(initial?.sentDate ?? today, vendor?.turnaroundDays) ?? '');
+    setServiceIds(ids);
+    setGoingOut(vendorOf(id)?.goingOut ?? '');
+    setComingBack(vendorOf(id)?.comingBack ?? '');
+    setExpectedBack(autoExpected(id, ids, goingOutDate));
+  };
+  const toggleService = (id: string) => {
+    const ids = toggleIn(serviceIds, id);
+    setServiceIds(ids);
+    setExpectedBack(autoExpected(vendorId, ids, goingOutDate));
+  };
+  const chooseDay = (day: string) => {
+    setGoingOutDate(day);
+    setExpectedBack(autoExpected(vendorId, serviceIds, day));
   };
 
-  const outsourcedServices = services.filter((service) => serviceProvider(service) === 'outsourced' && (service.status !== 'inactive' || serviceIds.includes(service.id)));
   const vendor = vendorOf(vendorId);
+  const available = vendor ? vendorServiceIds(vendor, services) : [];
+  const vendorServices = services.filter((service) => (available.includes(service.id) && service.status !== 'inactive') || serviceIds.includes(service.id));
+  const turnaround = turnaroundFor(vendor, serviceIds, serviceById);
 
   return (
     <form
@@ -320,6 +350,7 @@ function RecordForm({ initial, batch, vendors, services, outsourced, onSubmit, o
           serviceIds,
           goingOut: (goingOut || null) as VendorGoingOut | null,
           comingBack: (comingBack || null) as VendorComingBack | null,
+          goingOutDate: toSend ? goingOutDate || null : (initial?.goingOutDate ?? null),
           expectedBackDate: expectedBack || null,
           vendorReference: reference,
         });
@@ -329,23 +360,26 @@ function RecordForm({ initial, batch, vendors, services, outsourced, onSubmit, o
       <Field label="Vendor" required error={error} hint={vendor?.turnaroundDays ? `Usually ${plural(vendor.turnaroundDays, 'day')}` : undefined}>
         <Select
           placeholder="Choose a vendor…"
-          options={vendors.filter((v) => v.status !== 'inactive' || v.id === vendorId).map((v) => ({ value: v.id, label: v.name }))}
+          options={vendors.filter((v) => (v.status !== 'inactive' && v.type !== 'supplier') || v.id === vendorId).map((v) => ({ value: v.id, label: v.name }))}
           value={vendorId}
           onChange={(e) => chooseVendor(e.target.value)}
         />
       </Field>
-      {outsourcedServices.length > 0 && (
-        <fieldset>
-          <legend className="mb-1 block text-xs font-medium text-accent-400">What they do</legend>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {outsourcedServices.map((service) => (
-              <CheckChip key={service.id} checked={serviceIds.includes(service.id)} onChange={() => setServiceIds(toggleIn(serviceIds, service.id))}>
-                {service.name}
-              </CheckChip>
-            ))}
-          </div>
-        </fieldset>
-      )}
+      {vendor &&
+        (vendorServices.length > 0 ? (
+          <fieldset>
+            <legend className="mb-1 block text-xs font-medium text-accent-400">What they do</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {vendorServices.map((service) => (
+                <CheckChip key={service.id} checked={serviceIds.includes(service.id)} onChange={() => toggleService(service.id)}>
+                  {service.name}
+                </CheckChip>
+              ))}
+            </div>
+          </fieldset>
+        ) : (
+          <p className="text-xs text-muted-300">No services are set up for {vendor.name} yet: a service's Done by, or the vendor's prices.</p>
+        ))}
       <FieldRow>
         <Field label="Going out">
           <Select placeholder="Not set" options={GOING_OUT_OPTIONS} value={goingOut} onChange={(e) => setGoingOut(e.target.value)} />
@@ -355,13 +389,18 @@ function RecordForm({ initial, batch, vendors, services, outsourced, onSubmit, o
         </Field>
       </FieldRow>
       <FieldRow>
-        <Field label="Expected back" hint="From the vendor's usual turnaround">
+        {toSend && (
+          <Field label="Going out on" hint="When the vendor collects it, or we deliver it">
+            <Input type="date" min={initial ? undefined : today} value={goingOutDate} onChange={(e) => chooseDay(e.target.value)} />
+          </Field>
+        )}
+        <Field label="Expected back" hint={turnaround ? `${plural(turnaround, 'day')} from the day it goes${serviceIds.length ? ', for these services' : ''}` : 'Optional'}>
           <Input type="date" value={expectedBack} onChange={(e) => setExpectedBack(e.target.value)} />
         </Field>
-        <Field label="Their reference">
-          <Input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Optional" />
-        </Field>
       </FieldRow>
+      <Field label="Their reference">
+        <Input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Optional" />
+      </Field>
       <FormActions onCancel={onCancel} submitting={submitting} submitLabel={initial ? 'Save' : 'Ready to send'} />
     </form>
   );

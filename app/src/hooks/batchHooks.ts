@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import { createCrudHooks } from './createCrudHooks';
 import { batchService } from '../services/batch_service';
-import type { BatchItemLine, SubBatchReason } from '../types/batch_interface';
+import type { BatchItemLine, BatchStatus, SubBatchReason } from '../types/batch_interface';
 import type { LineMove } from '../functions/batch_functions';
 
 const crud = createCrudHooks('batches', batchService);
@@ -33,6 +33,11 @@ export const batchHooks = {
   // Every batch still at Sorting (Inspection). Refreshes automatically after any batch change.
   useSorting(options: { enabled?: boolean } = {}) {
     return useQuery({ queryKey: ['batches', 'status', 'sorting'], queryFn: () => batchService.getSorting(), enabled: options.enabled ?? true });
+  },
+
+  // Every batch at one status (Inspection → Counted, Outsourcing). Refreshes automatically after any batch change.
+  useWithStatus(status: BatchStatus, options: { enabled?: boolean } = {}) {
+    return useQuery({ queryKey: ['batches', 'status', status], queryFn: () => batchService.getWithStatus(status), enabled: options.enabled ?? true });
   },
 
   useCreate() {

@@ -17,6 +17,42 @@ export const updates: UpdateDay[] = [
     items: [
       {
         area: 'Apps',
+        text: 'Laundry app → Inspection → a To vendor batch: Send to vendor opens a step-by-step wizard, based on the admin’s Outsourcing form: vendor (the usual one for the services first), services, going out (vendor collects or we deliver), when (now or a later day), coming back with the expected back day (from the vendor’s turnaround), then a check with their reference. Now sends it straight away (At vendor). Later saves it for that day, and the batch then has a Confirm collected (or Confirm delivered) button for when it goes.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Inspection: a To vendor batch no longer has Add item, Add a set or Split items off, because its items come from its main batch. Once a batch is At vendor its items are locked (no quantity, change or remove), and the page says which vendor has it and when it’s expected back.',
+      },
+      {
+        area: 'Services',
+        text: 'An outsourced service’s Done by now has a Turnaround (days): how long its vendor usually takes for this service. It shows on the service page, and on the vendor’s page next to each of its services (the vendor’s usual turnaround when a service has none).',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Send to vendor: Suppliers are no longer listed as vendors. The services step only shows what the chosen vendor does (services it’s the default vendor for, or has a price for). The expected back day now comes from the chosen services’ turnaround with that vendor (the longest, if more than one), or the vendor’s usual turnaround, counted from the day it goes.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Send to vendor has a new step before the check: Labels. It shows the batch’s vendor label, ready to print. It’s optional and can be skipped; a labels section is coming to the laundry app later.',
+      },
+      {
+        area: 'Labels',
+        text: 'Vendor label designs have new line options in the editor: Batch number (e.g. B7 or B7.1), Work order and batch together (e.g. WO-0165-B7.1), Item count (how many items are in the batch, e.g. 2 items), and Package count (e.g. 1/2), which numbers the labels printed. In the laundry app’s Send to vendor, the Labels step has How many labels?: with the package count on the design, 3 labels print as 1/3, 2/3 and 3/3. Elsewhere a vendor label prints as 1/1.',
+      },
+      {
+        area: 'Batches',
+        text: 'A batch’s Outsourcing → Send to vendor form now works like the laundry app’s. Suppliers aren’t in the vendor list, and What they do only shows the services the chosen vendor does, with the batch’s own ticked. Expected back comes from those services’ turnaround (or the vendor’s usual), counted from a new Going out on day: when the vendor collects it or we deliver it. While it’s still To send, the record shows that day, e.g. “Vendor collects Thu 10 Dec 2026”.',
+      },
+      {
+        area: 'Outsourcing',
+        text: 'An outsourcing record now keeps the day it’s planned to go out (collected or delivered). It’s set by the laundry app’s Send to vendor; older records don’t have one.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Inspection has two new buttons on its first page. Counted lists every counted batch, grouped by work order, soonest due first. Outsourcing lists the batches waiting to be sent to a vendor (To vendor), each with its work order. Both buttons show how many there are, and a batch opens its item count, to check the count or split items off.',
+      },
+      {
+        area: 'Apps',
         text: 'Laundry app → Inspection → counting a batch’s items: tap the number on an item’s card to change just how many there are, in a small popup with − and +. Before, changing the quantity meant going through every step of Change. The pencil still changes everything else.',
       },
       {

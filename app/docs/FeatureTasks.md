@@ -292,7 +292,20 @@ Decisions (James, 2026-12-03):
       status), back to Counted when items return or are added. Cards show the split ("1 split to B7.1" /
       "Outsourcing · from B7"), a main batch's item count includes its sub-batches, and its count page lists the
       split items read only with the sub-batch they're in (tap: opens it)
-- [ ] Vendor section (next, James): sending To vendor sub-batches (→ At vendor)
+- [x] Inspection step 1 → **Counted** (`inspection/counted`: counted batches grouped by work order, soonest due first)
+      and **Outsourcing** (`inspection/to-vendor`: To vendor batches, one list with the work order on each card), with
+      counts on the buttons (James, 2026-12-07). A batch opens its item count page
+- [x] **Send to vendor** (James, 2026-12-07): on a To vendor batch's count page (no Add item / Add a set / Split there:
+      items only come from the main batch). SendSteps: vendor → services → going out → when (now / a day) → coming
+      back + expected back → check + their reference. Now: record created and sent (batch At vendor); later: record
+      To send with `goingOutDate` (new field), and Confirm collected / delivered sends it. At vendor: items locked
+- [x] Service Done by: **Turnaround (days)** (`vendorTurnaroundDays`), shown on the service and vendor pages. Send
+      to vendor (app and the admin batch's form): no Suppliers, only the vendor's services (default vendor or priced),
+      expected back from their turnaround (longest) else the vendor's. Admin form: Going out on day, shown on the card
+      while To send (James, 2026-12-07)
+- [ ] Later: show the planned going-out day on the app's Outsourcing list; cancel or change
+      a record that's still To send from the app; coming back (returned, checked) in the app; logistics
+      (our deliveries and collections)
 - [ ] Batches split before 2026-12-07 keep their old statuses (e.g. B7 Counted with no items, B7.1 Counted) unless
       fixed by hand or a one-off script
 - [ ] Treatment section (later, James): what happens to the Treatment sub-batches; outsourcing records for

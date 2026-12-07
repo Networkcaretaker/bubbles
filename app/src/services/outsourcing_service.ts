@@ -14,7 +14,7 @@ const base = createCrudService<Outsourcing>('outsourcing', {
 });
 
 // What staff fill in when sending a batch out; the rest comes from the batch
-export type NewOutsourcing = Pick<Outsourcing, 'batchId' | 'vendorId' | 'serviceIds' | 'goingOut' | 'comingBack' | 'expectedBackDate' | 'vendorReference'>;
+export type NewOutsourcing = Pick<Outsourcing, 'batchId' | 'vendorId' | 'serviceIds' | 'goingOut' | 'comingBack' | 'expectedBackDate' | 'vendorReference' | 'goingOutDate'>;
 
 const newestFirst = (records: Outsourcing[]) => records.sort((a, b) => (b.timestamp?.createdAt ?? '').localeCompare(a.timestamp?.createdAt ?? ''));
 

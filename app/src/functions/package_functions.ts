@@ -8,6 +8,8 @@ import { defaultDesignFor, showsPackageCount } from './label_functions';
 import type { BatchDesignKind } from './label_functions';
 import type { LabelData } from './label_functions';
 import { bagLabels, formatDueDate, workOrderNumber } from './work_order_functions';
+import { batchCode, itemCount } from './batch_functions';
+import { plural } from './shared_functions';
 
 // Packages in a list of lines: Superking Set × 2 + Towels × 3 = 5
 export const packageCount = (lines: Pick<PackageLine, 'quantity'>[]) => lines.reduce((total, line) => total + line.quantity, 0);
@@ -87,31 +89,44 @@ export function intakeBagLabels(order: Pick<WorkOrder, 'id' | 'number' | 'dueDat
 // the vendor's name filled in (Phase 7d)
 export function vendorLabels(
   records: Pick<Outsourcing, 'id' | 'batchId' | 'vendorId'>[],
-  batches: Map<string, Pick<Batch, 'name'>>,
+  batches: Map<string, Pick<Batch, 'name' | 'number' | 'subNumber' | 'itemLines'>>,
   vendorNames: Map<string, string>,
   order: Pick<WorkOrder, 'number' | 'dueDate'> | undefined,
   names: LabelNames,
   designs: LabelDesign[],
+  count = 1, // How many labels (packages) for each record (James, 2026-12-07): numbered 1/3, 2/3… when the design shows the count
 ): LabelToPrint[] {
   const design = defaultDesignFor('vendor', designs);
   if (!design) return [];
-  return records.map((record) => {
+  const total = Math.max(1, Math.round(count));
+  return records.flatMap((record) => {
     const vendor = vendorNames.get(record.vendorId);
     const batch = batches.get(record.batchId);
-    return {
+    const label: LabelToPrint = {
       key: `vendor-${record.id}`,
       design,
-      copies: 1,
-      caption: `${batch?.name ?? 'Batch'} → ${vendor ?? 'vendor'}`,
+      copies: total,
+      caption: `${batch?.name ?? 'Batch'} → ${vendor ?? 'vendor'}${total > 1 ? ` × ${total}` : ''}`,
       data: {
         client: names.client,
         clientJob: names.clientJob,
         batch: batch?.name,
+        batchCode: batch ? batchCode(batch) : undefined,
+        itemCount: batch ? plural(itemCount(batch.itemLines ?? []), 'item') : undefined,
         vendor,
         workOrder: order ? workOrderNumber(order) : undefined,
         dueDate: order?.dueDate ? formatDueDate(order.dueDate) : undefined,
       },
     };
+    if (!showsPackageCount(design)) return [label];
+    // Each label its own number: 1/3, 2/3, 3/3
+    return Array.from({ length: total }, (_, index) => ({
+      ...label,
+      key: `${label.key}-${index + 1}`,
+      copies: 1,
+      caption: `${batch?.name ?? 'Batch'} → ${vendor ?? 'vendor'} ${index + 1}/${total}`,
+      data: { ...label.data, packageCount: `${index + 1}/${total}` },
+    }));
   });
 }
 

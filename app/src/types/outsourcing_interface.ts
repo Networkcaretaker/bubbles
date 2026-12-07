@@ -32,6 +32,9 @@ export interface Outsourcing {
   goingOut: VendorGoingOut | null; // From the vendor's usual arrangements, changeable
   comingBack: VendorComingBack | null;
   status: OutsourcingStatus;
+  // The day it's planned to go out (James, 2026-12-07): today when sent straight away, or a later day, when the vendor
+  // collects or we deliver. Until then the record is To send and the batch To vendor. Not set on older records.
+  goingOutDate?: string | null;
   sentDate: string | null; // "2026-11-19"
   expectedBackDate: string | null; // Sent + the vendor's usual turnaround
   returnedDate: string | null;

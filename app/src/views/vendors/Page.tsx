@@ -190,9 +190,13 @@ export default function Page() {
           <p className="text-muted-300">No service uses this vendor yet. Set it under "Done by" on an outsourced service.</p>
         ) : (
           vendorServices.map((service) => (
-            <Link key={service.id} to={`/services/${service.id}`} className="flex items-center gap-2 font-bold hover:text-accent-300">
+            <Link key={service.id} to={`/services/${service.id}`} className="flex items-center gap-2 hover:text-accent-300">
               <WashingMachine className="h-3 w-3 shrink-0" />
-              {service.name}
+              <span className="min-w-0 flex-1 truncate font-bold">{service.name}</span>
+              {/* Its turnaround with this vendor (James, 2026-12-07), else the vendor's usual */}
+              <span className="shrink-0 text-accent-300">
+                {service.vendorTurnaroundDays ? plural(service.vendorTurnaroundDays, 'day') : vendor.turnaroundDays ? `${plural(vendor.turnaroundDays, 'day')} (usual)` : ''}
+              </span>
             </Link>
           ))
         )}

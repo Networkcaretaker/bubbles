@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowRight, Boxes, Scissors, CheckCheck, Pencil, Plus, SearchCheck, Shirt, Trash2 } from 'lucide-react';
+import { ArrowRight, Boxes, Scissors, CheckCheck, Lock, PackageCheck, Pencil, Plus, SearchCheck, Send, Shirt, Trash2 } from 'lucide-react';
 import { AppPage, TouchButton, TouchCard, TouchGrid } from '../../../components/apps/Touch';
 import { Badge } from '../../../components/ui/Badge';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/States';
@@ -17,12 +17,17 @@ import type { Batch, BatchItemLine } from '../../../types/batch_interface';
 import { SplitSteps } from './SplitSteps';
 import type { SplitValues } from './SplitSteps';
 import { JobHeader } from '../booking-in/Parts';
-import { workOrderNumber } from '../../../functions/work_order_functions';
 import { ItemSteps } from './ItemSteps';
 import type { ItemStepValues } from './ItemSteps';
 import { SetSteps } from './SetSteps';
 import type { ItemSet } from '../../../types/item_set_interface';
 import { BatchAdded, BatchCard, QuantityDialog, SquareButton } from './Parts';
+import { SendSteps } from './SendSteps';
+import type { SendValues } from './SendSteps';
+import { outsourcingHooks } from '../../../hooks/outsourcingHooks';
+import { vendorHooks } from '../../../hooks/vendorHooks';
+import { isOpenOutsourcing } from '../../../functions/outsourcing_functions';
+import { formatDueDate, toDayString, workOrderNumber } from '../../../functions/work_order_functions';
 
 // Laundry app → Inspection → Continue an order → a batch (Feature Phase 9, James 2026-12-04): count its items.
 // The item lines so far (change / remove), Add item (ItemSteps: category → item → size → quantity → services), Add a set
@@ -55,7 +60,12 @@ export default function InspectionBatchItems() {
 
   // counted = just confirmed: split items off or done; split = SplitSteps; splitDone = the sub-batch just made
   // set = SetSteps, setAdded = a set's items just added
-  const [step, setStep] = useState<'list' | 'item' | 'added' | 'set' | 'setAdded' | 'counted' | 'split' | 'splitDone'>('list');
+  // send = SendSteps (Send to vendor, for a To vendor batch: James, 2026-12-07)
+  const [step, setStep] = useState<'list' | 'item' | 'added' | 'set' | 'setAdded' | 'counted' | 'split' | 'splitDone' | 'send'>('list');
+  const outsourcing = outsourcingHooks.useForBatch(batchId);
+  const { data: vendors = [] } = vendorHooks.useList();
+  const createRecord = outsourcingHooks.useCreate();
+  const sendRecord = outsourcingHooks.useSend();
   const [splitMade, setSplitMade] = useState<Batch | null>(null);
   const splitOff = batchHooks.useSplitOff();
   const [editing, setEditing] = useState<BatchItemLine | null>(null);
@@ -85,6 +95,14 @@ export default function InspectionBatchItems() {
 
   // Already counted (any later status): its items can still be corrected, e.g. a sock found after washing
   const counted = batch.status !== 'sorting';
+  // Outsourcing (James, 2026-12-07). To vendor: its items came from its main batch (items are only added there), so
+  // no Add item, Add a set or Split; it has Send to vendor, or, once set up to go later, Confirm collected / delivered.
+  // At vendor: its items can't be changed from the app until it's back.
+  const toVendor = batch.status === 'to-vendor';
+  const atVendor = batch.status === 'at-vendor';
+  const fixed = toVendor || atVendor; // No adding or splitting
+  const openRecord = (outsourcing.data ?? []).find(isOpenOutsourcing);
+  const vendorName = (id?: string) => vendors.find((vendor) => vendor.id === id)?.name ?? 'the vendor';
   if (batch.status === 'rejoined') {
     return page(<EmptyState icon={CheckCheck} title={`${name} has gone back into its main batch`} message="Correct the count on the main batch." />, orderPage, name);
   }
@@ -168,6 +186,40 @@ export default function InspectionBatchItems() {
     setSplitMade(created);
     setStep('splitDone');
   };
+
+  // Send to vendor: the outsourcing record, and straight away (Now) it's sent: the batch goes At vendor
+  const sendToVendor = async ({ now, ...values }: SendValues) => {
+    try {
+      const record = await createRecord.mutateAsync({ ...values, batchId: batch.id });
+      if (now) await sendRecord.mutateAsync({ id: record.id, sentDate: values.goingOutDate });
+    } catch {
+      return; // The error message is shown automatically; stay on the last step
+    }
+    toast.success(now ? `${name} sent to ${vendorName(values.vendorId)}` : `${name}: ready for ${formatDueDate(values.goingOutDate)}`);
+    setStep('list');
+  };
+
+  // Gone: the vendor collected it, or we delivered it (sent today)
+  const confirmGone = async () => {
+    if (!openRecord) return;
+    const what = openRecord.goingOut === 'we-deliver' ? 'delivered' : 'collected';
+    const confirmed = await confirmDialog({
+      title: `${name}: ${what}?`,
+      message: `${plural(total, 'item')} went to ${vendorName(openRecord.vendorId)} today. The batch moves on to At vendor and can’t be changed until it’s back.`,
+      confirmLabel: `Confirm ${what}`,
+    });
+    if (!confirmed) return;
+    try {
+      await sendRecord.mutateAsync({ id: openRecord.id, sentDate: toDayString(new Date()) });
+    } catch {
+      return;
+    }
+    toast.success(`${name} ${what}: at ${vendorName(openRecord.vendorId)}`);
+  };
+
+  if (step === 'send') {
+    return <SendSteps batch={batch} order={order} clientJob={job} clientName={client?.name} busy={createRecord.isPending || sendRecord.isPending} onSubmit={sendToVendor} onCancel={() => setStep('list')} />;
+  }
 
   if (step === 'split') {
     return <SplitSteps batch={batch} nextCode={nextCode} busy={splitOff.isPending} onSubmit={split} onCancel={() => setStep('list')} />;
@@ -274,10 +326,25 @@ export default function InspectionBatchItems() {
           .join(' · ')}
         badge={<Badge tone={BATCH_STATUS_TONES[batch.status]}>{batchStatusLabel(batch.status)}</Badge>}
       />
-      {counted && (
-        <p className="rounded-2xl border border-warning-500/50 bg-warning-500/10 p-3 text-sm text-warning-200">
-          {name} has already been counted ({batchStatusLabel(batch.status)}). Changes here correct its count.
+      {atVendor ? (
+        <p className="flex items-center gap-2 rounded-2xl border border-warning-500/50 bg-warning-500/10 p-3 text-sm text-warning-200">
+          <Lock className="h-4 w-4 shrink-0" />
+          {openRecord
+            ? `At ${vendorName(openRecord.vendorId)}${openRecord.sentDate ? ` since ${formatDueDate(openRecord.sentDate)}` : ''}${openRecord.expectedBackDate ? `, expected back ${formatDueDate(openRecord.expectedBackDate)}` : ''}. `
+            : 'With the vendor. '}
+          Its items can’t be changed until it’s back.
         </p>
+      ) : toVendor && openRecord ? (
+        <p className="rounded-2xl border border-warning-500/50 bg-warning-500/10 p-3 text-sm text-warning-200">
+          Going to {vendorName(openRecord.vendorId)}: {openRecord.goingOut === 'we-deliver' ? 'we deliver it' : 'they collect it'}
+          {openRecord.goingOutDate ? ` ${openRecord.goingOutDate === toDayString(new Date()) ? 'today' : formatDueDate(openRecord.goingOutDate)}` : ''}. Confirm when it’s gone.
+        </p>
+      ) : (
+        counted && (
+          <p className="rounded-2xl border border-warning-500/50 bg-warning-500/10 p-3 text-sm text-warning-200">
+            {name} has already been counted ({batchStatusLabel(batch.status)}). Changes here correct its count.
+          </p>
+        )
       )}
 
 
@@ -288,32 +355,40 @@ export default function InspectionBatchItems() {
             const lineServices = [...(line.loadServiceIds ?? []), ...line.serviceIds].map((id) => serviceNames.get(id)).filter(Boolean);
             return (
               <div key={line.id} className="flex min-h-[72px] items-center gap-3 rounded-2xl border border-accent-500 bg-gradient-to-r from-brand-900/80 to-brand-500/90 p-4">
-                {/* Tap the number to change just the quantity, in a popup (James, 2026-12-07) */}
-                <button
-                  type="button"
-                  aria-label={`Change how many: ${lineName(line)}`}
-                  title="Change how many"
-                  onClick={() => setQuantityOf(line)}
-                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-accent-300 bg-accent-600 text-lg font-bold text-white transition hover:bg-accent-500 active:scale-95"
-                >
-                  {line.quantity}
-                </button>
+                {/* Tap the number to change just the quantity, in a popup (James, 2026-12-07); not while At vendor */}
+                {atVendor ? (
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent-600 text-lg font-bold text-white">{line.quantity}</div>
+                ) : (
+                  <button
+                    type="button"
+                    aria-label={`Change how many: ${lineName(line)}`}
+                    title="Change how many"
+                    onClick={() => setQuantityOf(line)}
+                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-accent-300 bg-accent-600 text-lg font-bold text-white transition hover:bg-accent-500 active:scale-95"
+                  >
+                    {line.quantity}
+                  </button>
+                )}
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-lg font-medium text-white">{lineName(line)}</p>
                   {lineServices.length > 0 && <p className="truncate text-sm text-accent-300">{lineServices.join(' · ')}</p>}
                 </div>
-                <SquareButton
-                  label={`Change ${lineName(line)}`}
-                  onClick={() => {
-                    setEditing(line);
-                    setStep('item');
-                  }}
-                >
-                  <Pencil className="h-5 w-5" />
-                </SquareButton>
-                <SquareButton label={`Remove ${lineName(line)}`} onClick={() => remove(line)}>
-                  <Trash2 className="h-5 w-5" />
-                </SquareButton>
+                {!atVendor && (
+                  <>
+                    <SquareButton
+                      label={`Change ${lineName(line)}`}
+                      onClick={() => {
+                        setEditing(line);
+                        setStep('item');
+                      }}
+                    >
+                      <Pencil className="h-5 w-5" />
+                    </SquareButton>
+                    <SquareButton label={`Remove ${lineName(line)}`} onClick={() => remove(line)}>
+                      <Trash2 className="h-5 w-5" />
+                    </SquareButton>
+                  </>
+                )}
               </div>
             );
           })}
@@ -352,28 +427,44 @@ export default function InspectionBatchItems() {
         />
       )}
 
-      <TouchButton
-        icon={Plus}
-        variant="secondary"
-        wide
-        onClick={() => {
-          setEditing(null);
-          setStep('item');
-        }}
-      >
-        Add {lines.length ? 'another' : 'an'} item
-      </TouchButton>
-      <TouchButton icon={Boxes} variant="secondary" wide onClick={() => setStep('set')}>
-        Add a set
-      </TouchButton>
+      {toVendor &&
+        (openRecord ? (
+          openRecord.status === 'to-send' && (
+            <TouchButton icon={PackageCheck} wide disabled={sendRecord.isPending} onClick={confirmGone}>
+              {openRecord.goingOut === 'we-deliver' ? 'Confirm delivered' : 'Confirm collected'}
+            </TouchButton>
+          )
+        ) : (
+          <TouchButton icon={Send} wide disabled={lines.length === 0 || outsourcing.isLoading} onClick={() => setStep('send')}>
+            Send to vendor
+          </TouchButton>
+        ))}
+      {!fixed && (
+        <>
+          <TouchButton
+            icon={Plus}
+            variant="secondary"
+            wide
+            onClick={() => {
+              setEditing(null);
+              setStep('item');
+            }}
+          >
+            Add {lines.length ? 'another' : 'an'} item
+          </TouchButton>
+          <TouchButton icon={Boxes} variant="secondary" wide onClick={() => setStep('set')}>
+            Add a set
+          </TouchButton>
+        </>
+      )}
       {counted ? (
         <>
-          {lines.length > 0 && (
+          {lines.length > 0 && !fixed && (
             <TouchButton icon={Scissors} variant="secondary" wide onClick={() => setStep('split')}>
               Split items off
             </TouchButton>
           )}
-          <TouchButton icon={ArrowRight} wide to={orderPage}>
+          <TouchButton icon={ArrowRight} wide variant={toVendor ? 'secondary' : 'primary'} to={orderPage}>
             Done
           </TouchButton>
         </>

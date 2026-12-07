@@ -2,7 +2,7 @@ import { collection, doc, getDocs, orderBy, query, runTransaction, where } from 
 import { db } from './firebase/config';
 import { AppError, createCrudService, currentUserStamp, friendlyError, listWhere, updatedFields } from './firebase/crud';
 import type { RecordChanges } from './firebase/crud';
-import type { Batch, BatchItemLine, BatchService, SubBatchReason } from '../types/batch_interface';
+import type { Batch, BatchItemLine, BatchService, BatchStatus, SubBatchReason } from '../types/batch_interface';
 import type { WorkOrder } from '../types/work_order_interface';
 import {
   BATCH_STATUS_OPTIONS,
@@ -102,6 +102,11 @@ export const batchService = {
   // Batches still being sorted (Laundry app → Inspection → Continue an order): one query on status, no index needed
   async getSorting(): Promise<Batch[]> {
     return listWhere<Batch>('batches', 'status', 'sorting', 'load the batches being sorted');
+  },
+
+  // Every batch at one status (Inspection → Counted, Outsourcing: James, 2026-12-07): one query, no index needed
+  async getWithStatus(status: BatchStatus): Promise<Batch[]> {
+    return sortBatches(await listWhere<Batch>('batches', 'status', status, 'load the batches'));
   },
 
   // Copy a previous work order: makes the same batches (name, colour, loads, services, item lines with last time's

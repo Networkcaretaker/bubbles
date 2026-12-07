@@ -15,6 +15,7 @@ import {
   toPrice,
   unitHasNoPrice,
 } from '../../functions/catalog_functions';
+import { numberToText, toPositiveWholeNumber } from '../../functions/shared_functions';
 
 // ---------- Details: name, category, status, description (also used to add a service) ----------
 
@@ -144,6 +145,7 @@ export function ServicePricesForm({ initial, onSubmit, onCancel, submitting }: S
 export interface ServiceProviderValues {
   provider: ServiceProvider;
   defaultVendorId: string | null;
+  vendorTurnaroundDays: number | null; // Days the default vendor usually takes (James, 2026-12-07)
 }
 
 interface ServiceProviderFormProps extends SectionFormProps<ServiceProviderValues> {
@@ -153,6 +155,8 @@ interface ServiceProviderFormProps extends SectionFormProps<ServiceProviderValue
 export function ServiceProviderForm({ initial, vendors, onSubmit, onCancel, submitting }: ServiceProviderFormProps) {
   const [provider, setProvider] = useState<ServiceProvider>(initial.provider);
   const [vendorId, setVendorId] = useState(initial.defaultVendorId ?? '');
+  const [days, setDays] = useState(numberToText(initial.vendorTurnaroundDays));
+  const [daysError, setDaysError] = useState<string>();
 
   // Active vendors, plus the current one if it has been set to inactive
   const vendorOptions = vendors
@@ -161,8 +165,15 @@ export function ServiceProviderForm({ initial, vendors, onSubmit, onCancel, subm
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    // In-house services never keep a vendor
-    await onSubmit({ provider, defaultVendorId: provider === 'outsourced' && vendorId ? vendorId : null });
+    const outsourced = provider === 'outsourced';
+    const parsed = toPositiveWholeNumber(days);
+    if (outsourced && days.trim() && parsed === null) {
+      setDaysError('Enter a number of days above 0, or leave it empty');
+      return;
+    }
+    setDaysError(undefined);
+    // In-house services never keep a vendor or turnaround
+    await onSubmit({ provider, defaultVendorId: outsourced && vendorId ? vendorId : null, vendorTurnaroundDays: outsourced ? parsed : null });
   };
 
   return (
@@ -177,6 +188,13 @@ export function ServiceProviderForm({ initial, vendors, onSubmit, onCancel, subm
           </Field>
         )}
       </FieldRow>
+      {provider === 'outsourced' && (
+        <FieldRow>
+          <Field label="Turnaround (days)" error={daysError} hint="How long the vendor usually takes for this service. Empty: the vendor's usual turnaround">
+            <Input inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} aria-invalid={Boolean(daysError)} />
+          </Field>
+        </FieldRow>
+      )}
       <FormActions onCancel={onCancel} submitting={submitting} />
     </form>
   );

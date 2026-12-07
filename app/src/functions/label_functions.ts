@@ -26,6 +26,9 @@ export const LABEL_FIELD_OPTIONS: Option<LabelField>[] = [
   { value: 'bag', label: 'Bag (Villa Sol 1/3)' },
   { value: 'vendor', label: 'Vendor' },
   { value: 'work-order', label: 'Work order number' },
+  { value: 'batch-number', label: 'Batch number (B7)' },
+  { value: 'order-and-batch', label: 'Work order and batch (WO-0165-B7.1)' },
+  { value: 'item-count', label: 'Item count (2 items)' },
   { value: 'due-date', label: 'Due date' },
   { value: 'text', label: 'Fixed text' },
 ];
@@ -37,7 +40,7 @@ export const FIELDS_FOR_KIND: Record<LabelKind, LabelField[]> = {
   package: ['client-and-job', 'client', 'client-job', 'batch', 'package', 'package-count', 'work-order', 'due-date', 'text'],
   stain: ['client-and-job', 'client', 'client-job', 'batch', 'package', 'package-count', 'work-order', 'due-date', 'text'],
   'intake-bag': ['client-and-job', 'client', 'client-job', 'bag', 'work-order', 'due-date', 'text'],
-  vendor: ['client-and-job', 'client', 'client-job', 'batch', 'vendor', 'work-order', 'due-date', 'text'],
+  vendor: ['client-and-job', 'client', 'client-job', 'batch', 'batch-number', 'order-and-batch', 'item-count', 'package-count', 'vendor', 'work-order', 'due-date', 'text'],
   // Not tied to an order: fixed text, and the client for labels made for one
   marketing: ['text', 'client-and-job', 'client', 'client-job'],
 };
@@ -220,6 +223,8 @@ export interface LabelData {
   bag?: string; // "Villa Sol 1/3"
   vendor?: string; // The vendor's name (vendor labels)
   workOrder?: string; // "WO-0012"
+  batchCode?: string; // "B7" / "B7.1" (vendor labels)
+  itemCount?: string; // "2 items" (vendor labels)
   dueDate?: string; // Already formatted, e.g. "Fri, 20 Nov 2026"
 }
 
@@ -233,6 +238,8 @@ export const SAMPLE_LABEL_DATA: LabelData = {
   bag: 'Villa Sol 1/3',
   vendor: 'CleanCo Dry Cleaners',
   workOrder: 'WO-0012',
+  batchCode: 'B7.1',
+  itemCount: '2 items',
   dueDate: 'Fri, 20 Nov 2026',
 };
 
@@ -257,6 +264,12 @@ export function labelLineText(entry: LabelLine, data: LabelData): string {
       return data.vendor ?? '';
     case 'work-order':
       return data.workOrder ?? '';
+    case 'batch-number':
+      return data.batchCode ?? '';
+    case 'item-count':
+      return data.itemCount ?? '';
+    case 'order-and-batch':
+      return [data.workOrder, data.batchCode].filter(Boolean).join('-');
     case 'due-date':
       return data.dueDate ? `Due ${data.dueDate}` : '';
     case 'text':

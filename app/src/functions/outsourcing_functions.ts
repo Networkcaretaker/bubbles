@@ -1,7 +1,7 @@
 import type { Outsourcing, OutsourcingStatus } from '../types/outsourcing_interface';
 import type { Batch } from '../types/batch_interface';
 import type { PricingUnit, Service } from '../types/service_interface';
-import type { VendorPrice } from '../types/vendor_interface';
+import type { Vendor, VendorPrice } from '../types/vendor_interface';
 import type { BadgeTone } from '../components/ui/Badge';
 import { labelFrom } from './shared_functions';
 import type { Option } from './shared_functions';
@@ -52,6 +52,27 @@ export function suggestedVendorId(serviceIds: string[], services: Map<string, Pi
     if (vendorId) return vendorId;
   }
   return '';
+}
+
+// The outsourced services a vendor does (James, 2026-12-07): its default vendor (Done by) is this vendor, or the vendor
+// has a price for it
+export function vendorServiceIds(vendor: Pick<Vendor, 'id' | 'prices'>, services: Pick<Service, 'id' | 'provider' | 'defaultVendorId'>[]): string[] {
+  const priced = new Set((vendor.prices ?? []).map((price) => price.serviceId));
+  return services.filter((service) => serviceProvider(service) === 'outsourced' && (service.defaultVendorId === vendor.id || priced.has(service.id))).map((service) => service.id);
+}
+
+// How many days the vendor should take (James, 2026-12-07): the longest turnaround of the chosen services that this
+// vendor does by default (set on the service's Done by), else the vendor's usual turnaround
+export function turnaroundFor(
+  vendor: Pick<Vendor, 'id' | 'turnaroundDays'> | undefined,
+  serviceIds: string[],
+  services: Map<string, Pick<Service, 'defaultVendorId' | 'vendorTurnaroundDays'>>,
+): number | null {
+  const days = serviceIds
+    .map((id) => services.get(id))
+    .filter((service) => service && vendor && service.defaultVendorId === vendor.id && service.vendorTurnaroundDays)
+    .map((service) => service?.vendorTurnaroundDays as number);
+  return days.length ? Math.max(...days) : (vendor?.turnaroundDays ?? null);
 }
 
 // Expected back: the day it goes + the vendor's usual turnaround (nothing when there's no turnaround)

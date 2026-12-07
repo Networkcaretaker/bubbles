@@ -12,9 +12,12 @@ export type LabelKind = 'package' | 'stain' | 'intake-bag' | 'vendor' | 'marketi
 // What a line of the label shows. 'text' is fixed wording typed into the design (e.g. "STAIN CANNOT BE REMOVED").
 // 'space' is an empty gap between lines: small 2 mm, medium 4 mm, large 6 mm.
 // 'vendor' is the vendor's name (vendor labels).
+// 'batch-number' is the batch's code, "B7" / "B7.1"; 'order-and-batch' the work order's and the batch's together,
+// "WO-0165-B7.1" (James, 2026-12-07: vendor labels). 'item-count' is how many items are in the batch, "2 items"
+// (vendor labels); on a vendor label 'package-count' numbers the labels printed, "1/3".
 // 'package-count' numbers the batch's packages, "3/7" (James, 2026-12-01): across the whole batch, so a missing package
 // shows.
-export type LabelField = 'client-and-job' | 'client' | 'client-job' | 'batch' | 'package' | 'package-count' | 'bag' | 'vendor' | 'work-order' | 'due-date' | 'text' | 'space';
+export type LabelField = 'client-and-job' | 'client' | 'client-job' | 'batch' | 'package' | 'package-count' | 'bag' | 'vendor' | 'work-order' | 'batch-number' | 'order-and-batch' | 'item-count' | 'due-date' | 'text' | 'space';
 
 // 'tiny' for small print like a phone / email footer (James, 2026-11-19)
 export type LabelTextSize = 'tiny' | 'small' | 'medium' | 'large';
