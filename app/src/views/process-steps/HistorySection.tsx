@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Droplets, Flame, Pencil, Shirt, Sparkles, Trash2, Wind } from 'lucide-react';
+import { Check, Droplets, Flame, ListX, Pencil, Play, Shirt, Sparkles, Trash2, Wind } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { Batch } from '../../types/batch_interface';
 import type { ProcessStep, ProcessStepType } from '../../types/process_step_interface';
@@ -48,6 +48,7 @@ export default function HistorySection({ batch }: { batch: Batch }) {
   const { data: batches = [] } = batchHooks.useList();
   const { data: items = [] } = itemHooks.useList();
   const splitOff = batchHooks.useSplitOff();
+  const removeFromQueue = batchHooks.useRemoveFromQueue();
   const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   // Which form is open: a new step of a type, or editing a step
   const [form, setForm] = useState<{ type: ProcessStepType; step?: ProcessStep } | null>(null);
@@ -58,6 +59,24 @@ export default function HistorySection({ batch }: { batch: Batch }) {
   const batchById = useMemo(() => new Map(batches.map((b) => [b.id, b])), [batches]);
 
   const steps = history.data ?? [];
+  // Waiting in a machine's queue (James, 2026-12-07): shown first; starting that kind of step uses what was saved
+  const queue = batch.queue && (batch.status === 'wash-queue' || batch.status === 'dry-queue') ? batch.queue : null;
+  const queuedFor = (type: ProcessStepType) => (queue && queue.kind === type ? queue : null);
+
+  const takeOffQueue = async () => {
+    const confirmed = await confirmDialog({
+      title: `Take ${batchLabel(batch)} out of the queue?`,
+      message: `It goes back to ${batch.status === 'dry-queue' ? 'Washing' : 'Counted'}, and what was saved for the machine is cleared.`,
+      confirmLabel: 'Take it out',
+    });
+    if (!confirmed) return;
+    try {
+      await removeFromQueue.mutateAsync(batch);
+    } catch {
+      return;
+    }
+    toast.success('Taken out of the queue');
+  };
   const canStart = batch.status !== 'rejoined' && (batch.itemLines ?? []).length > 0;
   const dried = loadsDried(batch.id, steps, batch.loads);
   const hasDrySteps = steps.some((step) => step.type === 'dry');
@@ -126,6 +145,35 @@ export default function HistorySection({ batch }: { batch: Batch }) {
 
   return (
     <Section title={`History${steps.length ? ` (${steps.length})` : ''}`}>
+      {/* In a queue: the machine, program, recipe, loads and products saved for it */}
+      {queue && !form && (
+        <div className="space-y-1 border-l-2 border-accent-300 pl-3">
+          <div className="flex items-center gap-2">
+            <Droplets className="h-4 w-4 shrink-0 text-accent-300" aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate font-bold">
+              {queue.kind === 'dry' ? 'Dry' : 'Wash'} queue: {equipmentNames.get(queue.equipmentId) ?? 'Deleted machine'}
+            </span>
+            <Badge tone="accent">Queued</Badge>
+          </div>
+          <p className="text-xs text-accent-100">
+            {[queue.machineProgram, queue.washProgramId ? (programNames.get(queue.washProgramId) ?? 'Deleted recipe') : '', plural(queue.loads, 'load')].filter(Boolean).join(' · ')}
+          </p>
+          {queue.products.length > 0 && <p className="text-xs text-muted-300">{queue.products.map((entry) => formatProductAmount(entry, productNames)).join(', ')}</p>}
+          <p className="text-xs text-muted-300">
+            Queued {formatStepTime(queue.queuedAt)}
+            {queue.queuedBy ? ` by ${queue.queuedBy.name}` : ''}
+          </p>
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Button icon={Play} onClick={() => setForm({ type: queue.kind })}>
+              Start {queue.kind === 'dry' ? 'dry' : 'wash'}
+            </Button>
+            <Button variant="secondary" icon={ListX} onClick={takeOffQueue} loading={removeFromQueue.isPending}>
+              Take out of queue
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* Start the next step */}
       {canStart && !form && (
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
@@ -162,6 +210,7 @@ export default function HistorySection({ batch }: { batch: Batch }) {
               type={form.type}
               initial={form.step}
               batch={batch}
+              queued={form.step ? null : queuedFor(form.type)}
               onSubmit={submit}
               onCancel={() => setForm(null)}
               submitting={startStep.isPending || updateStep.isPending}

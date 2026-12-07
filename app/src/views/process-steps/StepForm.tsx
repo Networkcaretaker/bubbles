@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Trash2 } from 'lucide-react';
 import type { ProcessStep, ProcessStepType, StepBatch } from '../../types/process_step_interface';
-import type { Batch } from '../../types/batch_interface';
+import type { Batch, BatchQueue } from '../../types/batch_interface';
 import type { NewStep } from '../../services/process_step_service';
 import { CheckChip, Choice, Field, FieldRow, FormActions, Input, Select, Textarea } from '../../components/ui/Form';
 import { plural, toggleIn, toPositiveWholeNumber } from '../../functions/shared_functions';
@@ -45,6 +45,7 @@ interface StepFormProps {
   type: ProcessStepType;
   initial?: ProcessStep; // Editing a step; otherwise a new one for `batch`
   batch: Batch; // The batch the form was opened from (always in the step)
+  queued?: BatchQueue | null; // A new step from the batch's queue (James, 2026-12-07): its machine, program, recipe and products
   onSubmit: (values: NewStep) => Promise<void>;
   onCancel: () => void;
   submitting?: boolean;
@@ -52,7 +53,7 @@ interface StepFormProps {
 
 // Start (or log, or edit) a wash, dry, hang dry, iron or treatment step: machine(s), programs, products, the batches
 // in it (with net / tag numbers when they share a machine), who, and when.
-export function StepForm({ type, initial, batch, onSubmit, onCancel, submitting }: StepFormProps) {
+export function StepForm({ type, initial, batch, queued, onSubmit, onCancel, submitting }: StepFormProps) {
   const { data: equipment = [] } = equipmentHooks.useList();
   const { data: washPrograms = [] } = washProgramHooks.useList();
   const { data: products = [] } = productHooks.useList();
@@ -68,12 +69,15 @@ export function StepForm({ type, initial, batch, onSubmit, onCancel, submitting 
   const finishStep = processStepHooks.useFinish();
 
   // What the operator has chosen. null = not chosen yet, so a new step shows the suggestion instead.
-  const [equipmentChoice, setEquipmentChoice] = useState<string[] | null>(initial ? initial.equipmentIds : null);
-  const [programChoice, setProgramChoice] = useState<string | null>(initial ? initial.machineProgram : null);
-  const [recipeChoice, setRecipeChoice] = useState<string | null>(initial ? (initial.washProgramId ?? '') : null);
-  const [productRows, setProductRows] = useState<AmountRow[]>(toAmountRows(initial?.products ?? []));
-  // Until someone changes the products by hand, they follow the recipe and the loads (an existing step keeps its own)
-  const [productsEdited, setProductsEdited] = useState(Boolean(initial));
+  // From the queue (a new step only): what was saved there is the starting choice, products included
+  const fromQueue = !initial && queued ? queued : null;
+  const [equipmentChoice, setEquipmentChoice] = useState<string[] | null>(initial ? initial.equipmentIds : fromQueue ? [fromQueue.equipmentId] : null);
+  const [programChoice, setProgramChoice] = useState<string | null>(initial ? initial.machineProgram : fromQueue ? fromQueue.machineProgram : null);
+  const [recipeChoice, setRecipeChoice] = useState<string | null>(initial ? (initial.washProgramId ?? '') : fromQueue ? (fromQueue.washProgramId ?? '') : null);
+  const [productRows, setProductRows] = useState<AmountRow[]>(toAmountRows(initial?.products ?? fromQueue?.products ?? []));
+  // Until someone changes the products by hand, they follow the recipe and the loads (an existing step, or one from
+  // the queue, keeps its own)
+  const [productsEdited, setProductsEdited] = useState(Boolean(initial || fromQueue));
   const [batches, setBatches] = useState<StepBatch[]>(initial?.batches ?? [{ batchId: batch.id, workOrderId: batch.workOrderId, tag: batch.tag ?? '' }]);
   const [dryLoads, setDryLoads] = useState<Record<string, string>>({}); // Typed loads per batch (dry steps)
   const [dryByDays, setDryByDays] = useState<'1' | '2'>(() => {

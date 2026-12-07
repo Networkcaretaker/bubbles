@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import { createCrudHooks } from './createCrudHooks';
 import { batchService } from '../services/batch_service';
-import type { BatchItemLine, BatchStatus, SubBatchReason } from '../types/batch_interface';
+import type { Batch, BatchItemLine, BatchStatus, SubBatchReason } from '../types/batch_interface';
 import type { LineMove } from '../functions/batch_functions';
 
 const crud = createCrudHooks('batches', batchService);
@@ -43,6 +43,20 @@ export const batchHooks = {
   useCreate() {
     const queryClient = useQueryClient();
     return useMutation({ mutationFn: batchService.create, onSuccess: () => refresh(queryClient) });
+  },
+
+  // Into a machine's queue, and out again (James, 2026-12-07)
+  useAddToQueue() {
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationFn: ({ batchId, queue }: { batchId: string; queue: Parameters<typeof batchService.addToQueue>[1] }) => batchService.addToQueue(batchId, queue),
+      onSuccess: () => refresh(queryClient),
+    });
+  },
+
+  useRemoveFromQueue() {
+    const queryClient = useQueryClient();
+    return useMutation({ mutationFn: (batch: Pick<Batch, 'id' | 'status'>) => batchService.removeFromQueue(batch), onSuccess: () => refresh(queryClient) });
   },
 
   useUpdate() {

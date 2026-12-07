@@ -2,7 +2,7 @@ import { collection, doc, getDocs, orderBy, query, runTransaction, where } from 
 import { db } from './firebase/config';
 import { AppError, createCrudService, currentUserStamp, friendlyError, listWhere, updatedFields } from './firebase/crud';
 import type { RecordChanges } from './firebase/crud';
-import type { Batch, BatchItemLine, BatchService, BatchStatus, SubBatchReason } from '../types/batch_interface';
+import type { Batch, BatchItemLine, BatchQueue, BatchService, BatchStatus, SubBatchReason } from '../types/batch_interface';
 import type { WorkOrder } from '../types/work_order_interface';
 import {
   BATCH_STATUS_OPTIONS,
@@ -102,6 +102,24 @@ export const batchService = {
   // Batches still being sorted (Laundry app → Inspection → Continue an order): one query on status, no index needed
   async getSorting(): Promise<Batch[]> {
     return listWhere<Batch>('batches', 'status', 'sorting', 'load the batches being sorted');
+  },
+
+  // Puts a batch in a machine's queue (James, 2026-12-07): Wash queue (or Dry queue), with the machine, program,
+  // recipe, products and loads; the batch's loads follow. Starting the step later uses these and clears them.
+  async addToQueue(batchId: string, queue: Omit<BatchQueue, 'queuedAt' | 'queuedBy'>): Promise<Batch> {
+    if (!queue.equipmentId) throw new AppError('Choose the machine.', 'invalid');
+    if (!Number.isInteger(queue.loads) || queue.loads < 1) throw new AppError('Loads must be a whole number, 1 or more.', 'invalid');
+    const queuedBy = await currentUserStamp();
+    return batchService.update(batchId, {
+      status: queue.kind === 'dry' ? 'dry-queue' : 'wash-queue',
+      loads: queue.loads,
+      queue: { ...queue, queuedAt: new Date().toISOString(), queuedBy: queuedBy ?? null },
+    });
+  },
+
+  // Takes a batch out of its queue: back to Counted (a wash queue) or Washing (a dry queue)
+  async removeFromQueue(batch: Pick<Batch, 'id' | 'status'>): Promise<Batch> {
+    return batchService.update(batch.id, { status: batch.status === 'dry-queue' ? 'washing' : 'counted', queue: null });
   },
 
   // Every batch at one status (Inspection → Counted, Outsourcing: James, 2026-12-07): one query, no index needed

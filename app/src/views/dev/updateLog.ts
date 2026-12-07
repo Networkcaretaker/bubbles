@@ -16,6 +16,22 @@ export const updates: UpdateDay[] = [
     date: '2026-12-07',
     items: [
       {
+        area: 'Batches',
+        text: 'Two new batch statuses: Wash queue (waiting for a washing machine) and Dry queue (waiting for a dryer, used later). A queued batch keeps what was chosen for it: the machine, its cycle, the wash recipe, the products and the loads. Starting the wash moves it on to Washing and clears the queue.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Washing → Counted: tap a batch for Split batch (the same split wizard as Inspection) or Add to washing queue, a new wizard: machine (washers in service, with how many batches are already queued), cycle (the machine’s programs), loads, wash recipe (the one for the batch’s items suggested first), products (the recipe’s amounts × loads, changeable), then check. The batch moves to Wash queue.',
+      },
+      {
+        area: 'Batches',
+        text: 'A batch’s History section shows its queue while it’s waiting: machine, cycle, recipe, loads, products, and when and by whom it was queued. Start wash opens the wash form already filled in from the queue (machine, cycle, recipe and products), and Take out of queue sends it back to Counted.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Dashboard has two new buttons after Inspection: Washing and Drying (Drying is coming soon). Washing is also in the menu, and like the other work pages it opens only while you’re working. Washing’s first page has Counted, the counted batches grouped by work order (look only for now: sending them into the wash queues comes next), and Machines, coming soon, for each washing machine and its queue.',
+      },
+      {
         area: 'Apps',
         text: 'Laundry app → Inspection → a To vendor batch: Send to vendor opens a step-by-step wizard, based on the admin’s Outsourcing form: vendor (the usual one for the services first), services, going out (vendor collects or we deliver), when (now or a later day), coming back with the expected back day (from the vendor’s turnaround), then a check with their reference. Now sends it straight away (At vendor). Later saves it for that day, and the batch then has a Confirm collected (or Confirm delivered) button for when it goes.',
       },

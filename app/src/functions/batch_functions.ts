@@ -13,7 +13,9 @@ export const BATCH_STATUS_OPTIONS: Option<BatchStatus>[] = [
   { value: 'sorting', label: 'Sorting' },
   { value: 'counted', label: 'Counted' },
   { value: 'treatment', label: 'Treatment' },
+  { value: 'wash-queue', label: 'Wash queue' },
   { value: 'washing', label: 'Washing' },
+  { value: 'dry-queue', label: 'Dry queue' },
   { value: 'drying', label: 'Drying' },
   { value: 'ironing', label: 'Ironing' },
   { value: 'to-vendor', label: 'To vendor' },
@@ -26,7 +28,9 @@ export const BATCH_STATUS_TONES: Record<BatchStatus, BadgeTone> = {
   sorting: 'muted',
   counted: 'brand',
   treatment: 'warning',
+  'wash-queue': 'accent',
   washing: 'purple',
+  'dry-queue': 'accent',
   drying: 'purple',
   ironing: 'warning',
   'to-vendor': 'warning',
@@ -46,6 +50,7 @@ export const batchStatusLabel = (status?: BatchStatus) => labelFrom([...BATCH_ST
 // goes to Packing, and At vendor comes back to Packing.
 export function nextBatchStatus(status: BatchStatus): BatchStatus | undefined {
   if (status === 'counted' || status === 'treatment') return 'washing';
+  if (status === 'washing') return 'drying'; // The dry queue is set by queueing, not as the usual next status
   if (status === 'ironing' || status === 'at-vendor') return 'packing';
   const index = BATCH_STATUS_OPTIONS.findIndex((option) => option.value === status);
   return index === -1 ? undefined : BATCH_STATUS_OPTIONS[index + 1]?.value;

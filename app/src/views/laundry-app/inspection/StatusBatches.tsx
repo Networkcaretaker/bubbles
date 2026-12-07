@@ -25,9 +25,13 @@ const PAGES: Partial<Record<BatchStatus, { title: string; subtitle: string; icon
 // Laundry app → Inspection → Counted / Outsourcing (James, 2026-12-07): every batch at one status. Counted batches are
 // grouped by work order (soonest due first); To vendor ones are one list, soonest due first, with their work order on
 // each card. A batch opens its item count page (check or correct the count, split items off).
-export default function InspectionStatusBatches({ status }: { status: BatchStatus }) {
+// from="washing" (Washing → Counted, James 2026-12-07): the same list, Back to Washing, and a batch opens Washing's
+// batch page (Split batch, Add to washing queue).
+export default function InspectionStatusBatches({ status, from = 'inspection' }: { status: BatchStatus; from?: 'inspection' | 'washing' }) {
   const { staffId } = useParams<{ staffId: string }>();
   const inspection = `/laundry-app/${staffId}/inspection`;
+  const backTo = `/laundry-app/${staffId}/${from}`;
+
   const page = PAGES[status] ?? { title: batchStatusLabel(status), subtitle: '', icon: CheckCheck, empty: 'No batches' };
   const byOrder = status === 'counted';
 
@@ -66,7 +70,7 @@ export default function InspectionStatusBatches({ status }: { status: BatchStatu
     return (
       <BatchCard
         key={batch.id}
-        to={`${inspection}/continue/${batch.workOrderId}/batch/${batch.id}`}
+        to={from === 'washing' ? `${backTo}/batch/${batch.id}` : `${inspection}/continue/${batch.workOrderId}/batch/${batch.id}`}
         label={batchLabel(batch)}
         detail={detail}
         badge={<Badge tone={BATCH_STATUS_TONES[batch.status]}>{batchStatusLabel(batch.status)}</Badge>}
@@ -83,7 +87,7 @@ export default function InspectionStatusBatches({ status }: { status: BatchStatu
   }
 
   return (
-    <AppPage title={page.title} icon={page.icon} back={inspection} subtitle={<p className="truncate text-xs font-medium text-accent-300">{page.subtitle}</p>}>
+    <AppPage title={page.title} icon={page.icon} back={backTo} subtitle={<p className="truncate text-xs font-medium text-accent-300">{page.subtitle}</p>}>
       {(batches ?? []).length > 0 && <SearchBox value={search} onChange={setSearch} placeholder="Search batch, client, job or WO number…" />}
       {isLoading ? (
         <LoadingState />

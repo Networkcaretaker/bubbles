@@ -1,5 +1,5 @@
 import { useParams } from 'react-router-dom';
-import { Briefcase, Building2, ClipboardList, Clock, Droplets, MessagesSquare, Gauge, Handshake, LayoutDashboard, Layers, Package, PackageOpen, SearchCheck, Shirt, Truck } from 'lucide-react';
+import { Briefcase, Building2, ClipboardList, Clock, Droplets, MessagesSquare, Gauge, Handshake, LayoutDashboard, Layers, Package, PackageOpen, SearchCheck, Shirt, Truck, WashingMachine, Wind } from 'lucide-react';
 import { AppPage, TouchCard, TouchGrid } from '../../components/apps/Touch';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { Badge } from '../../components/ui/Badge';
@@ -61,6 +61,9 @@ export default function StaffDashboard() {
           <TouchGrid>
             <TouchCard to={`${base}/booking-in`} title="Booking In" subtitle="New work orders" icon={PackageOpen} disabled={locked} />
             <TouchCard to={`${base}/inspection`} title="Inspection" subtitle="Sort orders into batches" icon={SearchCheck} disabled={locked} />
+            {/* Washing and Drying (James, 2026-12-07): Washing is the app's own flow (washing/); Drying comes later */}
+            <TouchCard to={`${base}/washing`} title="Washing" subtitle="Counted batches and wash queues" icon={WashingMachine} disabled={locked} />
+            <TouchCard title="Drying" subtitle="Batches in the dryers" icon={Wind} soon />
             <TouchCard to={`${base}/batches?status=treatment`} title="Treatment" subtitle="Batches in stain treatment" icon={Droplets} disabled={locked} />
             <TouchCard to={`${base}/machines`} title="Machines" subtitle="Washers and dryers" icon={Gauge} disabled={locked} />
             <TouchCard to={`${base}/batches?status=ironing`} title="Ironing" subtitle="Batches being ironed" icon={Shirt} disabled={locked} />

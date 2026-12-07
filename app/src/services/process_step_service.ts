@@ -42,13 +42,13 @@ export const processStepService = {
   },
 
   // Sets the step's batches to the status for its type, and updates their work orders (e.g. a re-wash moves a Ready
-  // order back to Processing)
+  // order back to Processing). A batch that was waiting in a queue leaves it (James, 2026-12-07).
   async moveBatches(step: Pick<ProcessStep, 'type' | 'batches'>): Promise<void> {
     const status = BATCH_STATUS_FOR_STEP[step.type];
     try {
       const write = writeBatch(db);
       const now = new Date().toISOString();
-      step.batches.forEach((entry) => write.update(doc(db, 'batches', entry.batchId), { status, ...updatedFields(now) }));
+      step.batches.forEach((entry) => write.update(doc(db, 'batches', entry.batchId), { status, queue: null, ...updatedFields(now) }));
       await write.commit();
     } catch (error) {
       throw friendlyError("move the batches' status", error);

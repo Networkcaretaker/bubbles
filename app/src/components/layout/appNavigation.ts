@@ -1,5 +1,5 @@
 import { matchPath } from 'react-router-dom';
-import { Briefcase, Building2, ClipboardList, Clock, LayoutDashboard, Layers, MessagesSquare, PackageOpen, SearchCheck } from 'lucide-react';
+import { Briefcase, Building2, ClipboardList, Clock, LayoutDashboard, Layers, MessagesSquare, PackageOpen, SearchCheck, WashingMachine } from 'lucide-react';
 import type { NavGroup, NavItem } from './navigation';
 
 // Laundry app and Client app (Feature Phase 9). Inside an app (/client-app/{clientId}…, /laundry-app/{staffId}…) the
@@ -68,6 +68,7 @@ export function appContext(pathname: string): AppContext | null {
           items: [
             { name: 'Booking In', href: `${base}/booking-in`, icon: PackageOpen, pinned: true, needsWork: true },
             { name: 'Inspection', href: `${base}/inspection`, icon: SearchCheck, pinned: true, needsWork: true },
+            { name: 'Washing', href: `${base}/washing`, icon: WashingMachine, needsWork: true },
           ],
         },
         {

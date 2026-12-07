@@ -306,6 +306,12 @@ Decisions (James, 2026-12-03):
 - [ ] Later: show the planned going-out day on the app's Outsourcing list; cancel or change
       a record that's still To send from the app; coming back (returned, checked) in the app; logistics
       (our deliveries and collections)
+- [x] **Washing** (James, 2026-12-07): Dashboard Washing (Drying a placeholder) and menu link. Washing step 1: Counted
+      (by work order) and Machines (placeholder). A Counted batch: Split batch (SplitSteps) or Add to washing queue
+      (QueueSteps: machine → cycle → loads → recipe → products → check). Statuses **Wash queue** / **Dry queue**;
+      `batch.queue` (machine, program, recipe, products, loads, queued at / by) cleared when a step starts. Admin
+      batch History: the queue, Start wash (StepForm filled from the queue), Take out of queue
+- [ ] Washing → Machines: each washer and its queue, Start wash from the app; the dry queue
 - [ ] Batches split before 2026-12-07 keep their old statuses (e.g. B7 Counted with no items, B7.1 Counted) unless
       fixed by hand or a one-off script
 - [ ] Treatment section (later, James): what happens to the Treatment sub-batches; outsourcing records for

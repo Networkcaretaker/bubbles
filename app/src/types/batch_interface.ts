@@ -1,5 +1,6 @@
 import type { CreatedBy, PricingUnit, Timestamp } from './shared_interface';
 import type { ItemSize } from './item_interface';
+import type { ProductAmount } from './product_interface';
 import type { Note } from './note_interface';
 
 // sorting → counted → (treatment) → washing → drying → ironing → packing → ready. Starting a process step moves its
@@ -9,7 +10,36 @@ import type { Note } from './note_interface';
 // 'to-vendor' (James, 2026-12-07): waiting to be sent to a vendor; a sub-batch split off for Outsourcing starts here.
 // 'split' (James, 2026-12-07): a main batch whose items have all been split off into sub-batches; set and cleared
 // automatically (back to Counted when items come back or are added). Not active work, like 'rejoined'.
-export type BatchStatus = 'sorting' | 'counted' | 'treatment' | 'washing' | 'drying' | 'ironing' | 'to-vendor' | 'at-vendor' | 'packing' | 'ready' | 'rejoined' | 'split';
+// 'wash-queue' / 'dry-queue' (James, 2026-12-07): waiting for a machine, with `queue` saying which and how. Starting
+// the wash (or dry) step moves it on to Washing (Drying) and clears the queue. The dry queue comes later.
+export type BatchStatus =
+  | 'sorting'
+  | 'counted'
+  | 'treatment'
+  | 'wash-queue'
+  | 'washing'
+  | 'dry-queue'
+  | 'drying'
+  | 'ironing'
+  | 'to-vendor'
+  | 'at-vendor'
+  | 'packing'
+  | 'ready'
+  | 'rejoined'
+  | 'split';
+
+// A batch waiting for a machine (James, 2026-12-07): saved on the batch while it's at Wash queue (later Dry queue),
+// and used to fill in the wash step's form when it starts. A machine's queue = its batches at that status, oldest first.
+export interface BatchQueue {
+  kind: 'wash' | 'dry';
+  equipmentId: string; // The machine
+  machineProgram: string; // The machine's own program (cycle), by name, or ''
+  washProgramId: string | null; // Our wash recipe
+  products: ProductAmount[]; // In total for the loads (the recipe's per-load amounts × loads, changeable)
+  loads: number;
+  queuedAt: string; // ISO date-time
+  queuedBy?: CreatedBy | null;
+}
 
 // Why items were split off into a sub-batch
 export type SubBatchReason = 'stain-treatment' | 'hang-drying' | 'outsourcing' | 'other';
@@ -59,6 +89,7 @@ export interface Batch {
   reason?: SubBatchReason | null;
   lastSubNumber?: number; // On a main batch: last sub-batch number used
   status: BatchStatus;
+  queue?: BatchQueue | null; // While at Wash queue / Dry queue (James, 2026-12-07)
   colour?: BatchColour | null;
   bagNumbers: number[]; // The work order's bags it came from, e.g. [1, 2] = "Villa Sol 1/3" and "2/3"
   loads?: number | null; // Size, for per-load services and choosing machines
