@@ -6,7 +6,10 @@ import type { Note } from './note_interface';
 // batches on (wash → washing, dry / hang dry → drying, iron → ironing, treatment → treatment); staff can also set it.
 // 'rejoined' is only for a sub-batch whose items have all gone back to its main batch (kept as history).
 // 'at-vendor' while it's out with a vendor (Phase 7): set when its outsourcing record is sent, then on to packing.
-export type BatchStatus = 'sorting' | 'counted' | 'treatment' | 'washing' | 'drying' | 'ironing' | 'at-vendor' | 'packing' | 'ready' | 'rejoined';
+// 'to-vendor' (James, 2026-12-07): waiting to be sent to a vendor; a sub-batch split off for Outsourcing starts here.
+// 'split' (James, 2026-12-07): a main batch whose items have all been split off into sub-batches; set and cleared
+// automatically (back to Counted when items come back or are added). Not active work, like 'rejoined'.
+export type BatchStatus = 'sorting' | 'counted' | 'treatment' | 'washing' | 'drying' | 'ironing' | 'to-vendor' | 'at-vendor' | 'packing' | 'ready' | 'rejoined' | 'split';
 
 // Why items were split off into a sub-batch
 export type SubBatchReason = 'stain-treatment' | 'hang-drying' | 'outsourcing' | 'other';

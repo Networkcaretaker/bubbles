@@ -2,13 +2,14 @@ import { useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { Droplets, Handshake, Layers, Package, PackageOpen, Plus, Shirt } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { WorkOnly } from '../../../components/apps/WorkOnly';
 import { AppPage, TouchButton } from '../../../components/apps/Touch';
 import { Badge } from '../../../components/ui/Badge';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/States';
 import { batchHooks } from '../../../hooks/batchHooks';
 import { workOrderHooks } from '../../../hooks/workOrderHooks';
 import { clientHooks, clientJobHooks } from '../../../hooks/clientHooks';
-import { BATCH_STATUS_OPTIONS, BATCH_STATUS_TONES, batchLabel, batchStatusLabel, batchSummary, isActiveBatch } from '../../../functions/batch_functions';
+import { BATCH_STATUS_OPTIONS, BATCH_STATUS_TONES, batchLabel, batchStatusLabel, batchSummary, isActiveBatch, splitNote } from '../../../functions/batch_functions';
 import { isHandedOver, workOrderName, workOrderNumber } from '../../../functions/work_order_functions';
 import { matchesSearch } from '../../../lib/search';
 import type { Batch, BatchStatus } from '../../../types/batch_interface';
@@ -58,18 +59,23 @@ export default function AppBatches() {
 
   const card = (batch: Batch) => {
     const its = orderOf(batch);
-    const summary = batchSummary(batch, its?.bagsCount);
+    // A split shows on both (James, 2026-12-07): "Outsourcing · from B7" first on a sub-batch, "1 split to B7.1" last on its main batch
+    const note = splitNote(batch, batches ?? []);
+    const summary = (batch.parentBatchId ? [note, batchSummary(batch, its?.bagsCount)] : [batchSummary(batch, its?.bagsCount), note]).filter(Boolean).join(' · ');
     const detail = orderId ? summary : [its && workOrderNumber(its), nameOf(batch), summary].filter(Boolean).join(' · ');
-    return (
+    const link = batch.status === 'sorting';
+    const batchCard = (
       <BatchCard
         key={batch.id}
         // At Sorting: opens Inspection's item count for it (James, 2026-12-06); other statuses have no link yet
-        to={batch.status === 'sorting' ? `${base}/inspection/continue/${batch.workOrderId}/batch/${batch.id}` : undefined}
+        to={link ? `${base}/inspection/continue/${batch.workOrderId}/batch/${batch.id}` : undefined}
         label={batchLabel(batch)}
         detail={detail}
         badge={<Badge tone={isActiveBatch(batch) ? BATCH_STATUS_TONES[batch.status] : 'muted'}>{batchStatusLabel(batch.status)}</Badge>}
       />
     );
+    // Opening one needs the staff member working (James, 2026-12-06): else the Timeclock popup
+    return link ? <WorkOnly key={batch.id}>{batchCard}</WorkOnly> : batchCard;
   };
 
   const step = status ? STEP_PAGES[status] : undefined;
@@ -96,7 +102,7 @@ export default function AppBatches() {
     ) : undefined;
 
   return (
-    <AppPage title={title} icon={step?.icon ?? Layers} back={back} subtitle={<p className="truncate text-xs font-medium text-accent-300">{subtitle}</p>} buttons={addButton}>
+    <AppPage title={title} icon={step?.icon ?? Layers} back={back} subtitle={<p className="truncate text-xs font-medium text-accent-300">{subtitle}</p>} buttons={addButton && <WorkOnly>{addButton}</WorkOnly>}>
       <SearchBox value={search} onChange={setSearch} placeholder={orderId ? 'Search batches…' : 'Search batch, client, job or WO number…'} />
       {isLoading ? (
         <LoadingState />
@@ -105,13 +111,13 @@ export default function AppBatches() {
       ) : !shown.length ? (
         <EmptyState icon={Layers} title={search ? 'No batches match your search' : orderId ? 'No batches yet' : 'No batches here right now'} />
       ) : orderId || status ? (
-        <div className="space-y-3">{shown.map(card)}</div>
+        <div className="flex flex-col gap-3">{shown.map(card)}</div>
       ) : (
         BATCH_STATUS_OPTIONS.filter((option) => option.value !== 'ready').map(({ value, label }) => {
           const group = shown.filter((batch) => batch.status === value);
           if (!group.length) return null;
           return (
-            <div key={value} className="space-y-3">
+            <div key={value} className="flex flex-col gap-3">
               <GroupTitle title={label} count={group.length} />
               {group.map(card)}
             </div>

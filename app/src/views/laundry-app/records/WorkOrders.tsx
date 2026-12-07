@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { ClipboardList, FilePlus } from 'lucide-react';
+import { WorkOnly } from '../../../components/apps/WorkOnly';
 import { AppPage, TileGrid, TouchButton } from '../../../components/apps/Touch';
 import { Tile } from '../../../components/ui/Card';
 import { Badge } from '../../../components/ui/Badge';
@@ -40,17 +41,19 @@ export default function AppWorkOrders() {
     .filter((order) => isHandedOver(order.status))
     .sort((a, b) => (b.dateHandedOver ?? '').localeCompare(a.dateHandedOver ?? '') || (b.number ?? 0) - (a.number ?? 0));
 
+  // Opening an order needs the staff member working (James, 2026-12-06): else the Timeclock popup
   const tile = (order: WorkOrder) => (
-    <Tile
-      key={order.id}
-      // A Scheduled order has no batches yet: it opens in Booking In, step 2 (James, 2026-12-06)
-      to={order.status === 'scheduled' ? `${base}/booking-in/${order.id}` : jobId ? `${here}/orders/${order.id}` : `${here}/${order.id}`}
-      overline={jobId ? undefined : clientNames.get(order.clientId)}
-      title={jobId ? workOrderNumber(order) : nameOf(order)}
-      subtitle={jobId ? order.reference : `${workOrderNumber(order)} · ${order.reference}`}
-      avatar={<JobIcon job={{ jobType: jobById.get(order.clientJobId)?.jobType ?? 'residential' }} />}
-      badge={isHandedOver(order.status) ? <Badge tone={WORK_ORDER_STATUS_TONES[order.status]}>{workOrderStatusLabel(order.status)}</Badge> : <DueCountdown order={order} />}
-    />
+    <WorkOnly key={order.id}>
+      <Tile
+        // A Scheduled order has no batches yet: it opens in Booking In, step 2 (James, 2026-12-06)
+        to={order.status === 'scheduled' ? `${base}/booking-in/${order.id}` : jobId ? `${here}/orders/${order.id}` : `${here}/${order.id}`}
+        overline={jobId ? undefined : clientNames.get(order.clientId)}
+        title={jobId ? workOrderNumber(order) : nameOf(order)}
+        subtitle={jobId ? order.reference : `${workOrderNumber(order)} · ${order.reference}`}
+        avatar={<JobIcon job={{ jobType: jobById.get(order.clientJobId)?.jobType ?? 'residential' }} />}
+        badge={isHandedOver(order.status) ? <Badge tone={WORK_ORDER_STATUS_TONES[order.status]}>{workOrderStatusLabel(order.status)}</Badge> : <DueCountdown order={order} />}
+      />
+    </WorkOnly>
   );
 
   return (
@@ -61,18 +64,21 @@ export default function AppWorkOrders() {
       subtitle={<p className="truncate text-xs font-medium text-accent-300">{jobId ? 'Its work orders: choose one to see its batches' : 'Active work orders, every client'}</p>}
       buttons={
         // New work order (James, 2026-12-06): a job's page goes to Booking In's New Order step 3 for that job (new or
-        // clone); the main list opens Booking In's New Order page, which starts by choosing the client
-        jobId ? (
-          job?.clientId && (
-            <TouchButton to={`${base}/booking-in/new/${job.clientId}/${job.id}`} icon={FilePlus}>
+        // clone); the main list opens Booking In's New Order page, which starts by choosing the client. Needs the
+        // staff member working, else the Timeclock popup
+        <WorkOnly>
+          {jobId ? (
+            job?.clientId && (
+              <TouchButton to={`${base}/booking-in/new/${job.clientId}/${job.id}`} icon={FilePlus}>
+                New work order
+              </TouchButton>
+            )
+          ) : (
+            <TouchButton to={`${base}/booking-in/new`} icon={FilePlus}>
               New work order
             </TouchButton>
-          )
-        ) : (
-          <TouchButton to={`${base}/booking-in/new`} icon={FilePlus}>
-            New work order
-          </TouchButton>
-        )
+          )}
+        </WorkOnly>
       }
     >
       <SearchBox value={search} onChange={setSearch} placeholder={jobId ? 'Search WO number…' : 'Search client, job or WO number…'} />

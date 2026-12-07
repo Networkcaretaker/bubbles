@@ -13,6 +13,27 @@ export interface UpdateDay {
 
 export const updates: UpdateDay[] = [
   {
+    date: '2026-12-07',
+    items: [
+      {
+        area: 'Apps',
+        text: 'Laundry app → Inspection → counting a batch’s items: tap the number on an item’s card to change just how many there are, in a small popup with − and +. Before, changing the quantity meant going through every step of Change. The pencil still changes everything else.',
+      },
+      {
+        area: 'Batches',
+        text: 'Two new batch statuses. To vendor: waiting to be sent to a vendor. Items split off for Outsourcing now go straight to To vendor (before, the sub-batch just stayed Counted), and sending them moves them on to At vendor as before. Split: a batch whose items have all been split off into sub-batches. It’s set automatically, is no longer counted as work in progress, and goes back to Counted if items come back or are added.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Inspection: a split now shows on both batches. The main batch’s card counts all its items, including the ones split off, and says where they went, e.g. “1 item · 1 split to B7.1”. The sub-batch’s card says why and where from, e.g. “Outsourcing · from B7”. On the main batch’s count page the split items are still listed, faded and read only, with the sub-batch they’re in; tap one to open that sub-batch.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app: the quantity boxes no longer show the small grey up/down arrows beside the number. The − and + buttons do that job.',
+      },
+    ],
+  },
+  {
     date: '2026-12-06',
     items: [
       {
@@ -30,6 +51,10 @@ export const updates: UpdateDay[] = [
       {
         area: 'Apps',
         text: 'Laundry app → Batches: a batch at Sorting now opens Inspection’s item count for it, from an order’s batches or from the Batches list. Batches at other steps don’t open anything yet; they’ll open their own sections later.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Clients, Client Jobs, Work Orders and Batches can be looked through at any time, but opening a work order or a batch, or any add button (Add client, Add a job, New work order, Add batches), now needs the staff member to be working. Otherwise the same popup as the menu’s Work links appears, with Open Timeclock, so the records pages are no longer a way round the Timeclock.',
       },
       {
         area: 'Apps',

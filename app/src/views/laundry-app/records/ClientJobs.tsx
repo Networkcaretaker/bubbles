@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Briefcase, BriefcaseBusiness } from 'lucide-react';
+import { WorkOnly } from '../../../components/apps/WorkOnly';
 import { AppPage, TileGrid, TouchButton } from '../../../components/apps/Touch';
 import { Tile } from '../../../components/ui/Card';
 import { Badge } from '../../../components/ui/Badge';
@@ -49,10 +50,13 @@ export default function AppClientJobs() {
       subtitle={<p className="truncate text-xs font-medium text-accent-300">{clientId ? 'Their Client Jobs: choose one to see its work orders' : 'Jobs in use, every client'}</p>}
       buttons={
         // A client's page: add a job (James, 2026-12-06: a Prospect has none yet; the first makes them Active)
+        // Adding needs the staff member working, else the Timeclock popup
         clientId && (
-          <TouchButton to={`${here}/new-job`} icon={BriefcaseBusiness}>
-            Add a job
-          </TouchButton>
+          <WorkOnly>
+            <TouchButton to={`${here}/new-job`} icon={BriefcaseBusiness}>
+              Add a job
+            </TouchButton>
+          </WorkOnly>
         )
       }
     >

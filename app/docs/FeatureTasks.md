@@ -287,6 +287,14 @@ Decisions (James, 2026-12-03):
   and on any counted batch. Steps: why (Stain treatment, Outsourcing, Hang drying, Other) → how many of each item
   (counters up to the line's quantity) → check, with an optional name. The admin split code: a sub-batch B1.1… in one
   transaction; Stain treatment starts at Treatment (that's sending items for treatment). Then Split more / Done
+- [x] Batch statuses **To vendor** and **Split** (James, 2026-12-07): an Outsourcing sub-batch starts at To vendor
+      (before At vendor); a main batch with every item split off is Split (not active, not counted for the order's
+      status), back to Counted when items return or are added. Cards show the split ("1 split to B7.1" /
+      "Outsourcing · from B7"), a main batch's item count includes its sub-batches, and its count page lists the
+      split items read only with the sub-batch they're in (tap: opens it)
+- [ ] Vendor section (next, James): sending To vendor sub-batches (→ At vendor)
+- [ ] Batches split before 2026-12-07 keep their old statuses (e.g. B7 Counted with no items, B7.1 Counted) unless
+      fixed by hand or a one-off script
 - [ ] Treatment section (later, James): what happens to the Treatment sub-batches; outsourcing records for
       Outsourcing sub-batches are still made in the admin
 - Inside an app the menu (sidebar and phone) shows the app's links instead of the admin ones. Bubbles LIMS stays at

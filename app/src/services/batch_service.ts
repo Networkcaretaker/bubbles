@@ -56,7 +56,10 @@ async function changeLines(batchId: string, action: string, change: (lines: Batc
       const snap = await transaction.get(ref);
       if (!snap.exists()) throw new AppError('This batch no longer exists. It may have been deleted.', 'not-found');
       const batch = snap.data() as Batch;
-      transaction.update(ref, { ...linesAndServices(batch, change(batch.itemLines ?? [])), ...updatedFields() });
+      const lines = change(batch.itemLines ?? []);
+      // A Split main batch (every item split off) getting items again is back to Counted (James, 2026-12-07)
+      const reopened = batch.status === 'split' && lines.length > 0 ? { status: 'counted' as const } : {};
+      transaction.update(ref, { ...linesAndServices(batch, lines), ...reopened, ...updatedFields() });
       return batch;
     });
     logRecord('update', 'batches', 'batch', batchId, batchLabel(batch), { fields: ['item lines'] });
@@ -210,7 +213,9 @@ export const batchService = {
           updatedBy: createdBy,
         };
         transaction.set(ref, sub);
-        transaction.update(sourceRef, { ...linesAndServices(source, result.from), ...updatedFields(now) });
+        // A main batch with every item split off becomes Split (James, 2026-12-07): its sub-batches are the work now
+        const emptied = !source.parentBatchId && result.from.length === 0 ? { status: 'split' as const } : {};
+        transaction.update(sourceRef, { ...linesAndServices(source, result.from), ...emptied, ...updatedFields(now) });
         transaction.update(mainRef, { lastSubNumber: subNumber, ...updatedFields(now) });
         return sub;
       });
@@ -249,7 +254,9 @@ export const batchService = {
           ...(empty ? { status: 'rejoined' } : {}),
           ...updatedFields(now),
         });
-        transaction.update(mainRef, { ...linesAndServices(main, result.to), ...updatedFields(now) });
+        // Items back in a Split main batch: it's Counted again (James, 2026-12-07)
+        const reopened = main.status === 'split' ? { status: 'counted' as const } : {};
+        transaction.update(mainRef, { ...linesAndServices(main, result.to), ...reopened, ...updatedFields(now) });
       });
     } catch (error) {
       throw friendlyError('return the items', error);

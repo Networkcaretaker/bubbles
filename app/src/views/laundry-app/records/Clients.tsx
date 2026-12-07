@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Building2, UserPlus } from 'lucide-react';
+import { WorkOnly } from '../../../components/apps/WorkOnly';
 import { AppPage, TileGrid, TouchButton } from '../../../components/apps/Touch';
 import { Tile } from '../../../components/ui/Card';
 import { Avatar, Badge } from '../../../components/ui/Badge';
@@ -39,9 +40,12 @@ export default function AppClients() {
       back={back}
       subtitle={<p className="truncate text-xs font-medium text-accent-300">Choose a client to see their jobs</p>}
       buttons={
-        <TouchButton to={`${here}/new`} icon={UserPlus}>
-          Add client
-        </TouchButton>
+        // Adding needs the staff member working (James, 2026-12-06): else the Timeclock popup
+        <WorkOnly>
+          <TouchButton to={`${here}/new`} icon={UserPlus}>
+            Add client
+          </TouchButton>
+        </WorkOnly>
       }
     >
       <SearchBox value={search} onChange={setSearch} placeholder="Search clients…" />

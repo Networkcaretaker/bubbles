@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { ArrowRight, Boxes, Scissors, CheckCheck, Pencil, Plus, SearchCheck, Shirt, Trash2 } from 'lucide-react';
 import { AppPage, TouchButton, TouchCard, TouchGrid } from '../../../components/apps/Touch';
 import { Badge } from '../../../components/ui/Badge';
@@ -9,7 +9,7 @@ import { batchHooks } from '../../../hooks/batchHooks';
 import { workOrderHooks } from '../../../hooks/workOrderHooks';
 import { clientHooks, clientJobHooks } from '../../../hooks/clientHooks';
 import { itemHooks, itemSetHooks, serviceHooks } from '../../../hooks/catalogHooks';
-import { BATCH_STATUS_TONES, batchLabel, batchStatusLabel, batchSummary, itemCount, itemLineName } from '../../../functions/batch_functions';
+import { BATCH_STATUS_TONES, batchCode, batchLabel, batchStatusLabel, batchSummary, fullItemCount, itemCount, itemLineName, splitNote, splitSubs } from '../../../functions/batch_functions';
 import { plural } from '../../../functions/shared_functions';
 import { confirmDialog } from '../../../stores/confirmStore';
 import { toast } from '../../../stores/toastStore';
@@ -22,7 +22,7 @@ import { ItemSteps } from './ItemSteps';
 import type { ItemStepValues } from './ItemSteps';
 import { SetSteps } from './SetSteps';
 import type { ItemSet } from '../../../types/item_set_interface';
-import { BatchAdded, BatchCard, SquareButton } from './Parts';
+import { BatchAdded, BatchCard, QuantityDialog, SquareButton } from './Parts';
 
 // Laundry app → Inspection → Continue an order → a batch (Feature Phase 9, James 2026-12-04): count its items.
 // The item lines so far (change / remove), Add item (ItemSteps: category → item → size → quantity → services), Add a set
@@ -41,6 +41,7 @@ export default function InspectionBatchItems() {
   const { data: parent } = batchHooks.useOne(batch?.parentBatchId ?? undefined);
   const mainBatch = batch?.parentBatchId ? parent : batch;
   const { data: order } = workOrderHooks.useOne(orderId);
+  const { data: orderBatches = [] } = batchHooks.useForWorkOrder(orderId); // For its sub-batches: the items split off
   const { data: job } = clientJobHooks.useOne(order?.clientJobId);
   const { data: client } = clientHooks.useOne(order?.clientId);
   const { data: items = [] } = itemHooks.useList();
@@ -58,6 +59,7 @@ export default function InspectionBatchItems() {
   const [splitMade, setSplitMade] = useState<Batch | null>(null);
   const splitOff = batchHooks.useSplitOff();
   const [editing, setEditing] = useState<BatchItemLine | null>(null);
+  const [quantityOf, setQuantityOf] = useState<BatchItemLine | null>(null); // The line whose quantity popup is open
   const [lastAdded, setLastAdded] = useState<ItemStepValues | null>(null);
   const [lastSet, setLastSet] = useState<{ set: ItemSet; count: number; pieces: number } | null>(null);
 
@@ -77,12 +79,26 @@ export default function InspectionBatchItems() {
   const lines = batch.itemLines ?? [];
   const total = itemCount(lines);
   const lineName = (line: Pick<BatchItemLine, 'itemId' | 'size'>) => itemLineName(line, itemById);
+  // Items split off into sub-batches (James, 2026-12-07): still listed here, read only, with the sub-batch they're in
+  const subs = splitSubs(batch, orderBatches);
+  const note = splitNote(batch, orderBatches);
 
   // Already counted (any later status): its items can still be corrected, e.g. a sock found after washing
   const counted = batch.status !== 'sorting';
   if (batch.status === 'rejoined') {
     return page(<EmptyState icon={CheckCheck} title={`${name} has gone back into its main batch`} message="Correct the count on the main batch." />, orderPage, name);
   }
+
+  // The quantity popup's Save: only the quantity changes (James, 2026-12-07)
+  const saveQuantity = async (line: BatchItemLine, quantity: number) => {
+    try {
+      await updateLine.mutateAsync({ batchId: batch.id, lineId: line.id, changes: { quantity } });
+    } catch {
+      return; // The error message is shown automatically; the popup stays open
+    }
+    toast.success(`${quantity} × ${lineName(line)} saved`);
+    setQuantityOf(null);
+  };
 
   const saveLine = async (values: ItemStepValues) => {
     try {
@@ -250,7 +266,12 @@ export default function InspectionBatchItems() {
       {order && <JobHeader job={job} clientName={client?.name} extra={`${workOrderNumber(order)}${order.reference ? ` · ${order.reference}` : ''}`} compact />}
       <BatchCard
         label={name}
-        detail={[batchSummary(batch, order?.bagsCount), plural(total, 'item')].filter(Boolean).join(' · ')}
+        detail={(batch.parentBatchId
+          ? [note, batchSummary(batch, order?.bagsCount), plural(total, 'item')]
+          : [batchSummary(batch, order?.bagsCount), plural(fullItemCount(batch, orderBatches), 'item'), note]
+        )
+          .filter(Boolean)
+          .join(' · ')}
         badge={<Badge tone={BATCH_STATUS_TONES[batch.status]}>{batchStatusLabel(batch.status)}</Badge>}
       />
       {counted && (
@@ -267,7 +288,16 @@ export default function InspectionBatchItems() {
             const lineServices = [...(line.loadServiceIds ?? []), ...line.serviceIds].map((id) => serviceNames.get(id)).filter(Boolean);
             return (
               <div key={line.id} className="flex min-h-[72px] items-center gap-3 rounded-2xl border border-accent-500 bg-gradient-to-r from-brand-900/80 to-brand-500/90 p-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent-600 text-lg font-bold text-white">{line.quantity}</div>
+                {/* Tap the number to change just the quantity, in a popup (James, 2026-12-07) */}
+                <button
+                  type="button"
+                  aria-label={`Change how many: ${lineName(line)}`}
+                  title="Change how many"
+                  onClick={() => setQuantityOf(line)}
+                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-accent-300 bg-accent-600 text-lg font-bold text-white transition hover:bg-accent-500 active:scale-95"
+                >
+                  {line.quantity}
+                </button>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-lg font-medium text-white">{lineName(line)}</p>
                   {lineServices.length > 0 && <p className="truncate text-sm text-accent-300">{lineServices.join(' · ')}</p>}
@@ -288,8 +318,38 @@ export default function InspectionBatchItems() {
             );
           })}
         </div>
-      ) : (
+      ) : subs.length === 0 ? (
         <EmptyState icon={Shirt} title="No items yet" message="Add each item as you count it. They’re saved as you go." />
+      ) : null}
+      {subs.map((sub) => (
+        <div key={sub.id} className="space-y-3">
+          <p className="text-sm text-accent-300">
+            Split off to {batchLabel(sub)} ({batchStatusLabel(sub.status)}). Change them there: tap one to open it.
+          </p>
+          {(sub.itemLines ?? []).map((line) => (
+            <Link
+              key={line.id}
+              to={`${orderPage}/batch/${sub.id}`}
+              className="flex min-h-[72px] items-center gap-3 rounded-2xl border border-dashed border-accent-500/60 bg-brand-900/40 p-4 opacity-80 transition hover:opacity-100"
+            >
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-700 text-lg font-bold text-accent-100">{line.quantity}</div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-lg font-medium text-white">{lineName(line)}</p>
+                <p className="truncate text-sm text-accent-300">In {batchCode(sub)}</p>
+              </div>
+              <Badge tone={BATCH_STATUS_TONES[sub.status]}>{batchCode(sub)}</Badge>
+            </Link>
+          ))}
+        </div>
+      ))}
+      {quantityOf && (
+        <QuantityDialog
+          title={`${lineName(quantityOf)}: how many?`}
+          initial={quantityOf.quantity}
+          busy={updateLine.isPending}
+          onSave={(quantity) => saveQuantity(quantityOf, quantity)}
+          onClose={() => setQuantityOf(null)}
+        />
       )}
 
       <TouchButton

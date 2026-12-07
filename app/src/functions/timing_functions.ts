@@ -33,7 +33,7 @@ export function timingWarnings(
   today = new Date(),
 ): string[] {
   if (!order.dueDate || !isActiveWorkOrder(order) || order.status === 'ready' || order.status === 'out-for-delivery') return [];
-  const open = batches.filter((batch) => batch.status !== 'rejoined' && batch.status !== 'ready');
+  const open = batches.filter((batch) => batch.status !== 'rejoined' && batch.status !== 'ready' && batch.status !== 'split');
   const days = daysUntil(order.dueDate, today);
   const due = `due ${dueIn(days)}`;
   const warnings: string[] = [];

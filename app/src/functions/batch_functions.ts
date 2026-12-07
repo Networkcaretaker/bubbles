@@ -16,6 +16,7 @@ export const BATCH_STATUS_OPTIONS: Option<BatchStatus>[] = [
   { value: 'washing', label: 'Washing' },
   { value: 'drying', label: 'Drying' },
   { value: 'ironing', label: 'Ironing' },
+  { value: 'to-vendor', label: 'To vendor' },
   { value: 'at-vendor', label: 'At vendor' },
   { value: 'packing', label: 'Packing' },
   { value: 'ready', label: 'Ready' },
@@ -28,15 +29,18 @@ export const BATCH_STATUS_TONES: Record<BatchStatus, BadgeTone> = {
   washing: 'purple',
   drying: 'purple',
   ironing: 'warning',
+  'to-vendor': 'warning',
   'at-vendor': 'purple',
   packing: 'accent',
   ready: 'success',
   rejoined: 'muted',
+  split: 'muted',
 };
 
 const REJOINED_OPTION: Option<BatchStatus> = { value: 'rejoined', label: 'Rejoined' };
+const SPLIT_OPTION: Option<BatchStatus> = { value: 'split', label: 'Split' };
 
-export const batchStatusLabel = (status?: BatchStatus) => labelFrom([...BATCH_STATUS_OPTIONS, REJOINED_OPTION], status);
+export const batchStatusLabel = (status?: BatchStatus) => labelFrom([...BATCH_STATUS_OPTIONS, REJOINED_OPTION, SPLIT_OPTION], status);
 
 // The usual next status. Treatment and At vendor are side steps: Counted and Treatment go on to Washing, Ironing
 // goes to Packing, and At vendor comes back to Packing.
@@ -47,11 +51,12 @@ export function nextBatchStatus(status: BatchStatus): BatchStatus | undefined {
   return index === -1 ? undefined : BATCH_STATUS_OPTIONS[index + 1]?.value;
 }
 
-// Still being worked on: not ready, and not a sub-batch whose items have all gone back
-export const isActiveBatch = (batch: Pick<Batch, 'status'>) => batch.status !== 'ready' && batch.status !== 'rejoined';
+// Still being worked on: not ready, not a sub-batch whose items have all gone back, and not a main batch whose items
+// have all been split off (their sub-batches are the work)
+export const isActiveBatch = (batch: Pick<Batch, 'status'>) => batch.status !== 'ready' && batch.status !== 'rejoined' && batch.status !== 'split';
 
 // Batch list filter: Active, or one status ('' = all)
-export const BATCH_FILTER_OPTIONS: Option<string>[] = [{ value: 'active', label: 'Active (not ready)' }, ...BATCH_STATUS_OPTIONS, REJOINED_OPTION];
+export const BATCH_FILTER_OPTIONS: Option<string>[] = [{ value: 'active', label: 'Active (not ready)' }, ...BATCH_STATUS_OPTIONS, REJOINED_OPTION, SPLIT_OPTION];
 
 export const matchesBatchFilter = (batch: Pick<Batch, 'status'>, filter: string) =>
   !filter || (filter === 'active' ? isActiveBatch(batch) : batch.status === filter);
@@ -61,9 +66,9 @@ export const matchesBatchFilter = (batch: Pick<Batch, 'status'>, filter: string)
 // The first batch moves a Received order to Processing; when every batch is Ready the order is Ready; a batch
 // moving back from Ready moves a Ready order back to Processing. Scheduled orders and orders already out for
 // delivery or handed back are left alone. Returns the new status, or undefined for no change.
-// Rejoined sub-batches are history and don't count.
+// Rejoined sub-batches are history and don't count, nor do main batches with every item split off (Split).
 export function workOrderStatusFromBatches(current: WorkOrderStatus, allStatuses: BatchStatus[]): WorkOrderStatus | undefined {
-  const batchStatuses = allStatuses.filter((status) => status !== 'rejoined');
+  const batchStatuses = allStatuses.filter((status) => status !== 'rejoined' && status !== 'split');
   if (batchStatuses.length === 0) return undefined;
   const allReady = batchStatuses.every((status) => status === 'ready');
   if (current === 'received') return allReady ? 'ready' : 'processing';
@@ -139,6 +144,27 @@ export function waitingFor<T extends Pick<Batch, 'parentBatchId' | 'status' | 'i
   );
 }
 
+// Where a batch's split items are (James, 2026-12-07), for its card. A main batch: "1 split to B7.1" (items still
+// in sub-batches, not Rejoined ones), or '' when none are. A sub-batch: "Outsourcing · from B7".
+export function splitNote(batch: Pick<Batch, 'id' | 'number' | 'parentBatchId' | 'reason'>, batches: Pick<Batch, 'number' | 'subNumber' | 'parentBatchId' | 'status' | 'itemLines'>[]): string {
+  if (batch.parentBatchId) return [subBatchReasonLabel(batch.reason), `from ${batchCode({ number: batch.number })}`].filter(Boolean).join(' · ');
+  const subs = splitSubs(batch, batches);
+  if (subs.length === 0) return '';
+  const count = subs.reduce((sum, sub) => sum + itemCount(sub.itemLines ?? []), 0);
+  return `${count} split to ${subs.map(batchCode).join(', ')}`;
+}
+
+// A main batch's sub-batches that still hold items (not Rejoined), in number order
+export function splitSubs<T extends Pick<Batch, 'subNumber' | 'number' | 'parentBatchId' | 'status' | 'itemLines'>>(batch: Pick<Batch, 'id'>, batches: T[]): T[] {
+  return sortBatches(batches.filter((sub) => sub.parentBatchId === batch.id && sub.status !== 'rejoined' && (sub.itemLines ?? []).length > 0));
+}
+
+// How many items a batch has: a main batch counts the ones split off into its sub-batches too (James, 2026-12-07)
+export function fullItemCount(batch: Pick<Batch, 'id' | 'parentBatchId' | 'itemLines'>, batches: Pick<Batch, 'number' | 'subNumber' | 'parentBatchId' | 'status' | 'itemLines'>[]): number {
+  if (batch.parentBatchId) return itemCount(batch.itemLines ?? []);
+  return itemCount(batch.itemLines ?? []) + splitSubs(batch, batches).reduce((sum, sub) => sum + itemCount(sub.itemLines ?? []), 0);
+}
+
 // "Waiting for B1.1 Stain treatment (2 items)" / "Waiting for 2 sub-batches (5 items)", or '' when it isn't waiting
 export function formatWaiting(subs: Pick<Batch, 'number' | 'subNumber' | 'name' | 'itemLines'>[]): string {
   if (subs.length === 0) return '';
@@ -155,7 +181,8 @@ export const canSendForTreatment = (batch: Pick<Batch, 'parentBatchId' | 'status
 // A new sub-batch's status: stain treatment starts at Treatment; anything else carries on where the batch was
 export function subBatchStartStatus(reason: SubBatchReason, sourceStatus: BatchStatus): BatchStatus {
   if (reason === 'stain-treatment') return 'treatment';
-  return sourceStatus === 'rejoined' ? 'counted' : sourceStatus;
+  if (reason === 'outsourcing') return 'to-vendor'; // Waiting to be sent (James, 2026-12-07)
+  return sourceStatus === 'rejoined' || sourceStatus === 'split' ? 'counted' : sourceStatus;
 }
 
 // How many of one item line to move

@@ -106,7 +106,8 @@ export function TouchCounter({ label, value, onChange, max = 9999, hint }: { lab
           onChange={(e) => set(Number(e.target.value))}
           onFocus={(e) => e.target.select()}
           aria-label={label}
-          className="h-14 min-w-0 flex-1 rounded-2xl border border-accent-500 bg-brand-900/60 text-center text-3xl font-bold text-white placeholder:text-accent-500 focus:border-accent-300 focus:outline-none"
+          // remove-arrow: no browser up/down arrows beside the number (James, 2026-12-07): − and + do that
+          className="remove-arrow h-14 min-w-0 flex-1 rounded-2xl border border-accent-500 bg-brand-900/60 text-center text-3xl font-bold text-white placeholder:text-accent-500 focus:border-accent-300 focus:outline-none"
         />
         <button type="button" className={button} onClick={() => set(value + 1)} disabled={value >= max} aria-label={`One more: ${label}`}>
           <Plus className="h-6 w-6" />

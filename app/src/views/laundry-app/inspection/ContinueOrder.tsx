@@ -8,7 +8,7 @@ import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/Sta
 import { workOrderHooks } from '../../../hooks/workOrderHooks';
 import { batchHooks } from '../../../hooks/batchHooks';
 import { clientHooks, clientJobHooks } from '../../../hooks/clientHooks';
-import { BATCH_STATUS_TONES, batchLabel, batchStatusLabel, batchSummary, itemCount } from '../../../functions/batch_functions';
+import { BATCH_STATUS_TONES, batchLabel, batchStatusLabel, batchSummary, fullItemCount, itemCount, splitNote } from '../../../functions/batch_functions';
 import { plural } from '../../../functions/shared_functions';
 import { workOrderNumber } from '../../../functions/work_order_functions';
 import { toast } from '../../../stores/toastStore';
@@ -52,6 +52,13 @@ export default function InspectionContinueOrder() {
   // Already counted (any later status), e.g. to fix a miscount: a sock found in a duvet cover after washing
   const sortedBatches = all.filter((batch) => batch.status !== 'sorting' && batch.status !== 'rejoined');
   const sorted = sortedBatches.length;
+  // A sorted batch's card (James, 2026-12-07): a main batch counts the items split off too, and both show the split:
+  // "Whites · Bag 7 of 8 · 1 item · 1 split to B7.1" / "Outsourcing · from B7 · Whites · Bag 7 of 8 · 1 item"
+  const sortedDetail = (batch: Batch) => {
+    const note = splitNote(batch, all);
+    const items = plural(fullItemCount(batch, all), 'item');
+    return (batch.parentBatchId ? [note, batchSummary(batch, bagsCount), items] : [batchSummary(batch, bagsCount), items, note]).filter(Boolean).join(' · ');
+  };
 
   const add = async (values: BatchStepValues) => {
     let created;
@@ -131,7 +138,7 @@ export default function InspectionContinueOrder() {
                   key={batch.id}
                   to={`${inspection}/continue/${order.id}/batch/${batch.id}`}
                   label={batchLabel(batch)}
-                  detail={[batchSummary(batch, bagsCount), plural(itemCount(batch.itemLines ?? []), 'item')].filter(Boolean).join(' · ')}
+                  detail={sortedDetail(batch)}
                   badge={<Badge tone={BATCH_STATUS_TONES[batch.status]}>{batchStatusLabel(batch.status)}</Badge>}
                 />
               ))}

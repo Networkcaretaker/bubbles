@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { TouchButton, TouchCounter } from '../../../components/apps/Touch';
 import { AlertTriangle, Check, Clock, Layers } from 'lucide-react';
 import { itemHooks } from '../../../hooks/catalogHooks';
 import { compareExpected, itemLineName, totalsByItem } from '../../../functions/batch_functions';
@@ -98,6 +99,48 @@ export function ExpectedCounted({ order, batches }: { order: Pick<WorkOrder, 'ex
           </span>
         </div>
       ))}
+    </div>
+  );
+}
+
+// Change one item line's quantity in a popup (James, 2026-12-07): tap the number on its card, instead of going
+// through every step of Change. Save is off at 0 (Remove takes an item off) and while saving.
+export function QuantityDialog({ title, initial, busy, onSave, onClose }: { title: string; initial: number; busy: boolean; onSave: (quantity: number) => void; onClose: () => void }) {
+  const [quantity, setQuantity] = useState(initial);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 backdrop-blur-sm sm:items-center" onClick={onClose}>
+      <form
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        onClick={(event) => event.stopPropagation()}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (quantity >= 1 && quantity !== initial) onSave(quantity);
+          else if (quantity === initial) onClose();
+        }}
+        className="w-full max-w-md space-y-4 rounded-2xl border border-accent-500 bg-gradient-to-r from-brand-900 to-brand-700 p-4"
+      >
+        <p className="text-xl font-medium text-white">{title}</p>
+        <TouchCounter label="Quantity" value={quantity} onChange={setQuantity} />
+        <div className="grid grid-cols-2 gap-3">
+          <TouchButton variant="secondary" onClick={onClose}>
+            Cancel
+          </TouchButton>
+          <TouchButton type="submit" icon={Check} disabled={busy || quantity < 1}>
+            {busy ? 'Saving…' : 'Save'}
+          </TouchButton>
+        </div>
+      </form>
     </div>
   );
 }
