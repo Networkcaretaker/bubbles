@@ -17,6 +17,14 @@ export const updates: UpdateDay[] = [
     items: [
       {
         area: 'Batches',
+        text: 'New batch statuses Iron queue and Ironed. A Dried batch put in an iron’s queue is at Iron queue; starting the ironing moves it to Ironing, and finishing it moves it to Ironed, ready for packing. Taking a batch out of an iron queue sends it back to Dried. The batch History in the admin shows an iron queue with Start ironing.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Ironing (on the Dashboard and in the menu): Dried lists the dried batches by work order. A batch can be split or added to an ironing queue (roller or hand iron, then its program, with pinned programs first). Machines shows each iron with what’s running and its queue: change the order, move to another iron or take out of the queue, Start and Finish. Hand ironing will be looked at in more detail later.',
+      },
+      {
+        area: 'Batches',
         text: 'New batch status Dried, between Drying and Ironing. When a dryer or hang drying step is finished, its batches still at Drying move to Dried (a batch drying in several loads waits until its last one finishes). Taking a batch out of a dry queue sends it back to Washed.',
       },
       {

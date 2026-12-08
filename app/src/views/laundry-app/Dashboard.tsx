@@ -64,9 +64,9 @@ export default function StaffDashboard() {
             {/* Washing and Drying (James, 2026-12-07 / 08): the app's own flows (washing/, drying/) */}
             <TouchCard to={`${base}/washing`} title="Washing" subtitle="Counted batches and wash queues" icon={WashingMachine} disabled={locked} />
             <TouchCard to={`${base}/drying`} title="Drying" subtitle="Washed batches, dryers and hang drying" icon={Wind} disabled={locked} />
-            <TouchCard to={`${base}/batches?status=treatment`} title="Treatment" subtitle="Batches in stain treatment" icon={Droplets} disabled={locked} />
+            <TouchCard to={`${base}/ironing`} title="Ironing" subtitle="Dried batches and iron queues" icon={Shirt} disabled={locked} />
             <TouchCard to={`${base}/machines`} title="Machines" subtitle="Washers and dryers" icon={Gauge} disabled={locked} />
-            <TouchCard to={`${base}/batches?status=ironing`} title="Ironing" subtitle="Batches being ironed" icon={Shirt} disabled={locked} />
+            <TouchCard to={`${base}/batches?status=treatment`} title="Treatment" subtitle="Batches in stain treatment" icon={Droplets} disabled={locked} />
             <TouchCard to={`${base}/batches?status=packing`} title="Packing" subtitle="Batches being packed" icon={Package} disabled={locked} />
             <TouchCard title="Logistics" subtitle="Collections and deliveries" icon={Truck} soon />
             <TouchCard to={`${base}/batches?status=at-vendor`} title="Outsourcing" subtitle="Batches out with vendors" icon={Handshake} disabled={locked} />

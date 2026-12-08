@@ -19,6 +19,7 @@ import {
   subBatchStartStatus,
   workOrderStatusFromBatches,
   queuePosition,
+  QUEUE_STATUS,
 } from '../functions/batch_functions';
 import type { LineMove } from '../functions/batch_functions';
 import { assertNotInUse } from './firebase/usage';
@@ -112,7 +113,7 @@ export const batchService = {
     if (!Number.isInteger(queue.loads) || queue.loads < 1) throw new AppError('Loads must be a whole number, 1 or more.', 'invalid');
     const queuedBy = await currentUserStamp();
     return batchService.update(batchId, {
-      status: queue.kind === 'dry' ? 'dry-queue' : 'wash-queue',
+      status: QUEUE_STATUS[queue.kind],
       loads: queue.loads,
       queue: { ...queue, queuedAt: new Date().toISOString(), queuedBy: queuedBy ?? null, position: Date.now() },
     });
@@ -153,7 +154,7 @@ export const batchService = {
 
   // Takes a batch out of its queue: back to Counted (a wash queue) or Washed (a dry queue)
   async removeFromQueue(batch: Pick<Batch, 'id' | 'status'>): Promise<Batch> {
-    return batchService.update(batch.id, { status: batch.status === 'dry-queue' ? 'washed' : 'counted', queue: null });
+    return batchService.update(batch.id, { status: batch.status === 'iron-queue' ? 'dried' : batch.status === 'dry-queue' ? 'washed' : 'counted', queue: null });
   },
 
   // Every batch at one status (Inspection → Counted, Outsourcing: James, 2026-12-07): one query, no index needed

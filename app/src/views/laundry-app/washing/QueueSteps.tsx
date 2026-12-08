@@ -10,7 +10,7 @@ import { clientJobHooks } from '../../../hooks/clientHooks';
 import { formatProgramSettings, pinnedPrograms, programLabel } from '../../../functions/equipment_functions';
 import { mainCategory, suggestRecipe } from '../../../functions/process_step_functions';
 import { amountsForLoads, productUnitLabel } from '../../../functions/washing_functions';
-import { itemCount } from '../../../functions/batch_functions';
+import { QUEUE_STATUS, itemCount } from '../../../functions/batch_functions';
 import { plural } from '../../../functions/shared_functions';
 import type { Batch, BatchQueue } from '../../../types/batch_interface';
 import type { ProductAmount } from '../../../types/product_interface';
@@ -20,6 +20,11 @@ export type QueueValues = Omit<BatchQueue, 'queuedAt' | 'queuedBy'>;
 type Step = 'machine' | 'cycle' | 'loads' | 'recipe' | 'products' | 'check';
 const WASH_STEPS: Step[] = ['machine', 'cycle', 'loads', 'recipe', 'products', 'check'];
 const DRY_STEPS: Step[] = ['machine', 'cycle', 'loads', 'check']; // Dryers: no recipe or products
+const IRON_STEPS: Step[] = ['machine', 'cycle', 'check']; // Irons: no loads either
+
+const IRON_TYPES: string[] = ['roller-iron', 'hand-iron'];
+const MACHINES_WORD = { wash: 'washers', dry: 'dryers', iron: 'irons' } as const;
+const QUEUE_TITLE = { wash: 'Washing queue', dry: 'Drying queue', iron: 'Ironing queue' } as const;
 const STEP_NAMES: Record<Step, string> = { machine: 'Machine', cycle: 'Cycle', loads: 'Loads', recipe: 'Recipe', products: 'Products', check: 'Check' };
 
 const tick = <Check className="h-6 w-6 shrink-0 text-accent-300" />;
@@ -30,26 +35,27 @@ const tick = <Check className="h-6 w-6 shrink-0 text-accent-300" />;
 // per-load amounts × loads, changeable; 0 leaves one out) → 6 check. Save calls onSubmit; Back on the first step calls
 // onCancel. The admin's Start wash uses what's saved here.
 // kind="dry" (Drying → a Washed batch → Add to drying queue, James 2026-12-08): dryers, and only machine, cycle, loads
-// and check.
+// and check. kind="iron" (Ironing → a Dried batch → Add to ironing queue, James 2026-12-08): roller and hand irons,
+// and only iron, program and check (the batch keeps its loads).
 export function QueueSteps({ batch, kind = 'wash', busy = false, onSubmit, onCancel }: {
   batch: Batch;
-  kind?: 'wash' | 'dry';
+  kind?: 'wash' | 'dry' | 'iron';
   busy?: boolean;
   onSubmit: (values: QueueValues) => void;
   onCancel: () => void;
 }) {
-  const dry = kind === 'dry';
-  const STEPS = dry ? DRY_STEPS : WASH_STEPS;
+  const dry = kind !== 'wash'; // No recipe or products
+  const STEPS = kind === 'iron' ? IRON_STEPS : kind === 'dry' ? DRY_STEPS : WASH_STEPS;
   const { data: equipment = [] } = equipmentHooks.useList();
   const { data: recipes = [] } = washProgramHooks.useList();
   const { data: products = [] } = productHooks.useList();
   const { data: items = [] } = itemHooks.useList();
   const { data: clientJob } = clientJobHooks.useOne(batch.clientJobId);
-  const { data: queued = [] } = batchHooks.useWithStatus(dry ? 'dry-queue' : 'wash-queue');
+  const { data: queued = [] } = batchHooks.useWithStatus(QUEUE_STATUS[kind]);
 
   const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const productById = useMemo(() => new Map(products.map((product) => [product.id, product])), [products]);
-  const washers = equipment.filter((machine) => machine.type === (dry ? 'dryer' : 'washer') && machine.status !== 'out-of-service').sort((a, b) => a.name.localeCompare(b.name));
+  const washers = equipment.filter((machine) => (kind === 'iron' ? IRON_TYPES.includes(machine.type) : machine.type === (kind === 'dry' ? 'dryer' : 'washer')) && machine.status !== 'out-of-service').sort((a, b) => a.name.localeCompare(b.name));
   const suggestedRecipe = suggestRecipe(mainCategory(batch.itemLines ?? [], itemById), recipes, clientJob);
   const shownRecipes = recipes
     .filter((recipe) => recipe.status !== 'inactive')
@@ -74,7 +80,7 @@ export function QueueSteps({ batch, kind = 'wash', busy = false, onSubmit, onCan
 
   const page = (heading: string, children: ReactNode) => (
     <AppPage
-      title={dry ? 'Drying queue' : 'Washing queue'}
+      title={QUEUE_TITLE[kind]}
       icon={ListPlus}
       subtitle={<p className="truncate text-xs font-medium text-accent-300">{`${position + 1} of ${STEPS.length} · ${STEP_NAMES[step]}`}</p>}
       back={back}
@@ -86,7 +92,7 @@ export function QueueSteps({ batch, kind = 'wash', busy = false, onSubmit, onCan
 
   if (step === 'machine') {
     return page(
-      `Which machine for ${batch.name}?`,
+      `Which ${kind === 'iron' ? 'iron' : 'machine'} for ${batch.name}?`,
       washers.length ? (
         <TouchGrid>
           {washers.map((entry) => {
@@ -117,7 +123,7 @@ export function QueueSteps({ batch, kind = 'wash', busy = false, onSubmit, onCan
           })}
         </TouchGrid>
       ) : (
-        <p className="text-accent-300">{`There are no ${dry ? 'dryers' : 'washers'} in service. Add them in the admin app (Setup → Machines).`}</p>
+        <p className="text-accent-300">{`There are no ${MACHINES_WORD[kind]} in service. Add them in the admin app (Setup → Machines).`}</p>
       ),
     );
   }
@@ -139,7 +145,7 @@ export function QueueSteps({ batch, kind = 'wash', busy = false, onSubmit, onCan
                 badge={machineProgram === program.name ? tick : undefined}
                 onClick={() => {
                   setMachineProgram(program.name);
-                  setStep('loads');
+                  next();
                 }}
               />
             ))}
@@ -158,7 +164,7 @@ export function QueueSteps({ batch, kind = 'wash', busy = false, onSubmit, onCan
             wide
             onClick={() => {
               setMachineProgram('');
-              setStep('loads');
+              next();
             }}
           >
             Next
@@ -253,7 +259,7 @@ export function QueueSteps({ batch, kind = 'wash', busy = false, onSubmit, onCan
   const rows: [string, string][] = [
     ['Machine', machine?.name ?? ''],
     ['Cycle', cycle ? programLabel(cycle) : machineProgram || 'Not chosen'],
-    ['Loads', plural(loads, 'load')],
+    ...(kind === 'iron' ? [] : ([['Loads', plural(loads, 'load')]] as [string, string][])),
     ...(dry
       ? []
       : ([

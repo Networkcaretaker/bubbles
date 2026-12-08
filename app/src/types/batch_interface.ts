@@ -15,6 +15,8 @@ import type { Note } from './note_interface';
 // 'washed' (James, 2026-12-08): its wash has finished, ready for a dry queue. Set when a wash step is finished.
 // 'dried' (James, 2026-12-08): its drying (dryer or hang drying) has finished, ready for ironing or packing. Set when
 // its last running dry / hang-dry step is finished.
+// 'iron-queue' / 'ironed' (James, 2026-12-08): a Dried batch waiting for an iron (roller or hand), with `queue`; then
+// Ironing while the iron step runs; Ironed when it's finished, ready for packing.
 export type BatchStatus =
   | 'sorting'
   | 'counted'
@@ -25,7 +27,9 @@ export type BatchStatus =
   | 'dry-queue'
   | 'drying'
   | 'dried'
+  | 'iron-queue'
   | 'ironing'
+  | 'ironed'
   | 'to-vendor'
   | 'at-vendor'
   | 'packing'
@@ -36,7 +40,7 @@ export type BatchStatus =
 // A batch waiting for a machine (James, 2026-12-07): saved on the batch while it's at Wash queue (later Dry queue),
 // and used to fill in the wash step's form when it starts. A machine's queue = its batches at that status, oldest first.
 export interface BatchQueue {
-  kind: 'wash' | 'dry';
+  kind: 'wash' | 'dry' | 'iron';
   equipmentId: string; // The machine
   machineProgram: string; // The machine's own program (cycle), by name, or ''
   washProgramId: string | null; // Our wash recipe

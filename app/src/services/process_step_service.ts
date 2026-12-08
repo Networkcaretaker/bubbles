@@ -43,13 +43,14 @@ export const processStepService = {
     return step;
   },
 
-  // A wash or dry has finished (James, 2026-12-08): its batches still at Washing move on to Washed (ready for a dry
-  // queue); still at Drying, to Dried, unless another dry or hang dry of theirs is still running (a batch can dry in
-  // several loads). Batches that have moved on already are left alone. Other step types change nothing.
+  // A wash, dry or iron has finished (James, 2026-12-08): its batches still at Washing move on to Washed (ready for a
+  // dry queue); still at Drying, to Dried, unless another dry or hang dry of theirs is still running (a batch can dry
+  // in several loads); still at Ironing, to Ironed. Batches that have moved on already are left alone. Treatment
+  // steps change nothing.
   async markDone(step: Pick<ProcessStep, 'id' | 'type' | 'batches'>): Promise<void> {
-    const from = step.type === 'wash' ? 'washing' : step.type === 'dry' || step.type === 'hang-dry' ? 'drying' : null;
+    const from = step.type === 'wash' ? 'washing' : step.type === 'dry' || step.type === 'hang-dry' ? 'drying' : step.type === 'iron' ? 'ironing' : null;
     if (!from) return;
-    const to = from === 'washing' ? 'washed' : 'dried';
+    const to = from === 'washing' ? 'washed' : from === 'drying' ? 'dried' : 'ironed';
     try {
       const stillDrying = new Set(
         from === 'drying'
@@ -70,7 +71,7 @@ export const processStepService = {
       }
       if (changed) await write.commit();
     } catch (error) {
-      throw friendlyError(`move the batches to ${to === 'washed' ? 'Washed' : 'Dried'}`, error);
+      throw friendlyError(`move the batches to ${to.charAt(0).toUpperCase()}${to.slice(1)}`, error);
     }
   },
 

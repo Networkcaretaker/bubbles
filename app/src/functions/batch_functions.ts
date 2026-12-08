@@ -19,7 +19,9 @@ export const BATCH_STATUS_OPTIONS: Option<BatchStatus>[] = [
   { value: 'dry-queue', label: 'Dry queue' },
   { value: 'drying', label: 'Drying' },
   { value: 'dried', label: 'Dried' },
+  { value: 'iron-queue', label: 'Iron queue' },
   { value: 'ironing', label: 'Ironing' },
+  { value: 'ironed', label: 'Ironed' },
   { value: 'to-vendor', label: 'To vendor' },
   { value: 'at-vendor', label: 'At vendor' },
   { value: 'packing', label: 'Packing' },
@@ -36,7 +38,9 @@ export const BATCH_STATUS_TONES: Record<BatchStatus, BadgeTone> = {
   'dry-queue': 'accent',
   drying: 'purple',
   dried: 'brand',
+  'iron-queue': 'accent',
   ironing: 'warning',
+  ironed: 'brand',
   'to-vendor': 'warning',
   'at-vendor': 'purple',
   packing: 'accent',
@@ -54,9 +58,11 @@ export const batchStatusLabel = (status?: BatchStatus) => labelFrom([...BATCH_ST
 export const queuePosition = (batch: Pick<Batch, 'queue'>) => batch.queue?.position ?? (batch.queue ? Date.parse(batch.queue.queuedAt) : Infinity);
 
 // One machine's queue, first to go first
-export const machineQueue = <T extends Pick<Batch, 'queue' | 'status'>>(batches: T[], equipmentId: string, kind: 'wash' | 'dry' = 'wash') =>
+export const QUEUE_STATUS: Record<'wash' | 'dry' | 'iron', BatchStatus> = { wash: 'wash-queue', dry: 'dry-queue', iron: 'iron-queue' };
+
+export const machineQueue = <T extends Pick<Batch, 'queue' | 'status'>>(batches: T[], equipmentId: string, kind: 'wash' | 'dry' | 'iron' = 'wash') =>
   batches
-    .filter((batch) => batch.status === (kind === 'dry' ? 'dry-queue' : 'wash-queue') && batch.queue?.equipmentId === equipmentId)
+    .filter((batch) => batch.status === QUEUE_STATUS[kind] && batch.queue?.equipmentId === equipmentId)
     .sort((a, b) => queuePosition(a) - queuePosition(b));
 
 // The usual next status. Treatment and At vendor are side steps: Counted and Treatment go on to Washing, Ironing
@@ -64,7 +70,9 @@ export const machineQueue = <T extends Pick<Batch, 'queue' | 'status'>>(batches:
 export function nextBatchStatus(status: BatchStatus): BatchStatus | undefined {
   if (status === 'counted' || status === 'treatment') return 'washing';
   if (status === 'washed') return 'drying'; // The dry queue is set by queueing, not as the usual next status
-  if (status === 'ironing' || status === 'at-vendor') return 'packing';
+  if (status === 'dried') return 'ironing'; // Likewise the iron queue
+  if (status === 'ironing') return 'ironed';
+  if (status === 'ironed' || status === 'at-vendor') return 'packing';
   const index = BATCH_STATUS_OPTIONS.findIndex((option) => option.value === status);
   return index === -1 ? undefined : BATCH_STATUS_OPTIONS[index + 1]?.value;
 }

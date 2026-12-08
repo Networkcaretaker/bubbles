@@ -151,12 +151,12 @@ export default function HistorySection({ batch }: { batch: Batch }) {
           <div className="flex items-center gap-2">
             <Droplets className="h-4 w-4 shrink-0 text-accent-300" aria-hidden="true" />
             <span className="min-w-0 flex-1 truncate font-bold">
-              {queue.kind === 'dry' ? 'Dry' : 'Wash'} queue: {equipmentNames.get(queue.equipmentId) ?? 'Deleted machine'}
+              {queue.kind === 'iron' ? 'Iron' : queue.kind === 'dry' ? 'Dry' : 'Wash'} queue: {equipmentNames.get(queue.equipmentId) ?? 'Deleted machine'}
             </span>
             <Badge tone="accent">Queued</Badge>
           </div>
           <p className="text-xs text-accent-100">
-            {[queue.machineProgram, queue.washProgramId ? (programNames.get(queue.washProgramId) ?? 'Deleted recipe') : '', plural(queue.loads, 'load')].filter(Boolean).join(' · ')}
+            {[queue.machineProgram, queue.washProgramId ? (programNames.get(queue.washProgramId) ?? 'Deleted recipe') : '', queue.kind === 'iron' ? '' : plural(queue.loads, 'load')].filter(Boolean).join(' · ')}
           </p>
           {queue.products.length > 0 && <p className="text-xs text-muted-300">{queue.products.map((entry) => formatProductAmount(entry, productNames)).join(', ')}</p>}
           <p className="text-xs text-muted-300">
@@ -165,7 +165,7 @@ export default function HistorySection({ batch }: { batch: Batch }) {
           </p>
           <div className="flex flex-wrap gap-2 pt-1">
             <Button icon={Play} onClick={() => setForm({ type: queue.kind })}>
-              Start {queue.kind === 'dry' ? 'dry' : 'wash'}
+              Start {queue.kind === 'iron' ? 'ironing' : queue.kind === 'dry' ? 'dry' : 'wash'}
             </Button>
             <Button variant="secondary" icon={ListX} onClick={takeOffQueue} loading={removeFromQueue.isPending}>
               Take out of queue

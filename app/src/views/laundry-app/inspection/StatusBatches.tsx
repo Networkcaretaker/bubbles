@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { CheckCheck, Sparkles, Truck } from 'lucide-react';
+import { CheckCheck, Sparkles, Truck, Wind } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { AppPage } from '../../../components/apps/Touch';
 import { Badge } from '../../../components/ui/Badge';
@@ -20,6 +20,7 @@ import { BatchCard, DueCountdown } from './Parts';
 const PAGES: Partial<Record<BatchStatus, { title: string; subtitle: string; icon: LucideIcon; empty: string }>> = {
   counted: { title: 'Counted', subtitle: 'Counted batches, by work order', icon: CheckCheck, empty: 'No counted batches' },
   washed: { title: 'Washed', subtitle: 'Washed batches, by work order', icon: Sparkles, empty: 'No washed batches' },
+  dried: { title: 'Dried', subtitle: 'Dried batches, by work order', icon: Wind, empty: 'No dried batches' },
   'to-vendor': { title: 'Outsourcing', subtitle: 'To vendor: waiting to be sent', icon: Truck, empty: 'Nothing waiting to go to a vendor' },
 };
 
@@ -28,14 +29,15 @@ const PAGES: Partial<Record<BatchStatus, { title: string; subtitle: string; icon
 // each card. A batch opens its item count page (check or correct the count, split items off).
 // from="washing" (Washing → Counted, James 2026-12-07): the same list, Back to Washing, and a batch opens Washing's
 // batch page (Split batch, Add to washing queue). from="drying" (Drying → Washed, James 2026-12-08): likewise, with
-// Drying's batch page (Split batch, Add to drying queue, Hang dry).
-export default function InspectionStatusBatches({ status, from = 'inspection' }: { status: BatchStatus; from?: 'inspection' | 'washing' | 'drying' }) {
+// Drying's batch page (Split batch, Add to drying queue, Hang dry). from="ironing" (Ironing → Dried): Ironing's batch
+// page (Split batch, Add to ironing queue).
+export default function InspectionStatusBatches({ status, from = 'inspection' }: { status: BatchStatus; from?: 'inspection' | 'washing' | 'drying' | 'ironing' }) {
   const { staffId } = useParams<{ staffId: string }>();
   const inspection = `/laundry-app/${staffId}/inspection`;
   const backTo = `/laundry-app/${staffId}/${from}`;
 
   const page = PAGES[status] ?? { title: batchStatusLabel(status), subtitle: '', icon: CheckCheck, empty: 'No batches' };
-  const byOrder = status === 'counted' || status === 'washed';
+  const byOrder = status === 'counted' || status === 'washed' || status === 'dried';
 
   const { data: batches, isLoading, error, refetch } = batchHooks.useWithStatus(status);
   const { data: orders = [] } = workOrderHooks.useActive();
