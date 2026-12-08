@@ -15,6 +15,7 @@ import { workOrderNumber } from '../../../functions/work_order_functions';
 import { toast } from '../../../stores/toastStore';
 import { JobHeader } from '../booking-in/Parts';
 import { BatchCard } from '../inspection/Parts';
+import { BatchItemList } from './BatchItemList';
 import { SplitSteps } from '../inspection/SplitSteps';
 import type { SplitValues } from '../inspection/SplitSteps';
 import { QueueSteps } from './QueueSteps';
@@ -100,6 +101,7 @@ export default function WashingBatch() {
           }
         />
       )}
+      <BatchItemList lines={lines} />
     </>,
     `Counted · ${name}`,
   );

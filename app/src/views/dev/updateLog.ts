@@ -16,6 +16,18 @@ export const updates: UpdateDay[] = [
     date: '2026-12-08',
     items: [
       {
+        area: 'Batches',
+        text: 'New batch status Dried, between Drying and Ironing. When a dryer or hang drying step is finished, its batches still at Drying move to Dried (a batch drying in several loads waits until its last one finishes). Taking a batch out of a dry queue sends it back to Washed.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Drying (on the Dashboard and in the menu): Washed lists the washed batches by work order. A batch can be split (e.g. items to hang dry), added to a drying queue (dryer, cycle with pinned programs first, loads), or hung to dry straight away. Machines shows each dryer with what’s running and its queue, with the same controls as the washers: change the order, move to another dryer or take out of the queue, Start, Finish and Auto Run. Hang drying lists every batch hanging, with who hung it and when, and a Finish button that moves it to Dried.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app: the batch pages under Washing → Counted and Drying → Washed now list the batch’s items with how many of each, below the buttons.',
+      },
+      {
         area: 'Equipment',
         text: 'Machine programs have two new settings. Cycle is the name of the cycle on the machine itself, so a program can have our own name (e.g. Quick Bedding) and still say which cycle to select (Rapid); it shows as “Quick Bedding (Rapid)”. Up to 5 programs per machine can be pinned with the pin button in Edit programs; pinned programs show first, with a pin, on the machine’s page and card. The Laundry app will use the pinned programs next.',
       },

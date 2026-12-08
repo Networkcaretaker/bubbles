@@ -18,7 +18,8 @@ import type { ProductAmount } from '../../../types/product_interface';
 export type QueueValues = Omit<BatchQueue, 'queuedAt' | 'queuedBy'>;
 
 type Step = 'machine' | 'cycle' | 'loads' | 'recipe' | 'products' | 'check';
-const STEPS: Step[] = ['machine', 'cycle', 'loads', 'recipe', 'products', 'check'];
+const WASH_STEPS: Step[] = ['machine', 'cycle', 'loads', 'recipe', 'products', 'check'];
+const DRY_STEPS: Step[] = ['machine', 'cycle', 'loads', 'check']; // Dryers: no recipe or products
 const STEP_NAMES: Record<Step, string> = { machine: 'Machine', cycle: 'Cycle', loads: 'Loads', recipe: 'Recipe', products: 'Products', check: 'Check' };
 
 const tick = <Check className="h-6 w-6 shrink-0 text-accent-300" />;
@@ -28,17 +29,27 @@ const tick = <Check className="h-6 w-6 shrink-0 text-accent-300" />;
 // → 4 wash recipe (the one for the batch's items first, as the admin's wash form suggests) → 5 products (the recipe's
 // per-load amounts × loads, changeable; 0 leaves one out) → 6 check. Save calls onSubmit; Back on the first step calls
 // onCancel. The admin's Start wash uses what's saved here.
-export function QueueSteps({ batch, busy = false, onSubmit, onCancel }: { batch: Batch; busy?: boolean; onSubmit: (values: QueueValues) => void; onCancel: () => void }) {
+// kind="dry" (Drying → a Washed batch → Add to drying queue, James 2026-12-08): dryers, and only machine, cycle, loads
+// and check.
+export function QueueSteps({ batch, kind = 'wash', busy = false, onSubmit, onCancel }: {
+  batch: Batch;
+  kind?: 'wash' | 'dry';
+  busy?: boolean;
+  onSubmit: (values: QueueValues) => void;
+  onCancel: () => void;
+}) {
+  const dry = kind === 'dry';
+  const STEPS = dry ? DRY_STEPS : WASH_STEPS;
   const { data: equipment = [] } = equipmentHooks.useList();
   const { data: recipes = [] } = washProgramHooks.useList();
   const { data: products = [] } = productHooks.useList();
   const { data: items = [] } = itemHooks.useList();
   const { data: clientJob } = clientJobHooks.useOne(batch.clientJobId);
-  const { data: queued = [] } = batchHooks.useWithStatus('wash-queue');
+  const { data: queued = [] } = batchHooks.useWithStatus(dry ? 'dry-queue' : 'wash-queue');
 
   const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const productById = useMemo(() => new Map(products.map((product) => [product.id, product])), [products]);
-  const washers = equipment.filter((machine) => machine.type === 'washer' && machine.status !== 'out-of-service').sort((a, b) => a.name.localeCompare(b.name));
+  const washers = equipment.filter((machine) => machine.type === (dry ? 'dryer' : 'washer') && machine.status !== 'out-of-service').sort((a, b) => a.name.localeCompare(b.name));
   const suggestedRecipe = suggestRecipe(mainCategory(batch.itemLines ?? [], itemById), recipes, clientJob);
   const shownRecipes = recipes
     .filter((recipe) => recipe.status !== 'inactive')
@@ -57,12 +68,13 @@ export function QueueSteps({ batch, busy = false, onSubmit, onCancel }: { batch:
   const amounts = edited ?? amountsForLoads(recipe?.products ?? [], loads);
   const position = STEPS.indexOf(step);
   const back = () => (position === 0 ? onCancel() : setStep(STEPS[position - 1]));
+  const next = () => setStep(STEPS[position + 1]);
   const queueOf = (id: string) => queued.filter((entry) => entry.queue?.equipmentId === id && entry.id !== batch.id);
   const productName = (id: string) => productById.get(id)?.name ?? 'Deleted product';
 
   const page = (heading: string, children: ReactNode) => (
     <AppPage
-      title="Washing queue"
+      title={dry ? 'Drying queue' : 'Washing queue'}
       icon={ListPlus}
       subtitle={<p className="truncate text-xs font-medium text-accent-300">{`${position + 1} of ${STEPS.length} · ${STEP_NAMES[step]}`}</p>}
       back={back}
@@ -105,7 +117,7 @@ export function QueueSteps({ batch, busy = false, onSubmit, onCancel }: { batch:
           })}
         </TouchGrid>
       ) : (
-        <p className="text-accent-300">There are no washers in service. Add them in the admin app (Setup → Machines).</p>
+        <p className="text-accent-300">{`There are no ${dry ? 'dryers' : 'washers'} in service. Add them in the admin app (Setup → Machines).`}</p>
       ),
     );
   }
@@ -170,7 +182,7 @@ export function QueueSteps({ batch, busy = false, onSubmit, onCancel }: { batch:
             setEdited(null); // The products follow the loads again
           }}
         />
-        <TouchButton icon={ArrowRight} wide onClick={() => setStep('recipe')}>
+        <TouchButton icon={ArrowRight} wide onClick={next}>
           Next
         </TouchButton>
       </>,
@@ -237,12 +249,17 @@ export function QueueSteps({ batch, busy = false, onSubmit, onCancel }: { batch:
   }
 
   const used = amounts.filter((entry) => (entry.amount ?? 0) > 0);
+  const cycle = machine?.programs.find((program) => program.name === machineProgram);
   const rows: [string, string][] = [
     ['Machine', machine?.name ?? ''],
-    ['Cycle', machineProgram || 'Not chosen'],
+    ['Cycle', cycle ? programLabel(cycle) : machineProgram || 'Not chosen'],
     ['Loads', plural(loads, 'load')],
-    ['Recipe', recipe?.name ?? 'None'],
-    ['Products', used.map((entry) => `${productName(entry.productId)} ${entry.amount} ${productUnitLabel(entry.unit)}`).join(', ') || 'None'],
+    ...(dry
+      ? []
+      : ([
+          ['Recipe', recipe?.name ?? 'None'],
+          ['Products', used.map((entry) => `${productName(entry.productId)} ${entry.amount} ${productUnitLabel(entry.unit)}`).join(', ') || 'None'],
+        ] as [string, string][])),
   ];
   const ahead = machine ? queueOf(machine.id).length : 0;
   return page(
@@ -261,7 +278,7 @@ export function QueueSteps({ batch, busy = false, onSubmit, onCancel }: { batch:
         wide
         disabled={busy || !equipmentId}
         onClick={() =>
-          onSubmit({ kind: 'wash', equipmentId, machineProgram: machineProgram ?? '', washProgramId: recipe?.id ?? null, products: used, loads })
+          onSubmit(dry ? { kind, equipmentId, machineProgram: machineProgram ?? '', washProgramId: null, products: [], loads } : { kind, equipmentId, machineProgram: machineProgram ?? '', washProgramId: recipe?.id ?? null, products: used, loads })
         }
       >
         {busy ? 'Saving…' : `Add to ${machine?.name ?? 'the'} queue`}

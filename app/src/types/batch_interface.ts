@@ -13,6 +13,8 @@ import type { Note } from './note_interface';
 // 'wash-queue' / 'dry-queue' (James, 2026-12-07): waiting for a machine, with `queue` saying which and how. Starting
 // the wash (or dry) step moves it on to Washing (Drying) and clears the queue. The dry queue comes later.
 // 'washed' (James, 2026-12-08): its wash has finished, ready for a dry queue. Set when a wash step is finished.
+// 'dried' (James, 2026-12-08): its drying (dryer or hang drying) has finished, ready for ironing or packing. Set when
+// its last running dry / hang-dry step is finished.
 export type BatchStatus =
   | 'sorting'
   | 'counted'
@@ -22,6 +24,7 @@ export type BatchStatus =
   | 'washed'
   | 'dry-queue'
   | 'drying'
+  | 'dried'
   | 'ironing'
   | 'to-vendor'
   | 'at-vendor'

@@ -61,9 +61,9 @@ export default function StaffDashboard() {
           <TouchGrid>
             <TouchCard to={`${base}/booking-in`} title="Booking In" subtitle="New work orders" icon={PackageOpen} disabled={locked} />
             <TouchCard to={`${base}/inspection`} title="Inspection" subtitle="Sort orders into batches" icon={SearchCheck} disabled={locked} />
-            {/* Washing and Drying (James, 2026-12-07): Washing is the app's own flow (washing/); Drying comes later */}
+            {/* Washing and Drying (James, 2026-12-07 / 08): the app's own flows (washing/, drying/) */}
             <TouchCard to={`${base}/washing`} title="Washing" subtitle="Counted batches and wash queues" icon={WashingMachine} disabled={locked} />
-            <TouchCard title="Drying" subtitle="Batches in the dryers" icon={Wind} soon />
+            <TouchCard to={`${base}/drying`} title="Drying" subtitle="Washed batches, dryers and hang drying" icon={Wind} disabled={locked} />
             <TouchCard to={`${base}/batches?status=treatment`} title="Treatment" subtitle="Batches in stain treatment" icon={Droplets} disabled={locked} />
             <TouchCard to={`${base}/machines`} title="Machines" subtitle="Washers and dryers" icon={Gauge} disabled={locked} />
             <TouchCard to={`${base}/batches?status=ironing`} title="Ironing" subtitle="Batches being ironed" icon={Shirt} disabled={locked} />

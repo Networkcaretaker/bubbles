@@ -34,31 +34,43 @@ export const processStepService = {
   ...base,
 
   // Records the step and moves its batches on (wash → Washing, dry → Drying…), then lets each work order follow.
-  // A wash logged as already finished moves them straight to Washed (James, 2026-12-08).
+  // A wash (or dry) logged as already finished moves them straight to Washed (Dried) (James, 2026-12-08).
   async start(data: NewStep): Promise<ProcessStep> {
     validate(data);
     const step = await base.create({ ...data, note: data.note.trim(), ...idsFor(data) });
     await processStepService.moveBatches(step);
-    if (step.type === 'wash' && step.endedAt) await processStepService.markWashed(step);
+    if (step.endedAt) await processStepService.markDone(step);
     return step;
   },
 
-  // A wash has finished (James, 2026-12-08): its batches still at Washing move on to Washed, ready for a dry queue.
-  // Batches that have moved on already (e.g. into a dryer) are left alone.
-  async markWashed(step: Pick<ProcessStep, 'batches'>): Promise<void> {
+  // A wash or dry has finished (James, 2026-12-08): its batches still at Washing move on to Washed (ready for a dry
+  // queue); still at Drying, to Dried, unless another dry or hang dry of theirs is still running (a batch can dry in
+  // several loads). Batches that have moved on already are left alone. Other step types change nothing.
+  async markDone(step: Pick<ProcessStep, 'id' | 'type' | 'batches'>): Promise<void> {
+    const from = step.type === 'wash' ? 'washing' : step.type === 'dry' || step.type === 'hang-dry' ? 'drying' : null;
+    if (!from) return;
+    const to = from === 'washing' ? 'washed' : 'dried';
     try {
+      const stillDrying = new Set(
+        from === 'drying'
+          ? (await processStepService.getRunning())
+              .filter((other) => other.id !== step.id && (other.type === 'dry' || other.type === 'hang-dry'))
+              .flatMap((other) => other.batches.map((entry) => entry.batchId))
+          : [],
+      );
       const write = writeBatch(db);
       const now = new Date().toISOString();
       let changed = 0;
       for (const entry of step.batches) {
+        if (stillDrying.has(entry.batchId)) continue;
         const batch = await batchService.getOne(entry.batchId).catch(() => null);
-        if (batch?.status !== 'washing') continue;
-        write.update(doc(db, 'batches', entry.batchId), { status: 'washed', ...updatedFields(now) });
+        if (batch?.status !== from) continue;
+        write.update(doc(db, 'batches', entry.batchId), { status: to, ...updatedFields(now) });
         changed += 1;
       }
       if (changed) await write.commit();
     } catch (error) {
-      throw friendlyError('move the batches to Washed', error);
+      throw friendlyError(`move the batches to ${to === 'washed' ? 'Washed' : 'Dried'}`, error);
     }
   },
 
@@ -85,8 +97,8 @@ export const processStepService = {
     validate(next);
     const ids = changes.batches || changes.products ? idsFor(next) : {};
     const saved = await base.update(id, { ...changes, ...ids });
-    // A wash just finished (Finish, or an end time added when editing): its batches are Washed
-    if (saved.type === 'wash' && saved.endedAt && !current.endedAt) await processStepService.markWashed(saved);
+    // A wash or dry just finished (Finish, or an end time added when editing): its batches are Washed / Dried
+    if (saved.endedAt && !current.endedAt) await processStepService.markDone(saved);
     return saved;
   },
 

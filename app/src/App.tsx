@@ -96,6 +96,9 @@ import InspectionStatusBatches from './views/laundry-app/inspection/StatusBatche
 import WashingStart from './views/laundry-app/washing/Start';
 import WashingBatch from './views/laundry-app/washing/WashingBatch';
 import WashingMachines from './views/laundry-app/washing/Machines';
+import DryingStart from './views/laundry-app/drying/Start';
+import DryingBatch from './views/laundry-app/drying/DryingBatch';
+import HangDrying from './views/laundry-app/drying/HangDrying';
 
 // Basic named collections share one list page and one detail page
 const simpleSections = [templatesSection];
@@ -200,6 +203,11 @@ function App() {
               <Route path="laundry-app/:staffId/washing/counted" element={<InspectionStatusBatches status="counted" from="washing" />} />
               <Route path="laundry-app/:staffId/washing/batch/:batchId" element={<WashingBatch />} />
               <Route path="laundry-app/:staffId/washing/machines" element={<WashingMachines />} />
+              <Route path="laundry-app/:staffId/drying" element={<DryingStart />} />
+              <Route path="laundry-app/:staffId/drying/washed" element={<InspectionStatusBatches status="washed" from="drying" />} />
+              <Route path="laundry-app/:staffId/drying/batch/:batchId" element={<DryingBatch />} />
+              <Route path="laundry-app/:staffId/drying/machines" element={<WashingMachines key="dry" kind="dry" />} />
+              <Route path="laundry-app/:staffId/drying/hang" element={<HangDrying />} />
               <Route path="laundry-app/:staffId/booking-in/:orderId" element={<BookingInWizard />} />
               <Route path="laundry-app/:staffId/booking-in/new" element={<NewOrderClient />} />
               <Route path="laundry-app/:staffId/booking-in/new/:clientId" element={<NewOrderJob />} />

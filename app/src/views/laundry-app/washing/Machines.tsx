@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { ArrowDown, ArrowRightLeft, ArrowUp, Ban, Check, ChevronDown, ChevronUp, CircleStop, FlaskConical, Pin, Play, Repeat, Timer, Undo2, WashingMachine } from 'lucide-react';
+import { ArrowDown, ArrowRightLeft, ArrowUp, Ban, Check, ChevronDown, ChevronUp, CircleStop, FlaskConical, Pin, Play, Repeat, Timer, Undo2, WashingMachine, Wind } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { AppPage, TouchButton, TouchCard } from '../../../components/apps/Touch';
 import { Badge } from '../../../components/ui/Badge';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/States';
@@ -30,9 +31,18 @@ import { SquareButton } from '../inspection/Parts';
 // to Washing. Finish finishes the machine's running step. Auto Run (James, 2026-12-08) starts the top batch now (or
 // waits for the running wash), then the server (functions/src/autoRun.ts) finishes each wash at its expected end and
 // starts the next a minute later, until the queue is empty. Stop Auto Run, or Finish (which also stops it), any time.
-export default function WashingMachines() {
+// kind="dry" (Drying → Machines, James 2026-12-08): the same for dryers and their dry queues (dry steps, no recipe or
+// products; a finished dry moves its batches to Dried; taking one out of the queue sends it back to Washed).
+const KINDS = {
+  wash: { section: 'washing', type: 'washer', machines: 'washers', machine: 'washer', step: 'wash', icon: WashingMachine, doing: 'washing', back: 'Counted' },
+  dry: { section: 'drying', type: 'dryer', machines: 'dryers', machine: 'dryer', step: 'dry', icon: Wind, doing: 'drying', back: 'Washed' },
+} as const;
+
+export default function WashingMachines({ kind = 'wash' }: { kind?: 'wash' | 'dry' }) {
+  const words = KINDS[kind];
+  const MachineIcon: LucideIcon = words.icon;
   const { staffId } = useParams<{ staffId: string }>();
-  const washing = `/laundry-app/${staffId}/washing`;
+  const washing = `/laundry-app/${staffId}/${words.section}`;
   const { data: member } = staffHooks.useOneNamed(staffId);
   const { data: equipment = [], isLoading, error, refetch } = equipmentHooks.useList();
   const active = batchHooks.useActive();
@@ -72,7 +82,7 @@ export default function WashingMachines() {
 
   // Washers in service, and any out of service that still have a queue or a step running
   const washers = equipment
-    .filter((machine) => machine.type === 'washer' && (machine.status !== 'out-of-service' || runningOn.has(machine.id) || machineQueue(batches, machine.id).length > 0))
+    .filter((machine) => machine.type === words.type && (machine.status !== 'out-of-service' || runningOn.has(machine.id) || machineQueue(batches, machine.id, kind).length > 0))
     .sort((a, b) => a.name.localeCompare(b.name));
 
   // "WO-0165 · Babiana · 2 loads · Cotton 60"
@@ -95,12 +105,12 @@ export default function WashingMachines() {
     const minutes = machine.programs.find((program) => program.name === queue.machineProgram)?.minutes ?? null;
     try {
       await startStep.mutateAsync({
-        type: 'wash',
+        type: words.step,
         equipmentIds: [machine.id],
         machineProgram: queue.machineProgram,
-        washProgramId: queue.washProgramId,
-        products: queue.products,
-        batches: [{ batchId: batch.id, workOrderId: batch.workOrderId, tag: batch.tag ?? '' }],
+        washProgramId: kind === 'wash' ? queue.washProgramId : null,
+        products: kind === 'wash' ? queue.products : [],
+        batches: [{ batchId: batch.id, workOrderId: batch.workOrderId, tag: batch.tag ?? '', ...(kind === 'dry' ? { loads: queue.loads } : {}) }],
         operator: { uid: member.userId, name: member.name },
         startedAt,
         expectedEndAt: expectedEnd(startedAt, minutes),
@@ -110,7 +120,7 @@ export default function WashingMachines() {
     } catch {
       return false; // The error message is shown automatically
     }
-    toast.success(`${batchLabel(batch)} washing in ${machine.name}`);
+    toast.success(`${batchLabel(batch)} ${words.doing} in ${machine.name}`);
     return true;
   };
 
@@ -118,7 +128,7 @@ export default function WashingMachines() {
   const autoRunOn = async (machine: Equipment, step: ProcessStep | undefined, next: Batch | undefined) => {
     if (!member) return;
     if (step && !step.expectedEndAt) {
-      toast.error(`The wash in ${machine.name} has no end time, so Auto Run can’t tell when it’s done. Finish it first.`);
+      toast.error(`The ${words.step} in ${machine.name} has no end time, so Auto Run can’t tell when it’s done. Finish it first.`);
       return;
     }
     if (!step && next) {
@@ -151,7 +161,7 @@ export default function WashingMachines() {
     const names = step.batches.map((entry) => (batchById.get(entry.batchId) ? batchLabel(batchById.get(entry.batchId) as Batch) : 'a batch')).join(', ');
     const confirmed = await confirmDialog({
       title: `${machine.name}: finished?`,
-      message: `The wash of ${names} is done.${machine.autoRun ? ' This also stops Auto Run.' : ''}`,
+      message: `The ${words.step} of ${names} is done.${machine.autoRun ? ' This also stops Auto Run.' : ''}`,
       confirmLabel: machine.autoRun ? 'Finish and stop' : 'Finish',
     });
     if (!confirmed) return;
@@ -183,18 +193,18 @@ export default function WashingMachines() {
     setMoving(null);
   };
 
-  // Out of the washing queue altogether: back to Counted
+  // Out of the queue altogether: back to Counted (a wash queue) or Washed (a dry queue)
   const takeOut = async () => {
     if (!moving) return;
     const label = batchLabel(moving.batch);
-    const confirmed = await confirmDialog({ title: `Take ${label} out of the queue?`, message: `It goes back to Counted, off ${moving.from.name}'s list.`, confirmLabel: 'Take out' });
+    const confirmed = await confirmDialog({ title: `Take ${label} out of the queue?`, message: `It goes back to ${words.back}, off ${moving.from.name}'s list.`, confirmLabel: 'Take out' });
     if (!confirmed) return;
     try {
       await unqueue.mutateAsync(moving.batch);
     } catch {
       return;
     }
-    toast.success(`${label} is back in Counted`);
+    toast.success(`${label} is back in ${words.back}`);
     setMoving(null);
   };
 
@@ -202,17 +212,17 @@ export default function WashingMachines() {
   const loadError = error ?? active.error;
 
   return (
-    <AppPage title="Machines" icon={WashingMachine} back={washing} subtitle={<p className="truncate text-xs font-medium text-accent-300">Washers and their queues</p>}>
+    <AppPage title="Machines" icon={MachineIcon} back={washing} subtitle={<p className="truncate text-xs font-medium text-accent-300">{`${kind === 'dry' ? 'Dryers' : 'Washers'} and their queues`}</p>}>
       {loading ? (
         <LoadingState />
       ) : loadError ? (
         <ErrorState message={loadError.message} onRetry={() => { refetch(); active.refetch(); }} />
       ) : !washers.length ? (
-        <EmptyState icon={WashingMachine} title="No washers" message="Add them in the admin app (Setup → Machines)." />
+        <EmptyState icon={MachineIcon} title={`No ${words.machines}`} message="Add them in the admin app (Setup → Machines)." />
       ) : (
         washers.map((machine) => {
           const step = runningOn.get(machine.id);
-          const queue = machineQueue(batches, machine.id);
+          const queue = machineQueue(batches, machine.id, kind);
           const next = queue[0];
           const auto = machine.autoRun;
           const stopped = !auto && machine.autoRunStop && Date.now() - Date.parse(machine.autoRunStop.at) < 12 * 3_600_000 ? machine.autoRunStop : null;
@@ -221,7 +231,7 @@ export default function WashingMachines() {
             <div key={machine.id} className="space-y-3 rounded-2xl border border-accent-500 bg-gradient-to-r from-brand-900/80 to-brand-500/90 p-4">
               <div className="flex items-center gap-3">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent-600 text-accent-50">
-                  <WashingMachine className="h-6 w-6" />
+                  <MachineIcon className="h-6 w-6" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-lg font-medium text-white">{machine.name}</p>
@@ -238,7 +248,7 @@ export default function WashingMachines() {
                     step?.expectedEndAt && next
                       ? `${batchLabel(next)} starts about ${formatStepTime(new Date(Date.parse(step.expectedEndAt) + 60_000).toISOString())}`
                       : step
-                        ? 'stops after this wash: nothing queued'
+                        ? `stops after this ${words.step}: nothing queued`
                         : next
                           ? `${batchLabel(next)} starts within a minute or two`
                           : 'stops: nothing queued',
@@ -324,7 +334,8 @@ export default function WashingMachines() {
           label={batchLabel(moving.batch)}
           queue={moving.batch.queue ?? null}
           machines={washers.filter((machine) => machine.id !== moving.from.id && machine.status !== 'out-of-service')}
-          queued={(id) => machineQueue(batches, id).length}
+          queued={(id) => machineQueue(batches, id, kind).length}
+          kind={kind}
           busy={move.isPending || unqueue.isPending}
           onMove={moveTo}
           onTakeOut={takeOut}
@@ -343,8 +354,10 @@ const tick = <Check className="h-6 w-6 shrink-0 text-accent-300" />;
 // The move popup (James, 2026-12-08), as steps: 1 the washer to move to (it joins the end of its queue), or Take out
 // of queue (back to Counted) → 2 the cycle (that machine's own programs) → 3 the wash recipe (the one already chosen
 // first). Keeping the recipe keeps the queue's products; another recipe gets its per-load amounts × the queue's loads.
-function MoveDialog({ label, queue, machines, queued, busy, onMove, onTakeOut, onClose }: {
+// Dryers (kind="dry"): machine and cycle only.
+function MoveDialog({ label, queue, machines, queued, kind, busy, onMove, onTakeOut, onClose }: {
   label: string;
+  kind: 'wash' | 'dry';
   queue: BatchQueue | null;
   machines: Equipment[];
   queued: (id: string) => number;
@@ -376,6 +389,7 @@ function MoveDialog({ label, queue, machines, queued, busy, onMove, onTakeOut, o
 
   const finish = (washProgramId: string | null) => {
     if (!target) return;
+    if (kind === 'dry') return onMove(target, { machineProgram, washProgramId: null, products: [] });
     const recipe = recipes.find((entry) => entry.id === washProgramId);
     const productsFor =
       washProgramId === current && queue
@@ -393,7 +407,7 @@ function MoveDialog({ label, queue, machines, queued, busy, onMove, onTakeOut, o
       <div role="dialog" aria-modal="true" aria-label={title} onClick={(event) => event.stopPropagation()} className="max-h-[90vh] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl border border-accent-500 bg-gradient-to-r from-brand-900 to-brand-700 p-4">
         <div>
           <p className="text-xl font-medium text-white">{title}</p>
-          <p className="text-sm text-accent-300">{`${step === 'machine' ? 1 : step === 'cycle' ? 2 : 3} of 3 · ${step === 'machine' ? 'Machine' : step === 'cycle' ? 'Cycle' : 'Recipe'}`}</p>
+          <p className="text-sm text-accent-300">{`${step === 'machine' ? 1 : step === 'cycle' ? 2 : 3} of ${kind === 'dry' ? 2 : 3} · ${step === 'machine' ? 'Machine' : step === 'cycle' ? 'Cycle' : 'Recipe'}`}</p>
         </div>
 
         {step === 'machine' && (
@@ -405,7 +419,7 @@ function MoveDialog({ label, queue, machines, queued, busy, onMove, onTakeOut, o
                     key={machine.id}
                     title={machine.name}
                     subtitle={queued(machine.id) ? `${queued(machine.id)} queued: it goes to the end` : 'Nothing queued: it’s next'}
-                    icon={WashingMachine}
+                    icon={kind === 'dry' ? Wind : WashingMachine}
                     disabled={busy}
                     onClick={() => {
                       setTarget(machine);
@@ -418,9 +432,9 @@ function MoveDialog({ label, queue, machines, queued, busy, onMove, onTakeOut, o
                 ))}
               </div>
             ) : (
-              <p className="text-accent-300">There’s no other washer in service.</p>
+              <p className="text-accent-300">{`There’s no other ${KINDS[kind].machine} in service.`}</p>
             )}
-            <TouchCard title="Take out of queue" subtitle="Back to Counted" icon={Undo2} disabled={busy} onClick={onTakeOut} />
+            <TouchCard title="Take out of queue" subtitle={`Back to ${KINDS[kind].back}`} icon={Undo2} disabled={busy} onClick={onTakeOut} />
           </>
         )}
 
@@ -436,7 +450,9 @@ function MoveDialog({ label, queue, machines, queued, busy, onMove, onTakeOut, o
                   badge={machineProgram === program.name ? tick : undefined}
                   onClick={() => {
                     setMachineProgram(program.name);
-                    setStep('recipe');
+                    if (kind === 'dry') {
+                      if (target) onMove(target, { machineProgram: program.name, washProgramId: null, products: [] });
+                    } else setStep('recipe');
                   }}
                 />
               ))}
@@ -449,7 +465,7 @@ function MoveDialog({ label, queue, machines, queued, busy, onMove, onTakeOut, o
           ) : (
             <>
               <p className="text-accent-300">{target?.name ?? 'This machine'} has no programs yet (admin: Setup → Machines). You can go on without.</p>
-              <TouchButton wide onClick={() => setStep('recipe')}>
+              <TouchButton wide disabled={busy} onClick={() => (kind === 'dry' ? finish(null) : setStep('recipe'))}>
                 Next
               </TouchButton>
             </>
