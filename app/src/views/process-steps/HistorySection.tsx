@@ -66,7 +66,7 @@ export default function HistorySection({ batch }: { batch: Batch }) {
   const takeOffQueue = async () => {
     const confirmed = await confirmDialog({
       title: `Take ${batchLabel(batch)} out of the queue?`,
-      message: `It goes back to ${batch.status === 'dry-queue' ? 'Washing' : 'Counted'}, and what was saved for the machine is cleared.`,
+      message: `It goes back to ${batch.status === 'dry-queue' ? 'Washed' : 'Counted'}, and what was saved for the machine is cleared.`,
       confirmLabel: 'Take it out',
     });
     if (!confirmed) return;

@@ -15,6 +15,7 @@ export const BATCH_STATUS_OPTIONS: Option<BatchStatus>[] = [
   { value: 'treatment', label: 'Treatment' },
   { value: 'wash-queue', label: 'Wash queue' },
   { value: 'washing', label: 'Washing' },
+  { value: 'washed', label: 'Washed' },
   { value: 'dry-queue', label: 'Dry queue' },
   { value: 'drying', label: 'Drying' },
   { value: 'ironing', label: 'Ironing' },
@@ -30,6 +31,7 @@ export const BATCH_STATUS_TONES: Record<BatchStatus, BadgeTone> = {
   treatment: 'warning',
   'wash-queue': 'accent',
   washing: 'purple',
+  washed: 'brand',
   'dry-queue': 'accent',
   drying: 'purple',
   ironing: 'warning',
@@ -46,11 +48,20 @@ const SPLIT_OPTION: Option<BatchStatus> = { value: 'split', label: 'Split' };
 
 export const batchStatusLabel = (status?: BatchStatus) => labelFrom([...BATCH_STATUS_OPTIONS, REJOINED_OPTION, SPLIT_OPTION], status);
 
+// A queued batch's place in its machine's queue (James, 2026-12-08): its position, else when it was queued
+export const queuePosition = (batch: Pick<Batch, 'queue'>) => batch.queue?.position ?? (batch.queue ? Date.parse(batch.queue.queuedAt) : Infinity);
+
+// One machine's queue, first to go first
+export const machineQueue = <T extends Pick<Batch, 'queue' | 'status'>>(batches: T[], equipmentId: string, kind: 'wash' | 'dry' = 'wash') =>
+  batches
+    .filter((batch) => batch.status === (kind === 'dry' ? 'dry-queue' : 'wash-queue') && batch.queue?.equipmentId === equipmentId)
+    .sort((a, b) => queuePosition(a) - queuePosition(b));
+
 // The usual next status. Treatment and At vendor are side steps: Counted and Treatment go on to Washing, Ironing
 // goes to Packing, and At vendor comes back to Packing.
 export function nextBatchStatus(status: BatchStatus): BatchStatus | undefined {
   if (status === 'counted' || status === 'treatment') return 'washing';
-  if (status === 'washing') return 'drying'; // The dry queue is set by queueing, not as the usual next status
+  if (status === 'washed') return 'drying'; // The dry queue is set by queueing, not as the usual next status
   if (status === 'ironing' || status === 'at-vendor') return 'packing';
   const index = BATCH_STATUS_OPTIONS.findIndex((option) => option.value === status);
   return index === -1 ? undefined : BATCH_STATUS_OPTIONS[index + 1]?.value;

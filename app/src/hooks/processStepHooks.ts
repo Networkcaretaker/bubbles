@@ -41,7 +41,7 @@ export const processStepHooks = {
     const queryClient = useQueryClient();
     return useMutation({
       mutationFn: ({ id, changes }: { id: string; changes: RecordChanges<ProcessStep> }) => processStepService.update(id, changes),
-      onSuccess: () => queryClient.invalidateQueries({ queryKey: ['process-steps'] }),
+      onSuccess: () => refreshAll(queryClient), // Finishing a wash moves its batches to Washed (2026-12-08)
     });
   },
 
@@ -51,7 +51,7 @@ export const processStepHooks = {
     return useMutation({
       mutationFn: (args: string | { id: string; endedAt: string }) =>
         typeof args === 'string' ? processStepService.finish(args) : processStepService.finish(args.id, args.endedAt),
-      onSuccess: () => queryClient.invalidateQueries({ queryKey: ['process-steps'] }),
+      onSuccess: () => refreshAll(queryClient), // A finished wash's batches are Washed (2026-12-08)
     });
   },
 

@@ -13,6 +13,19 @@ export interface UpdateDay {
 
 export const updates: UpdateDay[] = [
   {
+    date: '2026-12-08',
+    items: [
+      {
+        area: 'Batches',
+        text: 'New batch status Washed, between Washing and Dry queue. When a wash is finished (Finish in the laundry app or on the batch page, an end time added to the wash, or a wash logged as already done), its batches still at Washing move to Washed, ready to go into a dry queue. Taking a batch out of a dry queue now sends it back to Washed.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Washing → Machines: each washer with what’s running in it and its queue, in order. Move a batch up or down to change which goes first, or move it to another washer (it joins the end of that queue). Start starts the batch at the top of the queue, using the machine, cycle, recipe and products saved when it was queued, with you as who did it; the batch moves to Washing. Finish ends the machine’s wash.',
+      },
+    ],
+  },
+  {
     date: '2026-12-07',
     items: [
       {

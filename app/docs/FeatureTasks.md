@@ -311,7 +311,10 @@ Decisions (James, 2026-12-03):
       (QueueSteps: machine → cycle → loads → recipe → products → check). Statuses **Wash queue** / **Dry queue**;
       `batch.queue` (machine, program, recipe, products, loads, queued at / by) cleared when a step starts. Admin
       batch History: the queue, Start wash (StepForm filled from the queue), Take out of queue
-- [ ] Washing → Machines: each washer and its queue, Start wash from the app; the dry queue
+- [x] Washing → **Machines** (James, 2026-12-08): each washer with its running step and queue (`queue.position`);
+      up / down, move to another washer (end of its queue), Start (top of the queue, from its saved queue, the
+      staff member as operator), Finish
+- [ ] The dry queue; what follows a finished wash
 - [ ] Batches split before 2026-12-07 keep their old statuses (e.g. B7 Counted with no items, B7.1 Counted) unless
       fixed by hand or a one-off script
 - [ ] Treatment section (later, James): what happens to the Treatment sub-batches; outsourcing records for

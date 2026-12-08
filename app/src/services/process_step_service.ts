@@ -33,12 +33,33 @@ function validate(step: Pick<ProcessStep, 'type' | 'equipmentIds' | 'batches' | 
 export const processStepService = {
   ...base,
 
-  // Records the step and moves its batches on (wash → Washing, dry → Drying…), then lets each work order follow
+  // Records the step and moves its batches on (wash → Washing, dry → Drying…), then lets each work order follow.
+  // A wash logged as already finished moves them straight to Washed (James, 2026-12-08).
   async start(data: NewStep): Promise<ProcessStep> {
     validate(data);
     const step = await base.create({ ...data, note: data.note.trim(), ...idsFor(data) });
     await processStepService.moveBatches(step);
+    if (step.type === 'wash' && step.endedAt) await processStepService.markWashed(step);
     return step;
+  },
+
+  // A wash has finished (James, 2026-12-08): its batches still at Washing move on to Washed, ready for a dry queue.
+  // Batches that have moved on already (e.g. into a dryer) are left alone.
+  async markWashed(step: Pick<ProcessStep, 'batches'>): Promise<void> {
+    try {
+      const write = writeBatch(db);
+      const now = new Date().toISOString();
+      let changed = 0;
+      for (const entry of step.batches) {
+        const batch = await batchService.getOne(entry.batchId).catch(() => null);
+        if (batch?.status !== 'washing') continue;
+        write.update(doc(db, 'batches', entry.batchId), { status: 'washed', ...updatedFields(now) });
+        changed += 1;
+      }
+      if (changed) await write.commit();
+    } catch (error) {
+      throw friendlyError('move the batches to Washed', error);
+    }
   },
 
   // Sets the step's batches to the status for its type, and updates their work orders (e.g. a re-wash moves a Ready
@@ -63,7 +84,10 @@ export const processStepService = {
     const next = { ...current, ...changes };
     validate(next);
     const ids = changes.batches || changes.products ? idsFor(next) : {};
-    return base.update(id, { ...changes, ...ids });
+    const saved = await base.update(id, { ...changes, ...ids });
+    // A wash just finished (Finish, or an end time added when editing): its batches are Washed
+    if (saved.type === 'wash' && saved.endedAt && !current.endedAt) await processStepService.markWashed(saved);
+    return saved;
   },
 
   // Marks a running step as done (now, unless another time is given)

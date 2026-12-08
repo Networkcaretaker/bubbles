@@ -54,6 +54,19 @@ export const batchHooks = {
     });
   },
 
+  useSwapQueue() {
+    const queryClient = useQueryClient();
+    return useMutation({ mutationFn: ({ a, b }: { a: Pick<Batch, 'id' | 'queue'>; b: Pick<Batch, 'id' | 'queue'> }) => batchService.swapQueue(a, b), onSuccess: () => refresh(queryClient) });
+  },
+
+  useMoveQueue() {
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationFn: ({ batchId, equipmentId, machineProgram }: { batchId: string; equipmentId: string; machineProgram: string }) => batchService.moveQueue(batchId, equipmentId, machineProgram),
+      onSuccess: () => refresh(queryClient),
+    });
+  },
+
   useRemoveFromQueue() {
     const queryClient = useQueryClient();
     return useMutation({ mutationFn: (batch: Pick<Batch, 'id' | 'status'>) => batchService.removeFromQueue(batch), onSuccess: () => refresh(queryClient) });

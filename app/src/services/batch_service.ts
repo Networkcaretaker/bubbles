@@ -1,4 +1,4 @@
-import { collection, doc, getDocs, orderBy, query, runTransaction, where } from 'firebase/firestore';
+import { collection, doc, getDocs, orderBy, query, runTransaction, where, writeBatch } from 'firebase/firestore';
 import { db } from './firebase/config';
 import { AppError, createCrudService, currentUserStamp, friendlyError, listWhere, updatedFields } from './firebase/crud';
 import type { RecordChanges } from './firebase/crud';
@@ -18,6 +18,7 @@ import {
   subBatchReasonLabel,
   subBatchStartStatus,
   workOrderStatusFromBatches,
+  queuePosition,
 } from '../functions/batch_functions';
 import type { LineMove } from '../functions/batch_functions';
 import { assertNotInUse } from './firebase/usage';
@@ -113,13 +114,44 @@ export const batchService = {
     return batchService.update(batchId, {
       status: queue.kind === 'dry' ? 'dry-queue' : 'wash-queue',
       loads: queue.loads,
-      queue: { ...queue, queuedAt: new Date().toISOString(), queuedBy: queuedBy ?? null },
+      queue: { ...queue, queuedAt: new Date().toISOString(), queuedBy: queuedBy ?? null, position: Date.now() },
     });
   },
 
-  // Takes a batch out of its queue: back to Counted (a wash queue) or Washing (a dry queue)
+  // Swaps two batches' places in a machine's queue (James, 2026-12-08): moving one up or down
+  async swapQueue(a: Pick<Batch, 'id' | 'queue'>, b: Pick<Batch, 'id' | 'queue'>): Promise<void> {
+    const [first, second] = [queuePosition(a), queuePosition(b)];
+    try {
+      const write = writeBatch(db);
+      const now = new Date().toISOString();
+      write.update(doc(db, 'batches', a.id), { 'queue.position': second, ...updatedFields(now) });
+      write.update(doc(db, 'batches', b.id), { 'queue.position': first === second ? first + 1 : first, ...updatedFields(now) });
+      await write.commit();
+    } catch (error) {
+      throw friendlyError('change the queue order', error);
+    }
+  },
+
+  // Moves a queued batch to another machine, at the end of its queue (James, 2026-12-08). The cycle is the machine's
+  // own, so it's kept only when the new machine has a program of that name.
+  async moveQueue(batchId: string, equipmentId: string, machineProgram: string): Promise<void> {
+    try {
+      const write = writeBatch(db);
+      write.update(doc(db, 'batches', batchId), {
+        'queue.equipmentId': equipmentId,
+        'queue.machineProgram': machineProgram,
+        'queue.position': Date.now(),
+        ...updatedFields(),
+      });
+      await write.commit();
+    } catch (error) {
+      throw friendlyError('move the batch to the other machine', error);
+    }
+  },
+
+  // Takes a batch out of its queue: back to Counted (a wash queue) or Washed (a dry queue)
   async removeFromQueue(batch: Pick<Batch, 'id' | 'status'>): Promise<Batch> {
-    return batchService.update(batch.id, { status: batch.status === 'dry-queue' ? 'washing' : 'counted', queue: null });
+    return batchService.update(batch.id, { status: batch.status === 'dry-queue' ? 'washed' : 'counted', queue: null });
   },
 
   // Every batch at one status (Inspection → Counted, Outsourcing: James, 2026-12-07): one query, no index needed

@@ -12,12 +12,14 @@ import type { Note } from './note_interface';
 // automatically (back to Counted when items come back or are added). Not active work, like 'rejoined'.
 // 'wash-queue' / 'dry-queue' (James, 2026-12-07): waiting for a machine, with `queue` saying which and how. Starting
 // the wash (or dry) step moves it on to Washing (Drying) and clears the queue. The dry queue comes later.
+// 'washed' (James, 2026-12-08): its wash has finished, ready for a dry queue. Set when a wash step is finished.
 export type BatchStatus =
   | 'sorting'
   | 'counted'
   | 'treatment'
   | 'wash-queue'
   | 'washing'
+  | 'washed'
   | 'dry-queue'
   | 'drying'
   | 'ironing'
@@ -38,6 +40,9 @@ export interface BatchQueue {
   products: ProductAmount[]; // In total for the loads (the recipe's per-load amounts × loads, changeable)
   loads: number;
   queuedAt: string; // ISO date-time
+  // Its place in the machine's queue, lowest first (James, 2026-12-08: the order can be changed). Set to the time it
+  // joined the queue, so it starts at the end; moving it up or down swaps it with the next one.
+  position?: number;
   queuedBy?: CreatedBy | null;
 }
 
