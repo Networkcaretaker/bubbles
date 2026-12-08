@@ -62,7 +62,7 @@ export const batchHooks = {
   useMoveQueue() {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationFn: ({ batchId, equipmentId, machineProgram }: { batchId: string; equipmentId: string; machineProgram: string }) => batchService.moveQueue(batchId, equipmentId, machineProgram),
+      mutationFn: ({ batchId, move }: { batchId: string; move: Parameters<typeof batchService.moveQueue>[1] }) => batchService.moveQueue(batchId, move),
       onSuccess: () => refresh(queryClient),
     });
   },

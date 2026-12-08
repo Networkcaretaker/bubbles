@@ -320,3 +320,6 @@ export const deleteUser = onCall<{ id: string }>(async (request) => {
   logger.info(`User ${id} deleted by ${caller.uid}`);
   return { id };
 });
+
+// Auto Run on washers: checked every minute (James, 2026-12-08)
+export { autoRunWashers } from './autoRun.js';

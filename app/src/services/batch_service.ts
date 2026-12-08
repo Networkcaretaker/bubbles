@@ -134,12 +134,14 @@ export const batchService = {
 
   // Moves a queued batch to another machine, at the end of its queue (James, 2026-12-08). The cycle is the machine's
   // own, so it's kept only when the new machine has a program of that name.
-  async moveQueue(batchId: string, equipmentId: string, machineProgram: string): Promise<void> {
+  async moveQueue(batchId: string, move: Pick<BatchQueue, 'equipmentId' | 'machineProgram' | 'washProgramId' | 'products'>): Promise<void> {
     try {
       const write = writeBatch(db);
       write.update(doc(db, 'batches', batchId), {
-        'queue.equipmentId': equipmentId,
-        'queue.machineProgram': machineProgram,
+        'queue.equipmentId': move.equipmentId,
+        'queue.machineProgram': move.machineProgram,
+        'queue.washProgramId': move.washProgramId,
+        'queue.products': move.products,
         'queue.position': Date.now(),
         ...updatedFields(),
       });

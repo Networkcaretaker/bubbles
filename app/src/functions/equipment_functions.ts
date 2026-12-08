@@ -45,6 +45,27 @@ export function formatProgramSettings(program: EquipmentProgram, type: Equipment
   return parts.join(' · ');
 }
 
+// Up to 5 programs a machine can have pinned (James, 2026-12-08)
+export const MAX_PINNED_PROGRAMS = 5;
+
+// "Quick Bedding (Rapid)": the program's name, with the machine's own cycle name when it's different
+export function programLabel(program: Pick<EquipmentProgram, 'name' | 'cycle'>): string {
+  const cycle = program.cycle?.trim();
+  return cycle && cycle.toLowerCase() !== program.name.trim().toLowerCase() ? `${program.name} (${cycle})` : program.name;
+}
+
+// Pinned programs first, otherwise in the order they were entered
+export const pinnedFirst = <T extends Pick<EquipmentProgram, 'pinned'>>(programs: T[]): T[] =>
+  [...programs].sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
+
+// The programs to offer first (James, 2026-12-08): the pinned ones (plus the one already chosen, if it isn't), or all
+// when none are pinned; `others` are the rest, behind a "Show other programs" button
+export function pinnedPrograms<T extends Pick<EquipmentProgram, 'name' | 'pinned'>>(programs: T[], chosen?: string | null): { shown: T[]; others: T[] } {
+  if (!programs.some((program) => program.pinned)) return { shown: programs, others: [] };
+  const first = (program: T) => Boolean(program.pinned) || (Boolean(chosen) && program.name === chosen);
+  return { shown: programs.filter(first), others: programs.filter((program) => !first(program)) };
+}
+
 // "3 loads · 18 kg", or '' when nothing is set
 export function formatCapacity(equipment: Pick<Equipment, 'capacityLoads' | 'capacityKg'>): string {
   const parts: string[] = [];

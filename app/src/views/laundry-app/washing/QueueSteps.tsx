@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { ArrowRight, Ban, Check, FlaskConical, ListPlus, Timer, WashingMachine } from 'lucide-react';
+import { ArrowRight, Ban, Check, ChevronDown, ChevronUp, FlaskConical, ListPlus, Pin, Timer, WashingMachine } from 'lucide-react';
 import { AppPage, TouchButton, TouchCard, TouchCounter, TouchGrid } from '../../../components/apps/Touch';
 import { equipmentHooks } from '../../../hooks/equipmentHooks';
 import { productHooks, washProgramHooks } from '../../../hooks/washingHooks';
 import { batchHooks } from '../../../hooks/batchHooks';
 import { itemHooks } from '../../../hooks/catalogHooks';
 import { clientJobHooks } from '../../../hooks/clientHooks';
-import { formatProgramSettings } from '../../../functions/equipment_functions';
+import { formatProgramSettings, pinnedPrograms, programLabel } from '../../../functions/equipment_functions';
 import { mainCategory, suggestRecipe } from '../../../functions/process_step_functions';
 import { amountsForLoads, productUnitLabel } from '../../../functions/washing_functions';
 import { itemCount } from '../../../functions/batch_functions';
@@ -50,6 +50,7 @@ export function QueueSteps({ batch, busy = false, onSubmit, onCancel }: { batch:
   const [loads, setLoads] = useState(batch.loads && batch.loads > 0 ? batch.loads : 1);
   const [recipeId, setRecipeId] = useState<string | null>(null); // null = not chosen yet; '' = no recipe
   const [edited, setEdited] = useState<ProductAmount[] | null>(null); // null = the recipe × loads
+  const [allPrograms, setAllPrograms] = useState(false); // Pinned programs only, until "Show other programs"
 
   const machine = washers.find((entry) => entry.id === equipmentId);
   const recipe = recipes.find((entry) => entry.id === recipeId);
@@ -92,7 +93,10 @@ export function QueueSteps({ batch, busy = false, onSubmit, onCancel }: { batch:
                 icon={WashingMachine}
                 badge={equipmentId === entry.id ? tick : undefined}
                 onClick={() => {
-                  if (entry.id !== equipmentId) setMachineProgram(null); // Programs are the machine's own
+                  if (entry.id !== equipmentId) {
+                    setMachineProgram(null); // Programs are the machine's own
+                    setAllPrograms(false);
+                  }
                   setEquipmentId(entry.id);
                   setStep('cycle');
                 }}
@@ -108,24 +112,32 @@ export function QueueSteps({ batch, busy = false, onSubmit, onCancel }: { batch:
 
   if (step === 'cycle') {
     const programs = machine?.programs ?? [];
+    const { shown, others } = pinnedPrograms(programs, machineProgram);
     return page(
       `Which cycle on ${machine?.name ?? 'the machine'}?`,
       programs.length ? (
-        <TouchGrid>
-          {programs.map((program) => (
-            <TouchCard
-              key={program.name}
-              title={program.name}
-              subtitle={machine ? formatProgramSettings(program, machine.type) || undefined : undefined}
-              icon={Timer}
-              badge={machineProgram === program.name ? tick : undefined}
-              onClick={() => {
-                setMachineProgram(program.name);
-                setStep('loads');
-              }}
-            />
-          ))}
-        </TouchGrid>
+        <>
+          <TouchGrid>
+            {(allPrograms ? [...shown, ...others] : shown).map((program) => (
+              <TouchCard
+                key={program.name}
+                title={programLabel(program)}
+                subtitle={machine ? formatProgramSettings(program, machine.type) || undefined : undefined}
+                icon={program.pinned ? Pin : Timer}
+                badge={machineProgram === program.name ? tick : undefined}
+                onClick={() => {
+                  setMachineProgram(program.name);
+                  setStep('loads');
+                }}
+              />
+            ))}
+          </TouchGrid>
+          {others.length > 0 && (
+            <TouchButton icon={allPrograms ? ChevronUp : ChevronDown} variant="secondary" wide onClick={() => setAllPrograms(!allPrograms)}>
+              {allPrograms ? 'Pinned programs only' : `Show other programs (${others.length})`}
+            </TouchButton>
+          )}
+        </>
       ) : (
         <>
           <p className="text-accent-300">{machine?.name ?? 'This machine'} has no programs yet (admin: Setup → Machines). You can go on without.</p>

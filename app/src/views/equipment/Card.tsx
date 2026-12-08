@@ -1,11 +1,11 @@
-import { Clock, Gauge, Info } from 'lucide-react';
+import { Clock, Gauge, Info, Pin } from 'lucide-react';
 import type { Equipment } from '../../types/equipment_interface';
 import { Card as BaseCard, CardAction, CardActions, CardSection, DetailRow } from '../../components/ui/Card';
 import { Avatar } from '../../components/ui/Badge';
 import type { MachineStatus } from '../../functions/process_step_functions';
 import { MachineBadge } from '../machines/MachineBadge';
 import { latestNoteText } from '../../functions/note_functions';
-import { equipmentTypeLabel, formatCapacity, formatProgramSettings, makeAndModel, typeHasCapacity } from '../../functions/equipment_functions';
+import { equipmentTypeLabel, formatCapacity, formatProgramSettings, makeAndModel, pinnedFirst, programLabel, typeHasCapacity } from '../../functions/equipment_functions';
 
 interface CardProps {
   equipment: Equipment;
@@ -34,9 +34,9 @@ export default function Card({ equipment, status, expanded, onToggle }: CardProp
       )}
       <CardSection title="Programs">
         {equipment.programs.length === 0 && <p className="text-muted-300">No programs yet.</p>}
-        {equipment.programs.map((program) => (
-          <DetailRow key={program.name} icon={Clock}>
-            {program.name}
+        {pinnedFirst(equipment.programs).map((program) => (
+          <DetailRow key={program.name} icon={program.pinned ? Pin : Clock}>
+            {programLabel(program)}
             {formatProgramSettings(program, equipment.type) ? ` · ${formatProgramSettings(program, equipment.type)}` : ''}
           </DetailRow>
         ))}

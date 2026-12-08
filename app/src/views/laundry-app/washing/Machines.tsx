@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { ArrowDown, ArrowRightLeft, ArrowUp, CircleStop, Play, WashingMachine } from 'lucide-react';
-import { AppPage, TouchButton, TouchCard, TouchGrid } from '../../../components/apps/Touch';
+import { ArrowDown, ArrowRightLeft, ArrowUp, Ban, Check, ChevronDown, ChevronUp, CircleStop, FlaskConical, Pin, Play, Repeat, Timer, Undo2, WashingMachine } from 'lucide-react';
+import { AppPage, TouchButton, TouchCard } from '../../../components/apps/Touch';
 import { Badge } from '../../../components/ui/Badge';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/States';
 import { equipmentHooks } from '../../../hooks/equipmentHooks';
+import { productHooks, washProgramHooks } from '../../../hooks/washingHooks';
 import { batchHooks } from '../../../hooks/batchHooks';
 import { processStepHooks } from '../../../hooks/processStepHooks';
 import { staffHooks } from '../../../hooks/staffHooks';
@@ -12,11 +13,13 @@ import { workOrderHooks } from '../../../hooks/workOrderHooks';
 import { clientHooks, clientJobHooks } from '../../../hooks/clientHooks';
 import { batchLabel, itemCount, machineQueue } from '../../../functions/batch_functions';
 import { expectedEnd, formatStepTime, runningByEquipment } from '../../../functions/process_step_functions';
+import { formatProgramSettings, pinnedPrograms, programLabel } from '../../../functions/equipment_functions';
+import { amountsForLoads } from '../../../functions/washing_functions';
 import { plural } from '../../../functions/shared_functions';
 import { workOrderName, workOrderNumber } from '../../../functions/work_order_functions';
 import { confirmDialog } from '../../../stores/confirmStore';
 import { toast } from '../../../stores/toastStore';
-import type { Batch } from '../../../types/batch_interface';
+import type { Batch, BatchQueue } from '../../../types/batch_interface';
 import type { Equipment } from '../../../types/equipment_interface';
 import type { ProcessStep } from '../../../types/process_step_interface';
 import { SquareButton } from '../inspection/Parts';
@@ -24,7 +27,9 @@ import { SquareButton } from '../inspection/Parts';
 // Laundry app → Washing → Machines (James, 2026-12-08): each washer with what's running and its queue. The queue's
 // order can be changed (up / down) and a batch moved to another washer. Start starts the batch at the top of the
 // queue as a wash step (machine, cycle, recipe and products from its queue; the staff member as who did it): it moves
-// to Washing. Finish finishes the machine's running step.
+// to Washing. Finish finishes the machine's running step. Auto Run (James, 2026-12-08) starts the top batch now (or
+// waits for the running wash), then the server (functions/src/autoRun.ts) finishes each wash at its expected end and
+// starts the next a minute later, until the queue is empty. Stop Auto Run, or Finish (which also stops it), any time.
 export default function WashingMachines() {
   const { staffId } = useParams<{ staffId: string }>();
   const washing = `/laundry-app/${staffId}/washing`;
@@ -39,6 +44,8 @@ export default function WashingMachines() {
   const finishStep = processStepHooks.useFinish();
   const swap = batchHooks.useSwapQueue();
   const move = batchHooks.useMoveQueue();
+  const unqueue = batchHooks.useRemoveFromQueue();
+  const setAutoRun = equipmentHooks.useSetAutoRun();
   const [moving, setMoving] = useState<{ batch: Batch; from: Equipment } | null>(null);
 
   const batches = useMemo(() => active.data ?? [], [active.data]);
@@ -47,6 +54,21 @@ export default function WashingMachines() {
   const clientNames = useMemo(() => new Map(clients.map((client) => [client.id, client.name])), [clients]);
   const jobById = useMemo(() => new Map(jobs.map((job) => [job.id, job])), [jobs]);
   const runningOn = useMemo(() => runningByEquipment(running), [running]);
+
+  // Auto Run changes things on the server: follow when a wash starts or finishes, and check the machines every 30 s
+  // while any is on Auto Run (it stops itself when the queue is empty)
+  const anyAuto = equipment.some((machine) => machine.autoRun);
+  const runningIds = running.map((step) => step.id).join();
+  const { refetch: refetchBatches } = active;
+  useEffect(() => {
+    refetch();
+    refetchBatches();
+  }, [runningIds, refetch, refetchBatches]);
+  useEffect(() => {
+    if (!anyAuto) return;
+    const timer = window.setInterval(() => refetch(), 30_000);
+    return () => window.clearInterval(timer);
+  }, [anyAuto, refetch]);
 
   // Washers in service, and any out of service that still have a queue or a step running
   const washers = equipment
@@ -66,9 +88,9 @@ export default function WashingMachines() {
       .join(' · ');
   };
 
-  const start = async (machine: Equipment, batch: Batch) => {
+  const start = async (machine: Equipment, batch: Batch): Promise<boolean> => {
     const queue = batch.queue;
-    if (!queue || !member) return;
+    if (!queue || !member) return false;
     const startedAt = new Date().toISOString();
     const minutes = machine.programs.find((program) => program.name === queue.machineProgram)?.minutes ?? null;
     try {
@@ -86,15 +108,54 @@ export default function WashingMachines() {
         note: '',
       });
     } catch {
-      return; // The error message is shown automatically
+      return false; // The error message is shown automatically
     }
     toast.success(`${batchLabel(batch)} washing in ${machine.name}`);
+    return true;
+  };
+
+  // Auto Run on: start the top batch now if the machine is free, then the server carries on
+  const autoRunOn = async (machine: Equipment, step: ProcessStep | undefined, next: Batch | undefined) => {
+    if (!member) return;
+    if (step && !step.expectedEndAt) {
+      toast.error(`The wash in ${machine.name} has no end time, so Auto Run can’t tell when it’s done. Finish it first.`);
+      return;
+    }
+    if (!step && next) {
+      const minutes = machine.programs.find((program) => program.name === next.queue?.machineProgram)?.minutes ?? null;
+      const started = await start(machine, next);
+      if (!started) return;
+      if (!minutes) {
+        toast.error(`${next.queue?.machineProgram || 'Its cycle'} has no time set, so Auto Run stays off: finish it by hand.`);
+        return;
+      }
+    }
+    try {
+      await setAutoRun.mutateAsync({ id: machine.id, autoRun: { by: { uid: member.userId, name: member.name }, since: new Date().toISOString(), lastEndedAt: null } });
+    } catch {
+      return;
+    }
+    toast.success(`Auto Run on for ${machine.name}`);
+  };
+
+  const autoRunOff = async (machine: Equipment, reason = `Stopped by ${member?.name ?? 'staff'}`) => {
+    try {
+      await setAutoRun.mutateAsync({ id: machine.id, autoRun: null, reason });
+    } catch {
+      return false;
+    }
+    return true;
   };
 
   const finish = async (machine: Equipment, step: ProcessStep) => {
     const names = step.batches.map((entry) => (batchById.get(entry.batchId) ? batchLabel(batchById.get(entry.batchId) as Batch) : 'a batch')).join(', ');
-    const confirmed = await confirmDialog({ title: `${machine.name}: finished?`, message: `The wash of ${names} is done.`, confirmLabel: 'Finish' });
+    const confirmed = await confirmDialog({
+      title: `${machine.name}: finished?`,
+      message: `The wash of ${names} is done.${machine.autoRun ? ' This also stops Auto Run.' : ''}`,
+      confirmLabel: machine.autoRun ? 'Finish and stop' : 'Finish',
+    });
     if (!confirmed) return;
+    if (machine.autoRun && !(await autoRunOff(machine, `Finished by hand by ${member?.name ?? 'staff'}`))) return;
     try {
       await finishStep.mutateAsync(step.id);
     } catch {
@@ -111,16 +172,29 @@ export default function WashingMachines() {
     }
   };
 
-  const moveTo = async (target: Equipment) => {
+  const moveTo = async (target: Equipment, values: MoveValues) => {
     if (!moving) return;
-    const program = moving.batch.queue?.machineProgram ?? '';
-    const keeps = target.programs.some((entry) => entry.name === program);
     try {
-      await move.mutateAsync({ batchId: moving.batch.id, equipmentId: target.id, machineProgram: keeps ? program : '' });
+      await move.mutateAsync({ batchId: moving.batch.id, move: { equipmentId: target.id, ...values } });
     } catch {
       return;
     }
-    toast.success(`${batchLabel(moving.batch)} moved to ${target.name}${program && !keeps ? ` (choose its cycle: ${target.name} has no ${program})` : ''}`);
+    toast.success(`${batchLabel(moving.batch)} moved to ${target.name}`);
+    setMoving(null);
+  };
+
+  // Out of the washing queue altogether: back to Counted
+  const takeOut = async () => {
+    if (!moving) return;
+    const label = batchLabel(moving.batch);
+    const confirmed = await confirmDialog({ title: `Take ${label} out of the queue?`, message: `It goes back to Counted, off ${moving.from.name}'s list.`, confirmLabel: 'Take out' });
+    if (!confirmed) return;
+    try {
+      await unqueue.mutateAsync(moving.batch);
+    } catch {
+      return;
+    }
+    toast.success(`${label} is back in Counted`);
     setMoving(null);
   };
 
@@ -140,6 +214,9 @@ export default function WashingMachines() {
           const step = runningOn.get(machine.id);
           const queue = machineQueue(batches, machine.id);
           const next = queue[0];
+          const auto = machine.autoRun;
+          const stopped = !auto && machine.autoRunStop && Date.now() - Date.parse(machine.autoRunStop.at) < 12 * 3_600_000 ? machine.autoRunStop : null;
+          const outOfService = machine.status === 'out-of-service';
           return (
             <div key={machine.id} className="space-y-3 rounded-2xl border border-accent-500 bg-gradient-to-r from-brand-900/80 to-brand-500/90 p-4">
               <div className="flex items-center gap-3">
@@ -150,10 +227,27 @@ export default function WashingMachines() {
                   <p className="truncate text-lg font-medium text-white">{machine.name}</p>
                   <p className="truncate text-sm text-accent-300">{queue.length ? `${queue.length} queued` : 'Nothing queued'}</p>
                 </div>
-                <Badge tone={machine.status === 'out-of-service' ? 'danger' : step ? 'purple' : 'success'}>
-                  {machine.status === 'out-of-service' ? 'Out of service' : step ? 'Running' : 'Free'}
-                </Badge>
+                {auto && <Badge tone="accent">Auto Run</Badge>}
+                <Badge tone={outOfService ? 'danger' : step ? 'purple' : 'success'}>{outOfService ? 'Out of service' : step ? 'Running' : 'Free'}</Badge>
               </div>
+
+              {auto && (
+                <p className="rounded-2xl border border-accent-300 bg-accent-600/30 px-3 py-2 text-sm text-accent-50">
+                  {[
+                    `Auto Run on since ${formatStepTime(auto.since)} (${auto.by.name})`,
+                    step?.expectedEndAt && next
+                      ? `${batchLabel(next)} starts about ${formatStepTime(new Date(Date.parse(step.expectedEndAt) + 60_000).toISOString())}`
+                      : step
+                        ? 'stops after this wash: nothing queued'
+                        : next
+                          ? `${batchLabel(next)} starts within a minute or two`
+                          : 'stops: nothing queued',
+                  ].join(' · ')}
+                </p>
+              )}
+              {stopped && (
+                <p className="truncate text-sm text-accent-300">{`Auto Run stopped ${formatStepTime(stopped.at)}: ${stopped.reason}`}</p>
+              )}
 
               {/* What's in it now */}
               {step && (
@@ -166,8 +260,8 @@ export default function WashingMachines() {
                       {[step.machineProgram, `started ${formatStepTime(step.startedAt)}`, step.expectedEndAt ? `ends about ${formatStepTime(step.expectedEndAt)}` : '', step.operator.name].filter(Boolean).join(' · ')}
                     </p>
                   </div>
-                  <TouchButton icon={CircleStop} onClick={() => finish(machine, step)} disabled={finishStep.isPending}>
-                    Finish
+                  <TouchButton icon={CircleStop} onClick={() => finish(machine, step)} disabled={finishStep.isPending || setAutoRun.isPending}>
+                    {auto ? 'Finish & stop' : 'Finish'}
                   </TouchButton>
                 </div>
               )}
@@ -196,10 +290,29 @@ export default function WashingMachines() {
                 </div>
               ))}
 
-              {next && (
-                <TouchButton icon={Play} wide disabled={Boolean(step) || startStep.isPending || !member || machine.status === 'out-of-service'} onClick={() => start(machine, next)}>
-                  {step ? `Finish first, then start ${batchLabel(next)}` : `Start ${batchLabel(next)}`}
+              {auto ? (
+                <TouchButton icon={CircleStop} variant="secondary" wide disabled={setAutoRun.isPending} onClick={() => autoRunOff(machine).then((done) => done && toast.success(`Auto Run stopped on ${machine.name}`))}>
+                  Stop Auto Run
                 </TouchButton>
+              ) : (
+                (next || step) && (
+                  <div className="flex gap-3">
+                    {next && (
+                      <TouchButton icon={Play} wide disabled={Boolean(step) || startStep.isPending || !member || outOfService} onClick={() => start(machine, next)}>
+                        {step ? `Finish first, then start ${batchLabel(next)}` : `Start ${batchLabel(next)}`}
+                      </TouchButton>
+                    )}
+                    <TouchButton
+                      icon={Repeat}
+                      variant="secondary"
+                      wide
+                      disabled={startStep.isPending || setAutoRun.isPending || !member || outOfService || (!next && !step)}
+                      onClick={() => autoRunOn(machine, step, next)}
+                    >
+                      Auto Run
+                    </TouchButton>
+                  </div>
+                )
               )}
             </div>
           );
@@ -208,11 +321,13 @@ export default function WashingMachines() {
 
       {moving && (
         <MoveDialog
-          title={`Move ${batchLabel(moving.batch)} to…`}
+          label={batchLabel(moving.batch)}
+          queue={moving.batch.queue ?? null}
           machines={washers.filter((machine) => machine.id !== moving.from.id && machine.status !== 'out-of-service')}
           queued={(id) => machineQueue(batches, id).length}
-          busy={move.isPending}
-          onChoose={moveTo}
+          busy={move.isPending || unqueue.isPending}
+          onMove={moveTo}
+          onTakeOut={takeOut}
           onClose={() => setMoving(null)}
         />
       )}
@@ -220,15 +335,31 @@ export default function WashingMachines() {
   );
 }
 
-// Choose the washer to move a queued batch to: it joins the end of that machine's queue
-function MoveDialog({ title, machines, queued, busy, onChoose, onClose }: {
-  title: string;
+type MoveValues = Pick<BatchQueue, 'machineProgram' | 'washProgramId' | 'products'>;
+type MoveStep = 'machine' | 'cycle' | 'recipe';
+
+const tick = <Check className="h-6 w-6 shrink-0 text-accent-300" />;
+
+// The move popup (James, 2026-12-08), as steps: 1 the washer to move to (it joins the end of its queue), or Take out
+// of queue (back to Counted) → 2 the cycle (that machine's own programs) → 3 the wash recipe (the one already chosen
+// first). Keeping the recipe keeps the queue's products; another recipe gets its per-load amounts × the queue's loads.
+function MoveDialog({ label, queue, machines, queued, busy, onMove, onTakeOut, onClose }: {
+  label: string;
+  queue: BatchQueue | null;
   machines: Equipment[];
   queued: (id: string) => number;
   busy: boolean;
-  onChoose: (machine: Equipment) => void;
+  onMove: (machine: Equipment, values: MoveValues) => void;
+  onTakeOut: () => void;
   onClose: () => void;
 }) {
+  const { data: recipes = [] } = washProgramHooks.useList();
+  const { data: products = [] } = productHooks.useList();
+  const [step, setStep] = useState<MoveStep>('machine');
+  const [target, setTarget] = useState<Equipment | null>(null);
+  const [machineProgram, setMachineProgram] = useState('');
+  const [allPrograms, setAllPrograms] = useState(false); // Pinned programs only, until "Show other programs"
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
@@ -237,29 +368,120 @@ function MoveDialog({ title, machines, queued, busy, onChoose, onClose }: {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
 
+  const productName = (id: string) => products.find((product) => product.id === id)?.name ?? 'Deleted product';
+  const current = queue?.washProgramId ?? null;
+  const shownRecipes = recipes
+    .filter((recipe) => recipe.status !== 'inactive' || recipe.id === current)
+    .sort((a, b) => Number(b.id === current) - Number(a.id === current) || a.name.localeCompare(b.name));
+
+  const finish = (washProgramId: string | null) => {
+    if (!target) return;
+    const recipe = recipes.find((entry) => entry.id === washProgramId);
+    const productsFor =
+      washProgramId === current && queue
+        ? queue.products // Same recipe: keep the amounts as they were set
+        : amountsForLoads(recipe?.products ?? [], queue?.loads ?? 1).filter((entry) => (entry.amount ?? 0) > 0);
+    onMove(target, { machineProgram, washProgramId, products: productsFor });
+  };
+
+  const title = step === 'machine' ? `Move ${label} to…` : step === 'cycle' ? `Which cycle on ${target?.name ?? 'the machine'}?` : 'Which wash recipe?';
+  const programs = target?.programs ?? [];
+  const { shown, others } = pinnedPrograms(programs, machineProgram);
+
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 backdrop-blur-sm sm:items-center" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={title} onClick={(event) => event.stopPropagation()} className="w-full max-w-md space-y-4 rounded-2xl border border-accent-500 bg-gradient-to-r from-brand-900 to-brand-700 p-4">
-        <p className="text-xl font-medium text-white">{title}</p>
-        {machines.length ? (
-          <TouchGrid>
-            {machines.map((machine) => (
+      <div role="dialog" aria-modal="true" aria-label={title} onClick={(event) => event.stopPropagation()} className="max-h-[90vh] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl border border-accent-500 bg-gradient-to-r from-brand-900 to-brand-700 p-4">
+        <div>
+          <p className="text-xl font-medium text-white">{title}</p>
+          <p className="text-sm text-accent-300">{`${step === 'machine' ? 1 : step === 'cycle' ? 2 : 3} of 3 · ${step === 'machine' ? 'Machine' : step === 'cycle' ? 'Cycle' : 'Recipe'}`}</p>
+        </div>
+
+        {step === 'machine' && (
+          <>
+            {machines.length ? (
+              <div className="grid grid-cols-1 gap-3">
+                {machines.map((machine) => (
+                  <TouchCard
+                    key={machine.id}
+                    title={machine.name}
+                    subtitle={queued(machine.id) ? `${queued(machine.id)} queued: it goes to the end` : 'Nothing queued: it’s next'}
+                    icon={WashingMachine}
+                    disabled={busy}
+                    onClick={() => {
+                      setTarget(machine);
+                      setAllPrograms(false);
+                      // Keep the cycle if the new machine has one of the same name
+                      setMachineProgram(machine.programs.some((program) => program.name === queue?.machineProgram) ? (queue?.machineProgram ?? '') : '');
+                      setStep('cycle');
+                    }}
+                  />
+                ))}
+              </div>
+            ) : (
+              <p className="text-accent-300">There’s no other washer in service.</p>
+            )}
+            <TouchCard title="Take out of queue" subtitle="Back to Counted" icon={Undo2} disabled={busy} onClick={onTakeOut} />
+          </>
+        )}
+
+        {step === 'cycle' &&
+          (programs.length ? (
+            <div className="grid grid-cols-1 gap-3">
+              {(allPrograms ? [...shown, ...others] : shown).map((program) => (
+                <TouchCard
+                  key={program.name}
+                  title={programLabel(program)}
+                  subtitle={target ? formatProgramSettings(program, target.type) || undefined : undefined}
+                  icon={program.pinned ? Pin : Timer}
+                  badge={machineProgram === program.name ? tick : undefined}
+                  onClick={() => {
+                    setMachineProgram(program.name);
+                    setStep('recipe');
+                  }}
+                />
+              ))}
+              {others.length > 0 && (
+                <TouchButton icon={allPrograms ? ChevronUp : ChevronDown} variant="secondary" wide onClick={() => setAllPrograms(!allPrograms)}>
+                  {allPrograms ? 'Pinned programs only' : `Show other programs (${others.length})`}
+                </TouchButton>
+              )}
+            </div>
+          ) : (
+            <>
+              <p className="text-accent-300">{target?.name ?? 'This machine'} has no programs yet (admin: Setup → Machines). You can go on without.</p>
+              <TouchButton wide onClick={() => setStep('recipe')}>
+                Next
+              </TouchButton>
+            </>
+          ))}
+
+        {step === 'recipe' && (
+          <div className="grid grid-cols-1 gap-3">
+            {shownRecipes.map((recipe) => (
               <TouchCard
-                key={machine.id}
-                title={machine.name}
-                subtitle={queued(machine.id) ? `${queued(machine.id)} queued: it goes to the end` : 'Nothing queued: it’s next'}
-                icon={WashingMachine}
+                key={recipe.id}
+                title={recipe.name}
+                subtitle={[recipe.id === current && 'Chosen before: keeps its products', recipe.products.map((product) => productName(product.productId)).join(', ')].filter(Boolean).join(' · ') || undefined}
+                icon={FlaskConical}
+                badge={recipe.id === current ? tick : undefined}
                 disabled={busy}
-                onClick={() => onChoose(machine)}
+                onClick={() => finish(recipe.id)}
               />
             ))}
-          </TouchGrid>
-        ) : (
-          <p className="text-accent-300">There’s no other washer in service.</p>
+            <TouchCard title="No recipe" subtitle="Choose the products when the wash starts" icon={Ban} badge={current === null ? tick : undefined} disabled={busy} onClick={() => finish(null)} />
+          </div>
         )}
-        <TouchButton variant="secondary" wide onClick={onClose}>
-          Cancel
-        </TouchButton>
+
+        <div className="flex gap-3">
+          {step !== 'machine' && (
+            <TouchButton variant="secondary" wide disabled={busy} onClick={() => setStep(step === 'recipe' ? 'cycle' : 'machine')}>
+              Back
+            </TouchButton>
+          )}
+          <TouchButton variant="secondary" wide onClick={onClose}>
+            Cancel
+          </TouchButton>
+        </div>
       </div>
     </div>
   );

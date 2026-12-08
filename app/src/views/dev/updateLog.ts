@@ -16,12 +16,28 @@ export const updates: UpdateDay[] = [
     date: '2026-12-08',
     items: [
       {
+        area: 'Equipment',
+        text: 'Machine programs have two new settings. Cycle is the name of the cycle on the machine itself, so a program can have our own name (e.g. Quick Bedding) and still say which cycle to select (Rapid); it shows as “Quick Bedding (Rapid)”. Up to 5 programs per machine can be pinned with the pin button in Edit programs; pinned programs show first, with a pin, on the machine’s page and card. The Laundry app will use the pinned programs next.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Washing: when choosing the cycle for a washing queue (adding a batch, or moving it to another machine), only the machine’s pinned programs are shown, with a Show other programs button for the rest. Machines with no pinned programs show them all, as before. Programs show with the machine’s cycle name when it differs, e.g. “Quick Bedding (Rapid)”.',
+      },
+      {
         area: 'Batches',
         text: 'New batch status Washed, between Washing and Dry queue. When a wash is finished (Finish in the laundry app or on the batch page, an end time added to the wash, or a wash logged as already done), its batches still at Washing move to Washed, ready to go into a dry queue. Taking a batch out of a dry queue now sends it back to Washed.',
       },
       {
         area: 'Apps',
         text: 'Laundry app → Washing → Machines: each washer with what’s running in it and its queue, in order. Move a batch up or down to change which goes first, or move it to another washer (it joins the end of that queue). Start starts the batch at the top of the queue, using the machine, cycle, recipe and products saved when it was queued, with you as who did it; the batch moves to Washing. Finish ends the machine’s wash.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Washing → Machines, moving a batch: the move popup now also has Take out of queue, which sends the batch back to Counted. Moving to another washer asks for that machine’s cycle and the wash recipe (the one chosen before is first), so the wash details are no longer lost. Keeping the recipe keeps its products; choosing another one works its products out again for the batch’s loads. The popup lists are one per row.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Washing → Machines: new Auto Run button on each washer. It starts the batch at the top of the queue (or waits for the wash already running), and from then on the server finishes each wash at its expected end time, waits a minute and starts the next batch in the queue, with the person who turned it on recorded as the operator. It keeps going with every screen off. It stops by itself when the queue is empty, when a cycle has no time set (that wash is started and then finished by hand), or when the machine is out of service; the machine shows when and why it stopped. Stop Auto Run, or Finish (which also stops it), can be pressed at any time.',
       },
     ],
   },

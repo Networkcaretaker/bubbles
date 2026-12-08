@@ -78,7 +78,7 @@ export default function Main() {
       machine.make,
       machine.model,
       equipmentTypeLabel(machine.type),
-      ...machine.programs.map((program) => program.name),
+      ...machine.programs.flatMap((program) => [program.name, program.cycle ?? '']),
     ) &&
     (!type || machine.type === type) &&
     (!status || machine.status === status);

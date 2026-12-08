@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Pin, Plus, Trash2 } from 'lucide-react';
 import type { EquipmentProgram, EquipmentStatus, EquipmentType, HeatLevel } from '../../types/equipment_interface';
 import { Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
 import { Button } from '../../components/ui/Button';
@@ -9,6 +9,7 @@ import {
   EQUIPMENT_STATUS_OPTIONS,
   EQUIPMENT_TYPE_OPTIONS,
   HEAT_LEVEL_OPTIONS,
+  MAX_PINNED_PROGRAMS,
   typeHasCapacity,
   typeHasHeatLevel,
   typeHasSpin,
@@ -103,13 +104,15 @@ export function EquipmentDetailsForm({ initial, onSubmit, onCancel, submitLabel 
   );
 }
 
-// ---------- Programs: name, approx minutes, temperature or heat level, spin (washers) ----------
+// ---------- Programs: name, the machine's cycle name, pinned, approx minutes, temperature or heat level, spin (washers) ----------
 
 // How the heat is set: '' = not set, 'celsius' = a temperature in °C, or a heat level
 type HeatChoice = '' | 'celsius' | HeatLevel;
 
 interface ProgramRow {
   name: string;
+  cycle: string;
+  pinned: boolean;
   minutes: string; // Text while typing, turned into numbers on save
   heat: HeatChoice;
   temperature: string;
@@ -120,19 +123,22 @@ const HEAT_CHOICE_OPTIONS: { value: HeatChoice; label: string }[] = [{ value: 'c
 
 const toRow = (program: EquipmentProgram): ProgramRow => ({
   name: program.name,
+  cycle: program.cycle ?? '',
+  pinned: Boolean(program.pinned),
   minutes: numberToText(program.minutes),
   heat: program.heatLevel ?? (program.temperature ? 'celsius' : ''),
   temperature: numberToText(program.temperature),
   spin: numberToText(program.spin),
 });
 
-const EMPTY_ROW: ProgramRow = { name: '', minutes: '', heat: '', temperature: '', spin: '' };
+const EMPTY_ROW: ProgramRow = { name: '', cycle: '', pinned: false, minutes: '', heat: '', temperature: '', spin: '' };
 
 export function EquipmentProgramsForm({ initial, onSubmit, onCancel, submitting, type }: SectionFormProps<EquipmentProgram[]> & { type: EquipmentType }) {
   const [rows, setRows] = useState<ProgramRow[]>(initial.map(toRow));
   const [error, setError] = useState<string>();
   const hasSpin = typeHasSpin(type);
   const hasHeatLevel = typeHasHeatLevel(type);
+  const pinnedCount = rows.filter((row) => row.pinned).length;
 
   const update = (index: number, changes: Partial<ProgramRow>) =>
     setRows((current) => current.map((row, i) => (i === index ? { ...row, ...changes } : row)));
@@ -164,11 +170,16 @@ export function EquipmentProgramsForm({ initial, onSubmit, onCancel, submitting,
         return;
       }
       const heatLevel = hasHeatLevel && row.heat !== '' && row.heat !== 'celsius' ? row.heat : null;
-      programs.push({ name, minutes, temperature, heatLevel, spin });
+      const cycle = row.cycle.trim();
+      programs.push({ name, cycle, pinned: row.pinned, minutes, temperature, heatLevel, spin });
     }
     const names = programs.map((p) => p.name.toLowerCase());
     if (new Set(names).size !== names.length) {
       setError('Each program name can only be used once');
+      return;
+    }
+    if (programs.filter((p) => p.pinned).length > MAX_PINNED_PROGRAMS) {
+      setError(`Up to ${MAX_PINNED_PROGRAMS} programs can be pinned`);
       return;
     }
     setError(undefined);
@@ -177,15 +188,29 @@ export function EquipmentProgramsForm({ initial, onSubmit, onCancel, submitting,
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-3">
-      {rows.length === 0 && <p className="text-sm text-muted-300">No programs yet.</p>}
+      {rows.length === 0 ? (
+        <p className="text-sm text-muted-300">No programs yet.</p>
+      ) : (
+        <p className="text-xs text-muted-300">{`Pin up to ${MAX_PINNED_PROGRAMS} programs to show them first (${pinnedCount} pinned). Cycle is the name on the machine itself, if the program has our own name.`}</p>
+      )}
       {rows.map((row, index) => {
         const showCelsius = !hasHeatLevel || row.heat === 'celsius';
         return (
           <div key={index} className="space-y-2 rounded-lg border border-accent-500/30 bg-brand-900/30 p-2">
             <div className="flex items-end gap-2">
               <Field label="Program" className="flex-1">
-                <Input placeholder="e.g. Cotton 60" value={row.name} onChange={(e) => update(index, { name: e.target.value })} />
+                <Input placeholder="e.g. Quick Bedding" value={row.name} onChange={(e) => update(index, { name: e.target.value })} />
               </Field>
+              <Field label="Cycle on the machine" className="flex-1">
+                <Input placeholder="Same as program" value={row.cycle} onChange={(e) => update(index, { cycle: e.target.value })} />
+              </Field>
+              <IconButton
+                icon={Pin}
+                label={row.pinned ? 'Unpin program' : pinnedCount >= MAX_PINNED_PROGRAMS ? `Up to ${MAX_PINNED_PROGRAMS} can be pinned` : 'Pin program'}
+                active={row.pinned}
+                disabled={!row.pinned && pinnedCount >= MAX_PINNED_PROGRAMS}
+                onClick={() => update(index, { pinned: !row.pinned })}
+              />
               <IconButton icon={Trash2} label="Remove program" onClick={() => setRows((current) => current.filter((_, i) => i !== index))} />
             </div>
             <div className="grid grid-cols-3 gap-2">

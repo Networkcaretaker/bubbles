@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Clock, Copy, Trash2, Wrench, X } from 'lucide-react';
+import { ArrowLeft, Clock, Copy, Pin, Trash2, Wrench, X } from 'lucide-react';
 import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { DetailRow, Panel, Section } from '../../components/ui/Card';
@@ -8,7 +8,7 @@ import { Avatar } from '../../components/ui/Badge';
 import { ErrorState, LoadingState, NotSet } from '../../components/ui/States';
 import { RecordSection } from '../../components/ui/RecordSection';
 import type { Equipment } from '../../types/equipment_interface';
-import { equipmentStatusLabel, equipmentTypeLabel, formatCapacity, formatProgramSettings, makeAndModel, typeHasCapacity } from '../../functions/equipment_functions';
+import { equipmentStatusLabel, equipmentTypeLabel, formatCapacity, formatProgramSettings, makeAndModel, pinnedFirst, programLabel, typeHasCapacity } from '../../functions/equipment_functions';
 import { equipmentHooks } from '../../hooks/equipmentHooks';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
@@ -209,9 +209,9 @@ export default function Page() {
         ) : !equipment.programs?.length ? (
           <p className="text-muted-300">No programs yet. Use the pencil to add the machine's programs or settings.</p>
         ) : (
-          equipment.programs.map((program) => (
-            <DetailRow key={program.name} icon={Clock}>
-              {program.name}
+          pinnedFirst(equipment.programs).map((program) => (
+            <DetailRow key={program.name} icon={program.pinned ? Pin : Clock}>
+              {programLabel(program)}
               {formatProgramSettings(program, equipment.type) && (
                 <span className="text-muted-300"> · {formatProgramSettings(program, equipment.type)}</span>
               )}
