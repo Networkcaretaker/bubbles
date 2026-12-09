@@ -60,7 +60,7 @@ const updated = (at: string, by: Stamp) => ({ 'timestamp.updatedAt': at, updated
 // What each kind of machine does: its queue status, step type, and the status while running / when done
 const KINDS = {
   washer: { queue: 'wash-queue', step: 'wash', doing: 'washing', done: 'washed' },
-  dryer: { queue: 'dry-queue', step: 'dry', doing: 'drying', done: 'dried' },
+  dryer: { queue: 'dry-queue', step: 'dry', doing: 'drying', done: 'dried' }, // Or Ready to iron: see driedStatus
 } as const;
 type Kind = (typeof KINDS)[keyof typeof KINDS];
 const kindOf = (machine: Machine): Kind | null => (machine.type === 'washer' || machine.type === 'dryer' ? KINDS[machine.type] : null);
@@ -73,6 +73,25 @@ async function stop(db: Firestore, machine: Machine, reason: string) {
   logger.info(`Auto Run stopped on ${machine.name}: ${reason}`);
 }
 
+// Ready to iron when the batch needs ironing (an in-house Ironing & Pressing service on an item or the batch), else
+// Dried (James, 2026-12-09). Keep in step with needsIroning / driedStatus in app/src/functions/batch_functions.ts
+interface ServiceInfo {
+  category?: string;
+  provider?: string;
+}
+function driedStatus(batch: FirebaseFirestore.DocumentData, services: Map<string, ServiceInfo>): string {
+  const lines = (batch.itemLines ?? []) as { quantity: number; serviceIds?: string[]; loadServiceIds?: string[] }[];
+  const ids = [
+    ...lines.filter((line) => line.quantity > 0).flatMap((line) => [...(line.serviceIds ?? []), ...(line.loadServiceIds ?? [])]),
+    ...((batch.services ?? []) as { serviceId: string }[]).map((entry) => entry.serviceId),
+  ];
+  const ironing = ids.some((id) => {
+    const service = services.get(id);
+    return service?.category === 'ironing-and-pressing' && service.provider !== 'outsourced';
+  });
+  return ironing ? 'ready-to-iron' : 'dried';
+}
+
 // A wash (dry) has ended: the step gets its end time, its batches still at Washing (Drying) move to Washed (Dried).
 // A batch still in another running dry (it dries in several loads) stays at Drying.
 async function finish(db: Firestore, machine: Machine, step: Step, by: Stamp, running: Step[]) {
@@ -83,13 +102,19 @@ async function finish(db: Firestore, machine: Machine, step: Step, by: Stamp, ru
   const drying = step.type === 'dry' || step.type === 'hang-dry';
   if (step.type === 'wash' || drying) {
     const [from, to] = drying ? ['drying', 'dried'] : ['washing', 'washed'];
+    const services = drying
+      ? new Map((await db.collection('services').get()).docs.map((snap) => [snap.id, snap.data() as ServiceInfo]))
+      : new Map<string, ServiceInfo>();
     const stillDrying = new Set(
       running.filter((other) => other.id !== step.id && (other.type === 'dry' || other.type === 'hang-dry')).flatMap((other) => other.batches.map((entry) => entry.batchId)),
     );
     for (const entry of step.batches) {
       if (drying && stillDrying.has(entry.batchId)) continue;
       const snap = await db.doc(`batches/${entry.batchId}`).get();
-      if (snap.exists && snap.get('status') === from) write.update(snap.ref, { status: to, ...updated(now, by) });
+      const status = snap.get('status');
+      if (snap.exists && (status === from || (drying && status === 'hang-drying'))) {
+        write.update(snap.ref, { status: drying ? driedStatus(snap.data() ?? {}, services) : to, ...updated(now, by) });
+      }
     }
   }
   write.update(db.doc(`equipment/${machine.id}`), { 'autoRun.lastEndedAt': endedAt });

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ListOrdered, ListPlus, Package } from 'lucide-react';
+import { ListOrdered, ListPlus, Package, Shirt } from 'lucide-react';
 import { AppPage, TouchCard, TouchGrid } from '../../../components/apps/Touch';
 import { Badge } from '../../../components/ui/Badge';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/States';
@@ -8,7 +8,7 @@ import { batchHooks } from '../../../hooks/batchHooks';
 import { workOrderHooks } from '../../../hooks/workOrderHooks';
 import { clientHooks, clientJobHooks } from '../../../hooks/clientHooks';
 import { serviceHooks } from '../../../hooks/catalogHooks';
-import { BATCH_STATUS_TONES, batchLabel, batchStatusLabel, batchSummary, itemCount, readyToPack } from '../../../functions/batch_functions';
+import { BATCH_STATUS_TONES, batchLabel, batchStatusLabel, batchSummary, itemCount, needsIroning, readyToPack } from '../../../functions/batch_functions';
 import { plural } from '../../../functions/shared_functions';
 import { workOrderNumber } from '../../../functions/work_order_functions';
 import { toast } from '../../../stores/toastStore';
@@ -17,7 +17,8 @@ import { BatchCard } from '../inspection/Parts';
 import { BatchItemList } from '../washing/BatchItemList';
 
 // Laundry app → Packing → To pack → a batch (James, 2026-12-09): Add to packing queue (no machine: it joins the end
-// of the one queue, at Packing, remembering where it came from so Take out can send it back).
+// of the one queue, at Packing, remembering where it came from so Take out can send it back). A Dried batch that has
+// ironing on it after all (e.g. its services changed) offers Move to Ready to iron (James, 2026-12-09).
 export default function PackingBatch() {
   const { staffId, batchId } = useParams<{ staffId: string; batchId: string }>();
   const navigate = useNavigate();
@@ -30,6 +31,7 @@ export default function PackingBatch() {
   const { data: client } = clientHooks.useOne(batch?.clientId);
   const { data: services = [] } = serviceHooks.useList();
   const addToQueue = batchHooks.useAddToQueue();
+  const update = batchHooks.useUpdate();
 
   const page = (children: ReactNode, label: string) => (
     <AppPage title="Packing" icon={Package} back={toPack} subtitle={<p className="truncate text-xs font-medium text-accent-300">{label}</p>}>
@@ -42,7 +44,18 @@ export default function PackingBatch() {
 
   const name = batchLabel(batch);
   const lines = batch.itemLines ?? [];
-  const canQueue = readyToPack(batch, new Map(services.map((service) => [service.id, service])));
+  const toIron = batch.status === 'dried' && needsIroning(batch, new Map(services.map((service) => [service.id, service])));
+  const canQueue = readyToPack(batch) && !toIron;
+
+  const moveToIron = async () => {
+    try {
+      await update.mutateAsync({ id: batch.id, changes: { status: 'ready-to-iron' } });
+    } catch {
+      return; // The error message is shown automatically
+    }
+    toast.success(`${name} moved to Ready to iron`);
+    navigate(toPack, { replace: true });
+  };
 
   const queue = async () => {
     try {
@@ -66,7 +79,14 @@ export default function PackingBatch() {
         badge={<Badge tone={BATCH_STATUS_TONES[batch.status]}>{batchStatusLabel(batch.status)}</Badge>}
       />
       <BatchItemList lines={lines} />
-      {canQueue ? (
+      {toIron ? (
+        <>
+          <EmptyState icon={Package} title="These items need ironing" message={`${name} has an ironing service. Move it to Ready to iron.`} />
+          <TouchGrid>
+            <TouchCard title="Move to Ready to iron" subtitle="It goes to Ironing" icon={Shirt} disabled={update.isPending} onClick={moveToIron} />
+          </TouchGrid>
+        </>
+      ) : canQueue ? (
         <TouchGrid>
           <TouchCard title="Add to packing queue" subtitle="It joins the end of the queue" icon={ListPlus} disabled={addToQueue.isPending} onClick={queue} />
         </TouchGrid>
@@ -78,7 +98,7 @@ export default function PackingBatch() {
         <EmptyState
           icon={Package}
           title={`${name} is at ${batchStatusLabel(batch.status)}`}
-          message={batch.status === 'dried' ? 'It needs ironing first (Ironing → Dried).' : 'Only Ironed batches, and Dried ones with no ironing, can be packed.'}
+          message={batch.status === 'ready-to-iron' ? 'It needs ironing first (Ironing → Ready to iron).' : 'Only Dried and Ironed batches can be packed.'}
         />
       )}
     </>,

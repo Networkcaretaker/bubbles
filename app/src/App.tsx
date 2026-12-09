@@ -215,7 +215,7 @@ function App() {
               <Route path="laundry-app/:staffId/drying/machines" element={<WashingMachines key="dry" kind="dry" />} />
               <Route path="laundry-app/:staffId/drying/hang" element={<HangDrying />} />
               <Route path="laundry-app/:staffId/ironing" element={<IroningStart />} />
-              <Route path="laundry-app/:staffId/ironing/dried" element={<InspectionStatusBatches key="ironing" status="dried" from="ironing" />} />
+              <Route path="laundry-app/:staffId/ironing/ready" element={<InspectionStatusBatches key="ironing" status="ready-to-iron" from="ironing" />} />
               <Route path="laundry-app/:staffId/ironing/batch/:batchId" element={<IroningBatch />} />
               <Route path="laundry-app/:staffId/ironing/machines" element={<WashingMachines key="iron" kind="iron" />} />
               <Route path="laundry-app/:staffId/packing" element={<PackingStart />} />

@@ -17,6 +17,14 @@ export const updates: UpdateDay[] = [
     items: [
       {
         area: 'Apps',
+        text: 'Laundry app → Batches: Iron queue and Ironing batches now open Ironing → Machines, and Ironed batches open Packing’s batch page, to add them to the packing queue. Packing batches open the Packing queue, and To vendor batches open their page in Inspection, with Send to vendor.',
+      },
+      {
+        area: 'Apps',
+        text: 'New batch status Ready to iron. When a batch’s drying finishes (dryer, hang drying or Auto Run), it goes to Ready to iron if it needs ironing (an in-house Ironing & Pressing service on an item or the batch), or to Dried if not; Dried now means dried and ready for folding and packing. The Laundry app’s Ironing section lists Ready to iron batches and Packing lists Dried and Ironed ones, so staff can see from the status where a batch goes. In the Batches list, Ready to iron batches open Ironing’s batch page and Dried ones open Packing’s. After a split in Ironing, a part with no ironing left moves to Dried by itself; a batch whose services no longer match its status offers a one-tap move (Move to Dried, or Move to Ready to iron).',
+      },
+      {
+        area: 'Apps',
         text: 'Laundry app → Batches: Washed batches now open Drying’s batch page (add to a drying queue, hang dry, or split). Dry queue and Drying batches open Drying → Machines, and Hang drying batches open Hang drying.',
       },
       {

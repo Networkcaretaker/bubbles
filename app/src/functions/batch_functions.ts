@@ -20,6 +20,7 @@ export const BATCH_STATUS_OPTIONS: Option<BatchStatus>[] = [
   { value: 'drying', label: 'Drying' },
   { value: 'hang-drying', label: 'Hang drying' },
   { value: 'dried', label: 'Dried' },
+  { value: 'ready-to-iron', label: 'Ready to iron' },
   { value: 'iron-queue', label: 'Iron queue' },
   { value: 'ironing', label: 'Ironing' },
   { value: 'ironed', label: 'Ironed' },
@@ -40,6 +41,7 @@ export const BATCH_STATUS_TONES: Record<BatchStatus, BadgeTone> = {
   drying: 'purple',
   'hang-drying': 'purple',
   dried: 'brand',
+  'ready-to-iron': 'brand',
   'iron-queue': 'accent',
   ironing: 'warning',
   ironed: 'brand',
@@ -73,7 +75,8 @@ export function nextBatchStatus(status: BatchStatus): BatchStatus | undefined {
   if (status === 'counted' || status === 'treatment') return 'washing';
   if (status === 'washed') return 'drying'; // The dry queue is set by queueing, not as the usual next status
   if (status === 'drying' || status === 'hang-drying') return 'dried';
-  if (status === 'dried') return 'ironing'; // Likewise the iron queue
+  if (status === 'ready-to-iron') return 'ironing'; // Likewise the iron queue
+  if (status === 'dried') return 'packing'; // Dried = needs no ironing
   if (status === 'ironing') return 'ironed';
   if (status === 'ironed' || status === 'at-vendor') return 'packing';
   const index = BATCH_STATUS_OPTIONS.findIndex((option) => option.value === status);
@@ -85,13 +88,17 @@ export function nextBatchStatus(status: BatchStatus): BatchStatus | undefined {
 export const packingPosition = (batch: Pick<Batch, 'queue' | 'timestamp'>) =>
   batch.queue?.position ?? (batch.queue ? Date.parse(batch.queue.queuedAt) : Date.parse(batch.timestamp?.updatedAt ?? '') || Number.MAX_SAFE_INTEGER);
 
-// Ready to pack (James, 2026-12-09): Ironed batches, and Dried ones that need no ironing
-export const readyToPack = (batch: Pick<Batch, 'status' | 'itemLines' | 'services'>, serviceById: Map<string, Pick<Service, 'category' | 'provider'>>) =>
-  batch.status === 'ironed' || (batch.status === 'dried' && !needsIroning(batch, serviceById));
+// Ready to pack (James, 2026-12-09): Ironed batches, and Dried ones (which need no ironing)
+export const readyToPack = (batch: Pick<Batch, 'status'>) => batch.status === 'ironed' || batch.status === 'dried';
+
+// Where a batch goes when its drying finishes (James, 2026-12-09): Ready to iron if it needs ironing, else Dried.
+// Keep in step with functions/src/autoRun.ts.
+export const driedStatus = (batch: Pick<Batch, 'itemLines' | 'services'>, serviceById: Map<string, Pick<Service, 'category' | 'provider'>>): BatchStatus =>
+  needsIroning(batch, serviceById) ? 'ready-to-iron' : 'dried';
 
 // Does the batch need ironing? (James, 2026-12-09) Yes when any of its items, or the batch itself, has an in-house
-// service in the Ironing & Pressing category. Dried batches that don't go straight to Packing; ones that do go to
-// Ironing. Outsourced ironing doesn't count (it goes to a vendor).
+// service in the Ironing & Pressing category: when its drying finishes it goes to Ready to iron, else to Dried (for
+// Packing). Outsourced ironing doesn't count (it goes to a vendor).
 export function needsIroning(
   batch: Pick<Batch, 'itemLines' | 'services'>,
   serviceById: Map<string, Pick<Service, 'category' | 'provider'>>,

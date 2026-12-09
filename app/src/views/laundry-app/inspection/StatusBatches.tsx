@@ -8,8 +8,7 @@ import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/Sta
 import { batchHooks } from '../../../hooks/batchHooks';
 import { workOrderHooks } from '../../../hooks/workOrderHooks';
 import { clientHooks, clientJobHooks } from '../../../hooks/clientHooks';
-import { serviceHooks } from '../../../hooks/catalogHooks';
-import { BATCH_STATUS_TONES, batchLabel, batchStatusLabel, batchSummary, itemCount, needsIroning, readyToPack, splitNote } from '../../../functions/batch_functions';
+import { BATCH_STATUS_TONES, batchLabel, batchStatusLabel, batchSummary, itemCount, splitNote } from '../../../functions/batch_functions';
 import { plural } from '../../../functions/shared_functions';
 import { workOrderName, workOrderNumber } from '../../../functions/work_order_functions';
 import { matchesSearch } from '../../../lib/search';
@@ -21,7 +20,7 @@ import { BatchCard, DueCountdown } from './Parts';
 const PAGES: Partial<Record<BatchStatus, { title: string; subtitle: string; icon: LucideIcon; empty: string }>> = {
   counted: { title: 'Counted', subtitle: 'Counted batches, by work order', icon: CheckCheck, empty: 'No counted batches' },
   washed: { title: 'Washed', subtitle: 'Washed batches, by work order', icon: Sparkles, empty: 'No washed batches' },
-  dried: { title: 'Dried', subtitle: 'Dried batches, by work order', icon: Wind, empty: 'No dried batches' },
+  'ready-to-iron': { title: 'Ready to iron', subtitle: 'Dried batches to iron, by work order', icon: Wind, empty: 'Nothing ready to iron' },
   'to-vendor': { title: 'Outsourcing', subtitle: 'To vendor: waiting to be sent', icon: Truck, empty: 'Nothing waiting to go to a vendor' },
 };
 
@@ -30,10 +29,9 @@ const PAGES: Partial<Record<BatchStatus, { title: string; subtitle: string; icon
 // each card. A batch opens its item count page (check or correct the count, split items off).
 // from="washing" (Washing → Counted, James 2026-12-07): the same list, Back to Washing, and a batch opens Washing's
 // batch page (Split batch, Add to washing queue). from="drying" (Drying → Washed, James 2026-12-08): likewise, with
-// Drying's batch page (Split batch, Add to drying queue, Hang dry). from="ironing" (Ironing → Dried): Ironing's batch
-// page (Split batch, Add to ironing queue), only for batches that need ironing (James, 2026-12-09); the others go to
-// Packing, with a line saying how many. from="packing" (Packing → To pack, James 2026-12-09): Ironed batches and the
-// Dried ones that need no ironing, opening Packing's batch page (Add to packing queue).
+// Drying's batch page (Split batch, Add to drying queue, Hang dry). from="ironing" (Ironing → Ready to iron, James
+// 2026-12-09): Ironing's batch page (Split batch, Add to ironing queue). from="packing" (Packing → To pack): Dried and
+// Ironed batches, opening Packing's batch page (Add to packing queue).
 export default function InspectionStatusBatches({ status, from = 'inspection' }: { status: BatchStatus; from?: 'inspection' | 'washing' | 'drying' | 'ironing' | 'packing' }) {
   const { staffId } = useParams<{ staffId: string }>();
   const inspection = `/laundry-app/${staffId}/inspection`;
@@ -43,21 +41,13 @@ export default function InspectionStatusBatches({ status, from = 'inspection' }:
     from === 'packing'
       ? { title: 'To pack', subtitle: 'Dried and ironed batches, by work order', icon: Package, empty: 'Nothing to pack' }
       : PAGES[status] ?? { title: batchStatusLabel(status), subtitle: '', icon: CheckCheck, empty: 'No batches' };
-  const byOrder = status === 'counted' || status === 'washed' || status === 'dried';
+  const byOrder = status === 'counted' || status === 'washed' || status === 'dried' || status === 'ready-to-iron';
 
   const { data: all, isLoading: batchesLoading, error, refetch } = batchHooks.useWithStatus(status);
-  const ironingOnly = from === 'ironing';
   const packing = from === 'packing';
   const ironed = batchHooks.useWithStatus('ironed', { enabled: packing });
-  const { data: services = [], isLoading: servicesLoading } = serviceHooks.useList({ enabled: ironingOnly || packing });
-  const serviceById = useMemo(() => new Map(services.map((service) => [service.id, service])), [services]);
-  const batches = useMemo(() => {
-    if (ironingOnly) return all?.filter((batch) => needsIroning(batch, serviceById));
-    if (packing) return all && [...all, ...(ironed.data ?? [])].filter((batch) => readyToPack(batch, serviceById));
-    return all;
-  }, [all, ironed.data, ironingOnly, packing, serviceById]);
-  const noIroning = ironingOnly ? (all?.length ?? 0) - (batches?.length ?? 0) : 0;
-  const isLoading = batchesLoading || ((ironingOnly || packing) && servicesLoading) || (packing && ironed.isLoading);
+  const batches = useMemo(() => (packing ? all && [...all, ...(ironed.data ?? [])] : all), [all, ironed.data, packing]);
+  const isLoading = batchesLoading || (packing && ironed.isLoading);
   const { data: orders = [] } = workOrderHooks.useActive();
   const { data: clients = [] } = clientHooks.useList();
   const { data: jobs = [] } = clientJobHooks.useList();
@@ -110,9 +100,6 @@ export default function InspectionStatusBatches({ status, from = 'inspection' }:
 
   return (
     <AppPage title={page.title} icon={page.icon} back={backTo} subtitle={<p className="truncate text-xs font-medium text-accent-300">{page.subtitle}</p>}>
-      {!isLoading && noIroning > 0 && (
-        <p className="text-sm text-accent-300">{`${noIroning} dried ${noIroning === 1 ? 'batch needs' : 'batches need'} no ironing: ${noIroning === 1 ? 'it goes' : 'they go'} to Packing.`}</p>
-      )}
       {(batches ?? []).length > 0 && <SearchBox value={search} onChange={setSearch} placeholder="Search batch, client, job or WO number…" />}
       {isLoading ? (
         <LoadingState />

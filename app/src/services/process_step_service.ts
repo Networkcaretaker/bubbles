@@ -3,6 +3,8 @@ import { db } from './firebase/config';
 import { AppError, createCrudService, friendlyError, updatedFields } from './firebase/crud';
 import type { NewRecord, RecordChanges } from './firebase/crud';
 import { batchService } from './batch_service';
+import { serviceService } from './service_service';
+import { driedStatus } from '../functions/batch_functions';
 import type { ProcessStep } from '../types/process_step_interface';
 import { BATCH_STATUS_FOR_STEP, sortSteps, stepNeedsEquipment, stepTypeLabel } from '../functions/process_step_functions';
 
@@ -44,14 +46,16 @@ export const processStepService = {
   },
 
   // A wash, dry or iron has finished (James, 2026-12-08): its batches still at Washing move on to Washed (ready for a
-  // dry queue); still at Drying, to Dried, unless another dry or hang dry of theirs is still running (a batch can dry
-  // in several loads); still at Ironing, to Ironed. Batches that have moved on already are left alone. Treatment
+  // dry queue); still at Drying (or Hang drying), to Ready to iron when it needs ironing, else Dried (James,
+  // 2026-12-09), unless another dry or hang dry of theirs is still running (a batch can dry in several loads); still at
+  // Ironing, to Ironed. Batches that have moved on already are left alone. Treatment
   // steps change nothing.
   async markDone(step: Pick<ProcessStep, 'id' | 'type' | 'batches'>): Promise<void> {
     const from = step.type === 'wash' ? 'washing' : step.type === 'dry' || step.type === 'hang-dry' ? 'drying' : step.type === 'iron' ? 'ironing' : null;
     if (!from) return;
     const to = from === 'washing' ? 'washed' : from === 'drying' ? 'dried' : 'ironed';
     try {
+      const serviceById = from === 'drying' ? new Map((await serviceService.getAll()).map((service) => [service.id, service])) : new Map();
       const stillDrying = new Set(
         from === 'drying'
           ? (await processStepService.getRunning())
@@ -67,12 +71,12 @@ export const processStepService = {
         const batch = await batchService.getOne(entry.batchId).catch(() => null);
         // Drying covers Hang drying too (and batches hung before that status, still at Drying)
         if (!batch || (batch.status !== from && !(from === 'drying' && batch.status === 'hang-drying'))) continue;
-        write.update(doc(db, 'batches', entry.batchId), { status: to, ...updatedFields(now) });
+        write.update(doc(db, 'batches', entry.batchId), { status: from === 'drying' ? driedStatus(batch, serviceById) : to, ...updatedFields(now) });
         changed += 1;
       }
       if (changed) await write.commit();
     } catch (error) {
-      throw friendlyError(`move the batches to ${to.charAt(0).toUpperCase()}${to.slice(1)}`, error);
+      throw friendlyError(`move the batches to ${from === 'drying' ? 'Dried or Ready to iron' : to.charAt(0).toUpperCase() + to.slice(1)}`, error);
     }
   },
 

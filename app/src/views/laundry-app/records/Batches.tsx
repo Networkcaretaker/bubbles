@@ -61,12 +61,19 @@ export default function AppBatches() {
   // Sorting: Inspection's item count (James, 2026-12-06). Counted: Washing's batch page, to add it to a wash queue or
   // split it; Wash queue and Washing: Washing → Machines (James, 2026-12-09). Washed: Drying's batch page, to add it
   // to a drying queue, hang dry or split it; Dry queue and Drying: Drying → Machines; Hang drying: Hang drying.
+  // Ready to iron: Ironing's batch page; Dried (no ironing): Packing's. Iron queue and Ironing: Ironing → Machines;
+  // Ironed: Packing's batch page, to add it to the packing queue. Packing: the packing queue. To vendor: its page in
+  // Inspection (as from Inspection → Outsourcing), with Send to vendor.
   const linkFor = (batch: Batch): string | undefined => {
-    if (batch.status === 'sorting') return `${base}/inspection/continue/${batch.workOrderId}/batch/${batch.id}`;
+    if (batch.status === 'packing') return `${base}/packing/queue`;
+    if (batch.status === 'sorting' || batch.status === 'to-vendor') return `${base}/inspection/continue/${batch.workOrderId}/batch/${batch.id}`;
     if (batch.status === 'counted') return `${base}/washing/batch/${batch.id}`;
     if (batch.status === 'wash-queue' || batch.status === 'washing') return `${base}/washing/machines`;
     if (batch.status === 'washed') return `${base}/drying/batch/${batch.id}`;
     if (batch.status === 'hang-drying') return `${base}/drying/hang`;
+    if (batch.status === 'ready-to-iron') return `${base}/ironing/batch/${batch.id}`;
+    if (batch.status === 'dried' || batch.status === 'ironed') return `${base}/packing/batch/${batch.id}`;
+    if (batch.status === 'iron-queue' || batch.status === 'ironing') return `${base}/ironing/machines`;
     if (batch.status === 'dry-queue' || batch.status === 'drying') return `${base}/drying/machines`;
     return undefined;
   };

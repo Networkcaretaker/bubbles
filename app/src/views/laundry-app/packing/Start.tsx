@@ -1,13 +1,10 @@
-import { useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import { ListOrdered, Package, PackageCheck } from 'lucide-react';
 import { AppPage, TouchCard, TouchGrid } from '../../../components/apps/Touch';
 import { batchHooks } from '../../../hooks/batchHooks';
-import { serviceHooks } from '../../../hooks/catalogHooks';
-import { readyToPack } from '../../../functions/batch_functions';
 import { plural } from '../../../functions/shared_functions';
 
-// Laundry app → Packing, step 1 (James, 2026-12-09): To pack (Ironed batches and Dried ones that need no ironing, by
+// Laundry app → Packing, step 1 (James, 2026-12-09): To pack (Dried batches, which need no ironing, and Ironed ones, by
 // work order; from a batch: add to the packing queue) and the Packing queue (packages, labels, Complete → Ready).
 export default function PackingStart() {
   const { staffId } = useParams<{ staffId: string }>();
@@ -15,14 +12,10 @@ export default function PackingStart() {
   const dried = batchHooks.useWithStatus('dried');
   const ironed = batchHooks.useWithStatus('ironed');
   const queued = batchHooks.useWithStatus('packing');
-  const { data: services = [], isLoading: servicesLoading } = serviceHooks.useList();
-  const batches = useMemo(() => {
-    const serviceById = new Map(services.map((service) => [service.id, service]));
-    return [...(dried.data ?? []), ...(ironed.data ?? [])].filter((batch) => readyToPack(batch, serviceById));
-  }, [dried.data, ironed.data, services]);
+  const batches = [...(dried.data ?? []), ...(ironed.data ?? [])];
   const orders = new Set(batches.map((batch) => batch.workOrderId)).size;
   const batchWord = (count: number) => `${count} ${count === 1 ? 'batch' : 'batches'}`;
-  const loading = dried.isLoading || ironed.isLoading || servicesLoading;
+  const loading = dried.isLoading || ironed.isLoading;
 
   return (
     <AppPage title="Packing" icon={Package} back={base} subtitle={<p className="truncate text-xs font-medium text-accent-300">Batches to pack or the packing queue?</p>}>

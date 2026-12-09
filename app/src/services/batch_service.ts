@@ -162,7 +162,7 @@ export const batchService = {
   // The packing queue: back to where it was queued from (Dried or Ironed)
   async removeFromQueue(batch: Pick<Batch, 'id' | 'status'> & Partial<Pick<Batch, 'queue'>>): Promise<Batch> {
     if (batch.queue?.from) return batchService.update(batch.id, { status: batch.queue.from, queue: null });
-    return batchService.update(batch.id, { status: batch.status === 'iron-queue' ? 'dried' : batch.status === 'dry-queue' ? 'washed' : 'counted', queue: null });
+    return batchService.update(batch.id, { status: batch.status === 'iron-queue' ? 'ready-to-iron' : batch.status === 'dry-queue' ? 'washed' : 'counted', queue: null });
   },
 
   // Every batch at one status (Inspection → Counted, Outsourcing: James, 2026-12-07): one query, no index needed
