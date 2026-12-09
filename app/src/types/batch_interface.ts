@@ -63,7 +63,8 @@ export interface BatchQueue {
 }
 
 // Why items were split off into a sub-batch
-export type SubBatchReason = 'stain-treatment' | 'hang-drying' | 'outsourcing' | 'other';
+// 'rewash' (James, 2026-12-09): items to wash again; the sub-batch starts at Counted, ready for a wash queue
+export type SubBatchReason = 'stain-treatment' | 'rewash' | 'hang-drying' | 'outsourcing' | 'other';
 
 export type BatchColour = 'whites' | 'lights' | 'colours' | 'darks' | 'mixed';
 

@@ -16,6 +16,14 @@ export const updates: UpdateDay[] = [
     date: '2026-12-09',
     items: [
       {
+        area: 'Batches',
+        text: 'New split reason Rewash (in the Laundry app’s split steps and the admin’s): the items split off go into a sub-batch at Counted, ready to go into a wash queue again.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Packing: a batch can now be split, from To pack and while it’s in the packing queue (Split batch on its Packages & labels page), e.g. for a stain found when folding (Stain treatment) or items to wash again (Rewash).',
+      },
+      {
         area: 'Apps',
         text: 'Laundry app → Batches: Iron queue and Ironing batches now open Ironing → Machines, and Ironed batches open Packing’s batch page, to add them to the packing queue. Packing batches open the Packing queue, and To vendor batches open their page in Inspection, with Send to vendor.',
       },

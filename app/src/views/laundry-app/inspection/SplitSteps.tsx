@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { ArrowRight, Check, Droplets, MoreHorizontal, Scissors, Truck, Wind } from 'lucide-react';
+import { ArrowRight, Check, Droplets, MoreHorizontal, RotateCcw, Scissors, Truck, Wind } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { AppPage, TouchButton, TouchCard, TouchCounter, TouchGrid } from '../../../components/apps/Touch';
 import { Field, Input } from '../../../components/ui/Form';
@@ -18,6 +18,7 @@ export interface SplitValues {
 
 const REASONS: { value: SubBatchReason; subtitle: string; icon: LucideIcon }[] = [
   { value: 'stain-treatment', subtitle: 'Stained items: they go to Treatment', icon: Droplets },
+  { value: 'rewash', subtitle: 'Wash again: they go back to Counted', icon: RotateCcw },
   { value: 'outsourcing', subtitle: 'Sent out to a vendor', icon: Truck },
   { value: 'hang-drying', subtitle: 'Can’t go in the dryer', icon: Wind },
   { value: 'other', subtitle: 'Kept apart for another reason', icon: MoreHorizontal },
@@ -125,7 +126,7 @@ export function SplitSteps({ batch, nextCode, busy = false, onSubmit, onCancel }
         })}
         <p className="pt-1 text-sm text-accent-300">
           {plural(moving, 'item')} move from {batch.name} to {nextCode}
-          {reason === 'stain-treatment' ? ', which goes to Treatment.' : '.'}
+          {reason === 'stain-treatment' ? ', which goes to Treatment.' : reason === 'rewash' ? ', which goes back to Counted, ready to wash again.' : reason === 'outsourcing' ? ', which waits to go to a vendor.' : '.'}
         </p>
       </div>
       <Field label="Sub-batch name" hint={`Optional: “${subBatchReasonLabel(reason)}” if left empty`}>

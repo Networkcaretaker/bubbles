@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ListOrdered, ListPlus, Package, Shirt } from 'lucide-react';
+import { ListOrdered, ListPlus, Package, Scissors, Shirt } from 'lucide-react';
 import { AppPage, TouchCard, TouchGrid } from '../../../components/apps/Touch';
 import { Badge } from '../../../components/ui/Badge';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/States';
@@ -15,10 +16,13 @@ import { toast } from '../../../stores/toastStore';
 import { JobHeader } from '../booking-in/Parts';
 import { BatchCard } from '../inspection/Parts';
 import { BatchItemList } from '../washing/BatchItemList';
+import { SplitSteps } from '../inspection/SplitSteps';
+import type { SplitValues } from '../inspection/SplitSteps';
 
 // Laundry app → Packing → To pack → a batch (James, 2026-12-09): Add to packing queue (no machine: it joins the end
 // of the one queue, at Packing, remembering where it came from so Take out can send it back). A Dried batch that has
 // ironing on it after all (e.g. its services changed) offers Move to Ready to iron (James, 2026-12-09).
+// Split batch too (James, 2026-12-09): a stain found when folding (→ Treatment), items to rewash (→ Counted)…
 export default function PackingBatch() {
   const { staffId, batchId } = useParams<{ staffId: string; batchId: string }>();
   const navigate = useNavigate();
@@ -26,6 +30,9 @@ export default function PackingBatch() {
   const toPack = `${packing}/to-pack`;
 
   const { data: batch, isLoading, error, refetch } = batchHooks.useOne(batchId);
+  const { data: parent } = batchHooks.useOne(batch?.parentBatchId ?? undefined); // Holds the last sub-batch number
+  const splitOff = batchHooks.useSplitOff();
+  const [splitting, setSplitting] = useState(false);
   const { data: order } = workOrderHooks.useOne(batch?.workOrderId);
   const { data: job } = clientJobHooks.useOne(batch?.clientJobId);
   const { data: client } = clientHooks.useOne(batch?.clientId);
@@ -70,6 +77,22 @@ export default function PackingBatch() {
     navigate(toPack, { replace: true });
   };
 
+  const mainBatch = batch.parentBatchId ? parent : batch;
+  const nextCode = `B${batch.number}.${(mainBatch?.lastSubNumber ?? 0) + 1}`;
+
+  const split = async (values: SplitValues) => {
+    let created;
+    try {
+      created = await splitOff.mutateAsync({ sourceId: batch.id, ...values });
+    } catch {
+      return; // The error message is shown automatically; stay on the last step
+    }
+    toast.success(`${batchLabel(created)} made: ${plural(itemCount(created.itemLines ?? []), 'item')}`);
+    setSplitting(false);
+  };
+
+  if (splitting) return <SplitSteps batch={batch} nextCode={nextCode} busy={splitOff.isPending} onSubmit={split} onCancel={() => setSplitting(false)} />;
+
   return page(
     <>
       {order && <JobHeader job={job} clientName={client?.name} extra={`${workOrderNumber(order)}${order.reference ? ` · ${order.reference}` : ''}`} compact />}
@@ -88,10 +111,12 @@ export default function PackingBatch() {
         </>
       ) : canQueue ? (
         <TouchGrid>
-          <TouchCard title="Add to packing queue" subtitle="It joins the end of the queue" icon={ListPlus} disabled={addToQueue.isPending} onClick={queue} />
+          <TouchCard title="Split batch" subtitle="A stain found, items to rewash…" icon={Scissors} disabled={lines.length === 0} onClick={() => setSplitting(true)} />
+          <TouchCard title="Add to packing queue" subtitle="It joins the end of the queue" icon={ListPlus} disabled={addToQueue.isPending || lines.length === 0} onClick={queue} />
         </TouchGrid>
       ) : batch.status === 'packing' ? (
         <TouchGrid>
+          <TouchCard title="Split batch" subtitle="A stain found, items to rewash…" icon={Scissors} disabled={lines.length === 0} onClick={() => setSplitting(true)} />
           <TouchCard to={`${packing}/queue`} title="In the packing queue" subtitle="Open the packing queue" icon={ListOrdered} />
         </TouchGrid>
       ) : (

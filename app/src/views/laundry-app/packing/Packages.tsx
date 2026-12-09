@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Check, CircleCheck, Package, Palette, Pencil, Plus, Tag, Trash2, TriangleAlert } from 'lucide-react';
+import { Check, CircleCheck, Package, Palette, Pencil, Plus, Scissors, Tag, Trash2, TriangleAlert } from 'lucide-react';
 import { AppPage, TouchButton, TouchCard, TouchCounter } from '../../../components/apps/Touch';
 import { Badge } from '../../../components/ui/Badge';
 import { Input } from '../../../components/ui/Form';
@@ -150,6 +150,12 @@ export default function PackingPackages() {
         </TouchButton>
       )}
 
+      {/* A stain found while packing, or items to rewash (James, 2026-12-09): split them off on the batch's page */}
+      {batch.status === 'packing' && (
+        <TouchButton icon={Scissors} variant="secondary" wide to={`/laundry-app/${staffId}/packing/batch/${batch.id}`}>
+          Split batch
+        </TouchButton>
+      )}
       {batch.status === 'packing' && (
         <TouchButton icon={CircleCheck} wide disabled={completing} onClick={done}>
           {`Complete: ${name} is Ready`}

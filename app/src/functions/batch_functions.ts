@@ -191,6 +191,7 @@ export const isSubBatch = (batch: Pick<Batch, 'parentBatchId'>) => Boolean(batch
 
 export const SUB_BATCH_REASON_OPTIONS: Option<SubBatchReason>[] = [
   { value: 'stain-treatment', label: 'Stain treatment' },
+  { value: 'rewash', label: 'Rewash' },
   { value: 'hang-drying', label: 'Hang drying' },
   { value: 'outsourcing', label: 'Outsourcing' },
   { value: 'other', label: 'Other' },
@@ -244,6 +245,7 @@ export const canSendForTreatment = (batch: Pick<Batch, 'parentBatchId' | 'status
 export function subBatchStartStatus(reason: SubBatchReason, sourceStatus: BatchStatus): BatchStatus {
   if (reason === 'stain-treatment') return 'treatment';
   if (reason === 'outsourcing') return 'to-vendor'; // Waiting to be sent (James, 2026-12-07)
+  if (reason === 'rewash') return 'counted'; // Ready for a wash queue again (James, 2026-12-09)
   return sourceStatus === 'rejoined' || sourceStatus === 'split' ? 'counted' : sourceStatus;
 }
 
