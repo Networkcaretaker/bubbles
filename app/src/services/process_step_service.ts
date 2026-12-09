@@ -65,7 +65,8 @@ export const processStepService = {
       for (const entry of step.batches) {
         if (stillDrying.has(entry.batchId)) continue;
         const batch = await batchService.getOne(entry.batchId).catch(() => null);
-        if (batch?.status !== from) continue;
+        // Drying covers Hang drying too (and batches hung before that status, still at Drying)
+        if (!batch || (batch.status !== from && !(from === 'drying' && batch.status === 'hang-drying'))) continue;
         write.update(doc(db, 'batches', entry.batchId), { status: to, ...updatedFields(now) });
         changed += 1;
       }

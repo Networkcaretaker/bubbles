@@ -26,7 +26,7 @@ import type { QueueValues } from '../washing/QueueSteps';
 
 // Laundry app → Drying → Washed → a batch (James, 2026-12-08): Split batch (the Inspection split wizard, e.g. items to
 // hang dry), Add to drying queue (QueueSteps for dryers: machine, cycle, loads) or Hang dry (starts a Hang dry step
-// now, with the staff member: the batch moves to Drying and shows under Hang drying until it's finished).
+// now, with the staff member: the batch moves to Hang drying and shows there until it's finished).
 export default function DryingBatch() {
   const { staffId, batchId } = useParams<{ staffId: string; batchId: string }>();
   const navigate = useNavigate();

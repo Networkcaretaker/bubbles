@@ -36,7 +36,7 @@ export const stepAllowsSeveralEquipment = (type: ProcessStepType) => type === 'i
 export const BATCH_STATUS_FOR_STEP: Record<ProcessStepType, BatchStatus> = {
   wash: 'washing',
   dry: 'drying',
-  'hang-dry': 'drying',
+  'hang-dry': 'hang-drying', // James, 2026-12-09 (before: Drying)
   iron: 'ironing',
   treatment: 'treatment',
 };

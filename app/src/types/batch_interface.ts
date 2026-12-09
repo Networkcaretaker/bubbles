@@ -15,6 +15,8 @@ import type { Note } from './note_interface';
 // 'washed' (James, 2026-12-08): its wash has finished, ready for a dry queue. Set when a wash step is finished.
 // 'dried' (James, 2026-12-08): its drying (dryer or hang drying) has finished, ready for ironing or packing. Set when
 // its last running dry / hang-dry step is finished.
+// 'hang-drying' (James, 2026-12-09): hanging to dry (a running Hang dry step), instead of Drying, which is now only for
+// dryers. Then Dried, like a dryer.
 // 'iron-queue' / 'ironed' (James, 2026-12-08): a Dried batch waiting for an iron (roller or hand), with `queue`; then
 // Ironing while the iron step runs; Ironed when it's finished, ready for packing.
 export type BatchStatus =
@@ -26,6 +28,7 @@ export type BatchStatus =
   | 'washed'
   | 'dry-queue'
   | 'drying'
+  | 'hang-drying'
   | 'dried'
   | 'iron-queue'
   | 'ironing'

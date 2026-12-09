@@ -59,11 +59,15 @@ export default function AppBatches() {
 
   // Where a batch opens, by status: the page where its next step is done. Others have no link yet.
   // Sorting: Inspection's item count (James, 2026-12-06). Counted: Washing's batch page, to add it to a wash queue or
-  // split it; Wash queue and Washing: Washing → Machines (James, 2026-12-09).
+  // split it; Wash queue and Washing: Washing → Machines (James, 2026-12-09). Washed: Drying's batch page, to add it
+  // to a drying queue, hang dry or split it; Dry queue and Drying: Drying → Machines; Hang drying: Hang drying.
   const linkFor = (batch: Batch): string | undefined => {
     if (batch.status === 'sorting') return `${base}/inspection/continue/${batch.workOrderId}/batch/${batch.id}`;
     if (batch.status === 'counted') return `${base}/washing/batch/${batch.id}`;
     if (batch.status === 'wash-queue' || batch.status === 'washing') return `${base}/washing/machines`;
+    if (batch.status === 'washed') return `${base}/drying/batch/${batch.id}`;
+    if (batch.status === 'hang-drying') return `${base}/drying/hang`;
+    if (batch.status === 'dry-queue' || batch.status === 'drying') return `${base}/drying/machines`;
     return undefined;
   };
 

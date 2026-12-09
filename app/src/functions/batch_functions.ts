@@ -18,6 +18,7 @@ export const BATCH_STATUS_OPTIONS: Option<BatchStatus>[] = [
   { value: 'washed', label: 'Washed' },
   { value: 'dry-queue', label: 'Dry queue' },
   { value: 'drying', label: 'Drying' },
+  { value: 'hang-drying', label: 'Hang drying' },
   { value: 'dried', label: 'Dried' },
   { value: 'iron-queue', label: 'Iron queue' },
   { value: 'ironing', label: 'Ironing' },
@@ -37,6 +38,7 @@ export const BATCH_STATUS_TONES: Record<BatchStatus, BadgeTone> = {
   washed: 'brand',
   'dry-queue': 'accent',
   drying: 'purple',
+  'hang-drying': 'purple',
   dried: 'brand',
   'iron-queue': 'accent',
   ironing: 'warning',
@@ -70,6 +72,7 @@ export const machineQueue = <T extends Pick<Batch, 'queue' | 'status'>>(batches:
 export function nextBatchStatus(status: BatchStatus): BatchStatus | undefined {
   if (status === 'counted' || status === 'treatment') return 'washing';
   if (status === 'washed') return 'drying'; // The dry queue is set by queueing, not as the usual next status
+  if (status === 'drying' || status === 'hang-drying') return 'dried';
   if (status === 'dried') return 'ironing'; // Likewise the iron queue
   if (status === 'ironing') return 'ironed';
   if (status === 'ironed' || status === 'at-vendor') return 'packing';
@@ -228,7 +231,7 @@ export function formatWaiting(subs: Pick<Batch, 'number' | 'subNumber' | 'name' 
 
 // Where a batch is in the loop when stains are found: sending items back for treatment makes sense from here
 export const canSendForTreatment = (batch: Pick<Batch, 'parentBatchId' | 'status' | 'itemLines'>) =>
-  !batch.parentBatchId && ['drying', 'ironing', 'packing'].includes(batch.status) && (batch.itemLines ?? []).length > 0;
+  !batch.parentBatchId && ['drying', 'hang-drying', 'ironing', 'packing'].includes(batch.status) && (batch.itemLines ?? []).length > 0;
 
 // A new sub-batch's status: stain treatment starts at Treatment; anything else carries on where the batch was
 export function subBatchStartStatus(reason: SubBatchReason, sourceStatus: BatchStatus): BatchStatus {

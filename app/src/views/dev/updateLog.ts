@@ -17,6 +17,14 @@ export const updates: UpdateDay[] = [
     items: [
       {
         area: 'Apps',
+        text: 'Laundry app → Batches: Washed batches now open Drying’s batch page (add to a drying queue, hang dry, or split). Dry queue and Drying batches open Drying → Machines, and Hang drying batches open Hang drying.',
+      },
+      {
+        area: 'Batches',
+        text: 'New batch status Hang drying, between Drying and Dried. Starting a hang dry (in the Laundry app or the admin) now sets it instead of Drying, so Drying means in a dryer. Finishing a hang dry moves the batch to Dried, as before.',
+      },
+      {
+        area: 'Apps',
         text: 'Laundry app → Ironing now only offers dried batches that need ironing: ones with an in-house Ironing & Pressing service on any of their items or on the batch. Dried batches with no ironing (e.g. towels with Wash & Dry only) go to Packing instead; the Dried list says how many, and opening one says it needs no ironing. A batch with only some items to iron can be split there, so the rest goes to Packing.',
       },
       {
