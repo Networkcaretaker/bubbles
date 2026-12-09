@@ -101,6 +101,10 @@ import DryingBatch from './views/laundry-app/drying/DryingBatch';
 import HangDrying from './views/laundry-app/drying/HangDrying';
 import IroningStart from './views/laundry-app/ironing/Start';
 import IroningBatch from './views/laundry-app/ironing/IroningBatch';
+import PackingStart from './views/laundry-app/packing/Start';
+import PackingBatch from './views/laundry-app/packing/PackingBatch';
+import PackingQueue from './views/laundry-app/packing/Queue';
+import PackingPackages from './views/laundry-app/packing/Packages';
 
 // Basic named collections share one list page and one detail page
 const simpleSections = [templatesSection];
@@ -211,9 +215,14 @@ function App() {
               <Route path="laundry-app/:staffId/drying/machines" element={<WashingMachines key="dry" kind="dry" />} />
               <Route path="laundry-app/:staffId/drying/hang" element={<HangDrying />} />
               <Route path="laundry-app/:staffId/ironing" element={<IroningStart />} />
-              <Route path="laundry-app/:staffId/ironing/dried" element={<InspectionStatusBatches status="dried" from="ironing" />} />
+              <Route path="laundry-app/:staffId/ironing/dried" element={<InspectionStatusBatches key="ironing" status="dried" from="ironing" />} />
               <Route path="laundry-app/:staffId/ironing/batch/:batchId" element={<IroningBatch />} />
               <Route path="laundry-app/:staffId/ironing/machines" element={<WashingMachines key="iron" kind="iron" />} />
+              <Route path="laundry-app/:staffId/packing" element={<PackingStart />} />
+              <Route path="laundry-app/:staffId/packing/to-pack" element={<InspectionStatusBatches key="packing" status="dried" from="packing" />} />
+              <Route path="laundry-app/:staffId/packing/batch/:batchId" element={<PackingBatch />} />
+              <Route path="laundry-app/:staffId/packing/queue" element={<PackingQueue />} />
+              <Route path="laundry-app/:staffId/packing/batch/:batchId/packages" element={<PackingPackages />} />
               <Route path="laundry-app/:staffId/booking-in/:orderId" element={<BookingInWizard />} />
               <Route path="laundry-app/:staffId/booking-in/new" element={<NewOrderClient />} />
               <Route path="laundry-app/:staffId/booking-in/new/:clientId" element={<NewOrderJob />} />

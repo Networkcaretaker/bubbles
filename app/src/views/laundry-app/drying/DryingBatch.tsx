@@ -116,6 +116,7 @@ export default function DryingBatch() {
         detail={[batchSummary(batch, order?.bagsCount), plural(itemCount(lines), 'item'), batch.loads ? plural(batch.loads, 'load') : ''].filter(Boolean).join(' · ')}
         badge={<Badge tone={BATCH_STATUS_TONES[batch.status]}>{batchStatusLabel(batch.status)}</Badge>}
       />
+      <BatchItemList lines={lines} />
       {batch.status === 'washed' ? (
         <TouchGrid>
           <TouchCard title="Split batch" subtitle="Items to hang dry, or a separate dryer load" icon={Scissors} disabled={lines.length === 0} onClick={() => setStep('split')} />
@@ -133,7 +134,6 @@ export default function DryingBatch() {
           }
         />
       )}
-      <BatchItemList lines={lines} />
     </>,
     `Washed · ${name}`,
   );

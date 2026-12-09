@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Droplets, Flame, ListX, Pencil, Play, Shirt, Sparkles, Trash2, Wind } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import type { Batch } from '../../types/batch_interface';
+import type { Batch, BatchQueue } from '../../types/batch_interface';
 import type { ProcessStep, ProcessStepType } from '../../types/process_step_interface';
 import type { NewStep } from '../../services/process_step_service';
 import { Section } from '../../components/ui/Card';
@@ -60,7 +60,9 @@ export default function HistorySection({ batch }: { batch: Batch }) {
 
   const steps = history.data ?? [];
   // Waiting in a machine's queue (James, 2026-12-07): shown first; starting that kind of step uses what was saved
-  const queue = batch.queue && (batch.status === 'wash-queue' || batch.status === 'dry-queue') ? batch.queue : null;
+  // (the packing queue isn't a process step: not shown here)
+  const machineQueue = batch.queue && batch.queue.kind !== 'pack' && (batch.status === 'wash-queue' || batch.status === 'dry-queue' || batch.status === 'iron-queue') ? batch.queue : null;
+  const queue = machineQueue as (BatchQueue & { kind: 'wash' | 'dry' | 'iron' }) | null;
   const queuedFor = (type: ProcessStepType) => (queue && queue.kind === type ? queue : null);
 
   const takeOffQueue = async () => {

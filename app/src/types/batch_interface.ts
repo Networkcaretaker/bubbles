@@ -39,9 +39,11 @@ export type BatchStatus =
 
 // A batch waiting for a machine (James, 2026-12-07): saved on the batch while it's at Wash queue (later Dry queue),
 // and used to fill in the wash step's form when it starts. A machine's queue = its batches at that status, oldest first.
+// kind 'pack' (James, 2026-12-09): the one shared packing queue, no machine (equipmentId ''); the batch is at Packing.
 export interface BatchQueue {
-  kind: 'wash' | 'dry' | 'iron';
-  equipmentId: string; // The machine
+  kind: 'wash' | 'dry' | 'iron' | 'pack';
+  equipmentId: string; // The machine ('' for the packing queue)
+  from?: BatchStatus | null; // The status it was queued from, to go back to when taken out (packing queue)
   machineProgram: string; // The machine's own program (cycle), by name, or ''
   washProgramId: string | null; // Our wash recipe
   products: ProductAmount[]; // In total for the loads (the recipe's per-load amounts × loads, changeable)

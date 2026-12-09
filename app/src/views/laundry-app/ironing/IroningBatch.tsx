@@ -9,7 +9,8 @@ import { batchHooks } from '../../../hooks/batchHooks';
 import { workOrderHooks } from '../../../hooks/workOrderHooks';
 import { clientHooks, clientJobHooks } from '../../../hooks/clientHooks';
 import { equipmentHooks } from '../../../hooks/equipmentHooks';
-import { BATCH_STATUS_TONES, batchLabel, batchStatusLabel, batchSummary, itemCount } from '../../../functions/batch_functions';
+import { serviceHooks } from '../../../hooks/catalogHooks';
+import { BATCH_STATUS_TONES, batchLabel, batchStatusLabel, batchSummary, itemCount, needsIroning } from '../../../functions/batch_functions';
 import { plural } from '../../../functions/shared_functions';
 import { workOrderNumber } from '../../../functions/work_order_functions';
 import { toast } from '../../../stores/toastStore';
@@ -35,6 +36,7 @@ export default function IroningBatch() {
   const { data: job } = clientJobHooks.useOne(batch?.clientJobId);
   const { data: client } = clientHooks.useOne(batch?.clientId);
   const { data: equipment = [] } = equipmentHooks.useList();
+  const { data: services = [] } = serviceHooks.useList();
   const splitOff = batchHooks.useSplitOff();
   const addToQueue = batchHooks.useAddToQueue();
   const [step, setStep] = useState<'choose' | 'split' | 'queue'>('choose');
@@ -85,7 +87,11 @@ export default function IroningBatch() {
         detail={[batchSummary(batch, order?.bagsCount), plural(itemCount(lines), 'item'), batch.loads ? plural(batch.loads, 'load') : ''].filter(Boolean).join(' · ')}
         badge={<Badge tone={BATCH_STATUS_TONES[batch.status]}>{batchStatusLabel(batch.status)}</Badge>}
       />
-      {batch.status === 'dried' ? (
+      <BatchItemList lines={lines} />
+      {batch.status === 'dried' && !needsIroning(batch, new Map(services.map((service) => [service.id, service]))) ? (
+        // No ironing service on it (James, 2026-12-09): it goes to Packing instead
+        <EmptyState icon={Shirt} title="No ironing on these items" message={`${name} goes to Packing.`} />
+      ) : batch.status === 'dried' ? (
         <TouchGrid>
           <TouchCard title="Split batch" subtitle="Items to iron separately" icon={Scissors} disabled={lines.length === 0} onClick={() => setStep('split')} />
           <TouchCard title="Add to ironing queue" subtitle="Iron and program" icon={ListPlus} disabled={lines.length === 0} onClick={() => setStep('queue')} />
@@ -101,7 +107,6 @@ export default function IroningBatch() {
           }
         />
       )}
-      <BatchItemList lines={lines} />
     </>,
     `Dried · ${name}`,
   );

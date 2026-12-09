@@ -1,5 +1,5 @@
 import { useParams } from 'react-router-dom';
-import { Briefcase, Building2, ClipboardList, Clock, Droplets, MessagesSquare, Gauge, Handshake, LayoutDashboard, Layers, Package, PackageOpen, SearchCheck, Shirt, Truck, WashingMachine, Wind } from 'lucide-react';
+import { Briefcase, Building2, ClipboardList, Clock, Droplets, MessagesSquare, Gauge, Handshake, LayoutDashboard, Layers, Package, PackageOpen, Receipt, SearchCheck, Shirt, Tag, Truck, WashingMachine, Wind } from 'lucide-react';
 import { AppPage, TouchCard, TouchGrid } from '../../components/apps/Touch';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { Badge } from '../../components/ui/Badge';
@@ -65,11 +65,17 @@ export default function StaffDashboard() {
             <TouchCard to={`${base}/washing`} title="Washing" subtitle="Counted batches and wash queues" icon={WashingMachine} disabled={locked} />
             <TouchCard to={`${base}/drying`} title="Drying" subtitle="Washed batches, dryers and hang drying" icon={Wind} disabled={locked} />
             <TouchCard to={`${base}/ironing`} title="Ironing" subtitle="Dried batches and iron queues" icon={Shirt} disabled={locked} />
-            <TouchCard to={`${base}/machines`} title="Machines" subtitle="Washers and dryers" icon={Gauge} disabled={locked} />
+            <TouchCard to={`${base}/packing`} title="Packing" subtitle="Batches to pack, packages and labels" icon={Package} disabled={locked} />
+          </TouchGrid>
+          <hr className="border-accent-500/50" />
+          {/* Other work (James, 2026-12-09): Labels and Billing come later */}
+          <TouchGrid>
             <TouchCard to={`${base}/batches?status=treatment`} title="Treatment" subtitle="Batches in stain treatment" icon={Droplets} disabled={locked} />
-            <TouchCard to={`${base}/batches?status=packing`} title="Packing" subtitle="Batches being packed" icon={Package} disabled={locked} />
+            <TouchCard to={`${base}/machines`} title="Machines" subtitle="Washers and dryers" icon={Gauge} disabled={locked} />
             <TouchCard title="Logistics" subtitle="Collections and deliveries" icon={Truck} soon />
             <TouchCard to={`${base}/batches?status=at-vendor`} title="Outsourcing" subtitle="Batches out with vendors" icon={Handshake} disabled={locked} />
+            <TouchCard title="Labels" subtitle="Print labels" icon={Tag} soon />
+            <TouchCard title="Billing" subtitle="Charges and invoices" icon={Receipt} soon />
           </TouchGrid>
           <hr className="border-accent-500/50" />
           {/* Records */}

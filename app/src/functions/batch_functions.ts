@@ -58,9 +58,9 @@ export const batchStatusLabel = (status?: BatchStatus) => labelFrom([...BATCH_ST
 export const queuePosition = (batch: Pick<Batch, 'queue'>) => batch.queue?.position ?? (batch.queue ? Date.parse(batch.queue.queuedAt) : Infinity);
 
 // One machine's queue, first to go first
-export const QUEUE_STATUS: Record<'wash' | 'dry' | 'iron', BatchStatus> = { wash: 'wash-queue', dry: 'dry-queue', iron: 'iron-queue' };
+export const QUEUE_STATUS: Record<'wash' | 'dry' | 'iron' | 'pack', BatchStatus> = { wash: 'wash-queue', dry: 'dry-queue', iron: 'iron-queue', pack: 'packing' };
 
-export const machineQueue = <T extends Pick<Batch, 'queue' | 'status'>>(batches: T[], equipmentId: string, kind: 'wash' | 'dry' | 'iron' = 'wash') =>
+export const machineQueue = <T extends Pick<Batch, 'queue' | 'status'>>(batches: T[], equipmentId: string, kind: 'wash' | 'dry' | 'iron' | 'pack' = 'wash') =>
   batches
     .filter((batch) => batch.status === QUEUE_STATUS[kind] && batch.queue?.equipmentId === equipmentId)
     .sort((a, b) => queuePosition(a) - queuePosition(b));
@@ -75,6 +75,32 @@ export function nextBatchStatus(status: BatchStatus): BatchStatus | undefined {
   if (status === 'ironed' || status === 'at-vendor') return 'packing';
   const index = BATCH_STATUS_OPTIONS.findIndex((option) => option.value === status);
   return index === -1 ? undefined : BATCH_STATUS_OPTIONS[index + 1]?.value;
+}
+
+// The packing queue (James, 2026-12-09): every batch at Packing, in queue order. Batches that got to Packing another
+// way (back from a vendor, or set by hand) have no queue place yet: they go after, oldest change first.
+export const packingPosition = (batch: Pick<Batch, 'queue' | 'timestamp'>) =>
+  batch.queue?.position ?? (batch.queue ? Date.parse(batch.queue.queuedAt) : Date.parse(batch.timestamp?.updatedAt ?? '') || Number.MAX_SAFE_INTEGER);
+
+// Ready to pack (James, 2026-12-09): Ironed batches, and Dried ones that need no ironing
+export const readyToPack = (batch: Pick<Batch, 'status' | 'itemLines' | 'services'>, serviceById: Map<string, Pick<Service, 'category' | 'provider'>>) =>
+  batch.status === 'ironed' || (batch.status === 'dried' && !needsIroning(batch, serviceById));
+
+// Does the batch need ironing? (James, 2026-12-09) Yes when any of its items, or the batch itself, has an in-house
+// service in the Ironing & Pressing category. Dried batches that don't go straight to Packing; ones that do go to
+// Ironing. Outsourced ironing doesn't count (it goes to a vendor).
+export function needsIroning(
+  batch: Pick<Batch, 'itemLines' | 'services'>,
+  serviceById: Map<string, Pick<Service, 'category' | 'provider'>>,
+): boolean {
+  const ids = [
+    ...(batch.itemLines ?? []).filter((line) => line.quantity > 0).flatMap((line) => [...line.serviceIds, ...(line.loadServiceIds ?? [])]),
+    ...(batch.services ?? []).map((entry) => entry.serviceId),
+  ];
+  return ids.some((id) => {
+    const service = serviceById.get(id);
+    return service?.category === 'ironing-and-pressing' && service.provider !== 'outsourced';
+  });
 }
 
 // Still being worked on: not ready, not a sub-batch whose items have all gone back, and not a main batch whose items

@@ -1,0 +1,87 @@
+import type { ReactNode } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { ListOrdered, ListPlus, Package } from 'lucide-react';
+import { AppPage, TouchCard, TouchGrid } from '../../../components/apps/Touch';
+import { Badge } from '../../../components/ui/Badge';
+import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/States';
+import { batchHooks } from '../../../hooks/batchHooks';
+import { workOrderHooks } from '../../../hooks/workOrderHooks';
+import { clientHooks, clientJobHooks } from '../../../hooks/clientHooks';
+import { serviceHooks } from '../../../hooks/catalogHooks';
+import { BATCH_STATUS_TONES, batchLabel, batchStatusLabel, batchSummary, itemCount, readyToPack } from '../../../functions/batch_functions';
+import { plural } from '../../../functions/shared_functions';
+import { workOrderNumber } from '../../../functions/work_order_functions';
+import { toast } from '../../../stores/toastStore';
+import { JobHeader } from '../booking-in/Parts';
+import { BatchCard } from '../inspection/Parts';
+import { BatchItemList } from '../washing/BatchItemList';
+
+// Laundry app → Packing → To pack → a batch (James, 2026-12-09): Add to packing queue (no machine: it joins the end
+// of the one queue, at Packing, remembering where it came from so Take out can send it back).
+export default function PackingBatch() {
+  const { staffId, batchId } = useParams<{ staffId: string; batchId: string }>();
+  const navigate = useNavigate();
+  const packing = `/laundry-app/${staffId}/packing`;
+  const toPack = `${packing}/to-pack`;
+
+  const { data: batch, isLoading, error, refetch } = batchHooks.useOne(batchId);
+  const { data: order } = workOrderHooks.useOne(batch?.workOrderId);
+  const { data: job } = clientJobHooks.useOne(batch?.clientJobId);
+  const { data: client } = clientHooks.useOne(batch?.clientId);
+  const { data: services = [] } = serviceHooks.useList();
+  const addToQueue = batchHooks.useAddToQueue();
+
+  const page = (children: ReactNode, label: string) => (
+    <AppPage title="Packing" icon={Package} back={toPack} subtitle={<p className="truncate text-xs font-medium text-accent-300">{label}</p>}>
+      {children}
+    </AppPage>
+  );
+
+  if (isLoading) return page(<LoadingState />, 'Loading');
+  if (error || !batch) return page(<ErrorState message={error?.message ?? 'Batch not found.'} onRetry={() => refetch()} />, 'Not found');
+
+  const name = batchLabel(batch);
+  const lines = batch.itemLines ?? [];
+  const canQueue = readyToPack(batch, new Map(services.map((service) => [service.id, service])));
+
+  const queue = async () => {
+    try {
+      await addToQueue.mutateAsync({
+        batchId: batch.id,
+        queue: { kind: 'pack', equipmentId: '', machineProgram: '', washProgramId: null, products: [], loads: batch.loads && batch.loads > 0 ? batch.loads : 1, from: batch.status },
+      });
+    } catch {
+      return; // The error message is shown automatically
+    }
+    toast.success(`${name} is in the packing queue`);
+    navigate(toPack, { replace: true });
+  };
+
+  return page(
+    <>
+      {order && <JobHeader job={job} clientName={client?.name} extra={`${workOrderNumber(order)}${order.reference ? ` · ${order.reference}` : ''}`} compact />}
+      <BatchCard
+        label={name}
+        detail={[batchSummary(batch, order?.bagsCount), plural(itemCount(lines), 'item'), batch.loads ? plural(batch.loads, 'load') : ''].filter(Boolean).join(' · ')}
+        badge={<Badge tone={BATCH_STATUS_TONES[batch.status]}>{batchStatusLabel(batch.status)}</Badge>}
+      />
+      <BatchItemList lines={lines} />
+      {canQueue ? (
+        <TouchGrid>
+          <TouchCard title="Add to packing queue" subtitle="It joins the end of the queue" icon={ListPlus} disabled={addToQueue.isPending} onClick={queue} />
+        </TouchGrid>
+      ) : batch.status === 'packing' ? (
+        <TouchGrid>
+          <TouchCard to={`${packing}/queue`} title="In the packing queue" subtitle="Open the packing queue" icon={ListOrdered} />
+        </TouchGrid>
+      ) : (
+        <EmptyState
+          icon={Package}
+          title={`${name} is at ${batchStatusLabel(batch.status)}`}
+          message={batch.status === 'dried' ? 'It needs ironing first (Ironing → Dried).' : 'Only Ironed batches, and Dried ones with no ironing, can be packed.'}
+        />
+      )}
+    </>,
+    `To pack · ${name}`,
+  );
+}

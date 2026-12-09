@@ -57,18 +57,27 @@ export default function AppBatches() {
       return matchesSearch(search, batchLabel(batch), nameOf(batch), its && workOrderNumber(its), clientNames.get(batch.clientId));
     });
 
+  // Where a batch opens, by status: the page where its next step is done. Others have no link yet.
+  // Sorting: Inspection's item count (James, 2026-12-06). Counted: Washing's batch page, to add it to a wash queue or
+  // split it; Wash queue and Washing: Washing → Machines (James, 2026-12-09).
+  const linkFor = (batch: Batch): string | undefined => {
+    if (batch.status === 'sorting') return `${base}/inspection/continue/${batch.workOrderId}/batch/${batch.id}`;
+    if (batch.status === 'counted') return `${base}/washing/batch/${batch.id}`;
+    if (batch.status === 'wash-queue' || batch.status === 'washing') return `${base}/washing/machines`;
+    return undefined;
+  };
+
   const card = (batch: Batch) => {
     const its = orderOf(batch);
     // A split shows on both (James, 2026-12-07): "Outsourcing · from B7" first on a sub-batch, "1 split to B7.1" last on its main batch
     const note = splitNote(batch, batches ?? []);
     const summary = (batch.parentBatchId ? [note, batchSummary(batch, its?.bagsCount)] : [batchSummary(batch, its?.bagsCount), note]).filter(Boolean).join(' · ');
     const detail = orderId ? summary : [its && workOrderNumber(its), nameOf(batch), summary].filter(Boolean).join(' · ');
-    const link = batch.status === 'sorting';
+    const link = linkFor(batch);
     const batchCard = (
       <BatchCard
         key={batch.id}
-        // At Sorting: opens Inspection's item count for it (James, 2026-12-06); other statuses have no link yet
-        to={link ? `${base}/inspection/continue/${batch.workOrderId}/batch/${batch.id}` : undefined}
+        to={link}
         label={batchLabel(batch)}
         detail={detail}
         badge={<Badge tone={isActiveBatch(batch) ? BATCH_STATUS_TONES[batch.status] : 'muted'}>{batchStatusLabel(batch.status)}</Badge>}

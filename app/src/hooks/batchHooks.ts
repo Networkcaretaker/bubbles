@@ -56,7 +56,7 @@ export const batchHooks = {
 
   useSwapQueue() {
     const queryClient = useQueryClient();
-    return useMutation({ mutationFn: ({ a, b }: { a: Pick<Batch, 'id' | 'queue'>; b: Pick<Batch, 'id' | 'queue'> }) => batchService.swapQueue(a, b), onSuccess: () => refresh(queryClient) });
+    return useMutation({ mutationFn: ({ a, b, positions }: { a: Pick<Batch, 'id' | 'queue'>; b: Pick<Batch, 'id' | 'queue'>; positions?: [number, number] }) => batchService.swapQueue(a, b, positions), onSuccess: () => refresh(queryClient) });
   },
 
   useMoveQueue() {
@@ -69,7 +69,7 @@ export const batchHooks = {
 
   useRemoveFromQueue() {
     const queryClient = useQueryClient();
-    return useMutation({ mutationFn: (batch: Pick<Batch, 'id' | 'status'>) => batchService.removeFromQueue(batch), onSuccess: () => refresh(queryClient) });
+    return useMutation({ mutationFn: (batch: Pick<Batch, 'id' | 'status'> & Partial<Pick<Batch, 'queue'>>) => batchService.removeFromQueue(batch), onSuccess: () => refresh(queryClient) });
   },
 
   useUpdate() {

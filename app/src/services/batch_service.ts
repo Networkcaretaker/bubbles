@@ -109,7 +109,7 @@ export const batchService = {
   // Puts a batch in a machine's queue (James, 2026-12-07): Wash queue (or Dry queue), with the machine, program,
   // recipe, products and loads; the batch's loads follow. Starting the step later uses these and clears them.
   async addToQueue(batchId: string, queue: Omit<BatchQueue, 'queuedAt' | 'queuedBy'>): Promise<Batch> {
-    if (!queue.equipmentId) throw new AppError('Choose the machine.', 'invalid');
+    if (!queue.equipmentId && queue.kind !== 'pack') throw new AppError('Choose the machine.', 'invalid');
     if (!Number.isInteger(queue.loads) || queue.loads < 1) throw new AppError('Loads must be a whole number, 1 or more.', 'invalid');
     const queuedBy = await currentUserStamp();
     return batchService.update(batchId, {
@@ -120,13 +120,19 @@ export const batchService = {
   },
 
   // Swaps two batches' places in a machine's queue (James, 2026-12-08): moving one up or down
-  async swapQueue(a: Pick<Batch, 'id' | 'queue'>, b: Pick<Batch, 'id' | 'queue'>): Promise<void> {
-    const [first, second] = [queuePosition(a), queuePosition(b)];
+  // The packing queue passes the places it shows (positions), as some of its batches have no queue place yet: they're
+  // given one (James, 2026-12-09).
+  async swapQueue(a: Pick<Batch, 'id' | 'queue'>, b: Pick<Batch, 'id' | 'queue'>, positions?: [number, number]): Promise<void> {
+    const [first, second] = positions ?? [queuePosition(a), queuePosition(b)];
+    const place = (batch: Pick<Batch, 'queue'>, position: number) =>
+      batch.queue
+        ? { 'queue.position': position }
+        : { queue: { kind: 'pack', equipmentId: '', machineProgram: '', washProgramId: null, products: [], loads: 1, queuedAt: new Date().toISOString(), position, from: null } };
     try {
       const write = writeBatch(db);
       const now = new Date().toISOString();
-      write.update(doc(db, 'batches', a.id), { 'queue.position': second, ...updatedFields(now) });
-      write.update(doc(db, 'batches', b.id), { 'queue.position': first === second ? first + 1 : first, ...updatedFields(now) });
+      write.update(doc(db, 'batches', a.id), { ...place(a, second), ...updatedFields(now) });
+      write.update(doc(db, 'batches', b.id), { ...place(b, first === second ? first + 1 : first), ...updatedFields(now) });
       await write.commit();
     } catch (error) {
       throw friendlyError('change the queue order', error);
@@ -153,7 +159,9 @@ export const batchService = {
   },
 
   // Takes a batch out of its queue: back to Counted (a wash queue) or Washed (a dry queue)
-  async removeFromQueue(batch: Pick<Batch, 'id' | 'status'>): Promise<Batch> {
+  // The packing queue: back to where it was queued from (Dried or Ironed)
+  async removeFromQueue(batch: Pick<Batch, 'id' | 'status'> & Partial<Pick<Batch, 'queue'>>): Promise<Batch> {
+    if (batch.queue?.from) return batchService.update(batch.id, { status: batch.queue.from, queue: null });
     return batchService.update(batch.id, { status: batch.status === 'iron-queue' ? 'dried' : batch.status === 'dry-queue' ? 'washed' : 'counted', queue: null });
   },
 

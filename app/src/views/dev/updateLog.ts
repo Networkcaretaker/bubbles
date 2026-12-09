@@ -13,6 +13,35 @@ export interface UpdateDay {
 
 export const updates: UpdateDay[] = [
   {
+    date: '2026-12-09',
+    items: [
+      {
+        area: 'Apps',
+        text: 'Laundry app → Ironing now only offers dried batches that need ironing: ones with an in-house Ironing & Pressing service on any of their items or on the batch. Dried batches with no ironing (e.g. towels with Wash & Dry only) go to Packing instead; the Dried list says how many, and opening one says it needs no ironing. A batch with only some items to iron can be split there, so the rest goes to Packing.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Packing (on the Dashboard and in the menu): To pack lists the Ironed batches and the Dried ones that need no ironing, by work order; a batch is added to the packing queue from there. The Packing queue shows every batch at Packing in order: move one up or down, take it out (back to Dried or Ironed), open Packages & labels, or Complete it. Packages & labels lists the batch’s packages (the same ones as on the admin batch page), where packages can be added, changed or removed (e.g. Superking Set × 2, or a stain that can’t be removed) and their labels printed. Complete marks the batch Ready (asking first, and warning when it has no packages); the work order goes Ready when all its batches are. Change label design opens a popup to choose the batch’s package and stained label designs, as on the admin batch page.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Batches (and a work order’s batches): batches now open where their next step is done. Counted batches open Washing’s batch page (add to a wash queue, or split); Wash queue and Washing batches open Washing → Machines. Sorting batches still open Inspection’s item count, and Counted batches in Inspection still open the item count. Opening one needs the timeclock, as before.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app: on the Washing, Drying, Ironing and Packing batch pages, the batch’s item list is now above the buttons (split, add to a queue), so it’s seen first.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app Dashboard: the work steps now run Booking In, Inspection, Washing, Drying, Ironing, Packing. Treatment, Machines, Logistics and Outsourcing are in their own section below, with two new placeholders: Labels and Billing.',
+      },
+      {
+        area: 'Batches',
+        text: 'Fix: a batch waiting in an iron queue now shows that queue, with Start ironing, in its History on the admin batch page.',
+      },
+    ],
+  },
+  {
     date: '2026-12-08',
     items: [
       {
