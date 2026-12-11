@@ -17,6 +17,10 @@ export const updates: UpdateDay[] = [
     items: [
       {
         area: 'Apps',
+        text: 'Laundry app → Packing → Packages & labels: Add a package and Change label design are now large buttons, like the other stages, under the batch’s items and above its packages. The Split batch button is gone from this page: a batch is split in To pack, before it joins the packing queue.',
+      },
+      {
+        area: 'Apps',
         text: 'Laundry app → Booking In: a new Services step before counting the bags and items, to choose the services the client has asked for (tap any number, grouped by category). It’s optional: Skip goes on without any. It’s in both booking in a Scheduled order (its services already chosen in the admin show ticked) and a new Drop-off now order. The services are saved on the work order (the admin work order’s Services section) and shown with the order’s details.',
       },
       {

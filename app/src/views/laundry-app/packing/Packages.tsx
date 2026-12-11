@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Check, CircleCheck, Package, Palette, Pencil, Plus, Scissors, Tag, Trash2, TriangleAlert } from 'lucide-react';
-import { AppPage, TouchButton, TouchCard, TouchCounter } from '../../../components/apps/Touch';
+import { Check, CircleCheck, Package, Palette, Pencil, Plus, Tag, Trash2, TriangleAlert } from 'lucide-react';
+import { AppPage, TouchButton, TouchCard, TouchCounter, TouchGrid } from '../../../components/apps/Touch';
 import { Badge } from '../../../components/ui/Badge';
 import { Input } from '../../../components/ui/Form';
 import { ErrorState, LoadingState } from '../../../components/ui/States';
@@ -111,6 +111,15 @@ export default function PackingPackages() {
       {job?.packingStyle && <p className="text-sm text-accent-100">{`${job.name} packing style: ${job.packingStyle}`}</p>}
       <BatchItemList lines={batch.itemLines ?? []} />
 
+      {/* The actions, under the items and above the packages (James, 2026-12-11). No split or issue here: a batch in the
+          packing queue is past that (split it in To pack, before it's queued) */}
+      <TouchGrid>
+        <TouchCard title={packed.length ? 'Add another package' : 'Add a package'} subtitle="A package line and its labels" icon={Plus} onClick={() => setEditing('new')} />
+        {DESIGN_KINDS.some((kind) => designs.filter((design) => design.kind === kind).length > 1) && (
+          <TouchCard title="Change label design" subtitle="The package or stained label" icon={Palette} onClick={() => setChoosingDesign(true)} />
+        )}
+      </TouchGrid>
+
       {/* The packages */}
       {linesQuery.isLoading ? (
         <LoadingState />
@@ -133,28 +142,12 @@ export default function PackingPackages() {
           </div>
         ))
       )}
-      <TouchButton icon={Plus} variant="secondary" wide onClick={() => setEditing('new')}>
-        {packed.length ? 'Add another package' : 'Add a package'}
-      </TouchButton>
-
       {/* The labels: tap to select, then print those or all */}
       {labels.length > 0 && (
         <div className="space-y-3 rounded-2xl border border-accent-500 bg-brand-900/60 p-4">
           <p className="text-lg font-medium text-white">{`Labels · ${total}`}</p>
           <LabelPrintPicker labels={labels} />
         </div>
-      )}
-      {DESIGN_KINDS.some((kind) => designs.filter((design) => design.kind === kind).length > 1) && (
-        <TouchButton icon={Palette} variant="secondary" wide onClick={() => setChoosingDesign(true)}>
-          Change label design
-        </TouchButton>
-      )}
-
-      {/* A stain found while packing, or items to rewash (James, 2026-12-09): split them off on the batch's page */}
-      {batch.status === 'packing' && (
-        <TouchButton icon={Scissors} variant="secondary" wide to={`/laundry-app/${staffId}/packing/batch/${batch.id}`}>
-          Split batch
-        </TouchButton>
       )}
       {batch.status === 'packing' && (
         <TouchButton icon={CircleCheck} wide disabled={completing} onClick={done}>
