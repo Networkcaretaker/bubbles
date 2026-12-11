@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
-import { ArrowRight, Check, ChevronDown, ChevronUp, Plus, RotateCcw } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, ChevronUp, CircleAlert, Hash, Plus, RotateCcw } from 'lucide-react';
 import { AppPage, TouchButton, TouchCard, TouchGrid } from '../../../components/apps/Touch';
 import { Badge } from '../../../components/ui/Badge';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/States';
 import { workOrderHooks } from '../../../hooks/workOrderHooks';
 import { batchHooks } from '../../../hooks/batchHooks';
 import { clientHooks, clientJobHooks } from '../../../hooks/clientHooks';
-import { BATCH_STATUS_TONES, batchLabel, batchStatusLabel, batchSummary, fullItemCount, itemCount, splitNote } from '../../../functions/batch_functions';
+import { staffHooks } from '../../../hooks/staffHooks';
+import { IssueSteps } from '../washing/IssueSteps';
+import { BATCH_STATUS_TONES, batchLabel, batchStatusLabel, batchSummary, countedItems, fullItemCount, itemCount, splitNote } from '../../../functions/batch_functions';
 import { plural } from '../../../functions/shared_functions';
 import { workOrderNumber } from '../../../functions/work_order_functions';
 import { toast } from '../../../stores/toastStore';
@@ -31,8 +33,10 @@ export default function InspectionContinueOrder() {
   const { data: client } = clientHooks.useOne(order?.clientId);
   const batches = batchHooks.useForWorkOrder(orderId);
   const createBatch = batchHooks.useCreate();
+  const updateOrder = workOrderHooks.useUpdate();
+  const { data: member } = staffHooks.useOneNamed(staffId);
 
-  const [step, setStep] = useState<'list' | 'batch' | 'added'>('list');
+  const [step, setStep] = useState<'list' | 'batch' | 'added' | 'issue'>('list');
   const [added, setAdded] = useState<Batch | null>(null);
   const [showSorted, setShowSorted] = useState(false);
 
@@ -60,6 +64,19 @@ export default function InspectionContinueOrder() {
     return (batch.parentBatchId ? [note, batchSummary(batch, bagsCount), items] : [batchSummary(batch, bagsCount), items, note]).filter(Boolean).join(' · ');
   };
 
+  // The items counted in all the batches, and copying that total to the work order's items count (James,
+  // 2026-12-11, as the admin work order's "Set the work order's items to …"): shown when it's not set or differs
+  const counted = countedItems(all);
+  const itemsDiffer = counted > 0 && order.itemsCount !== counted;
+  const setItems = async () => {
+    try {
+      await updateOrder.mutateAsync({ id: order.id, changes: { itemsCount: counted } });
+    } catch {
+      return; // The error message is shown automatically
+    }
+    toast.success(`${workOrderNumber(order)}: items set to ${counted}`);
+  };
+
   const add = async (values: BatchStepValues) => {
     let created;
     try {
@@ -71,6 +88,23 @@ export default function InspectionContinueOrder() {
     setAdded(created);
     setStep('added');
   };
+
+  // Report an issue with the order (James, 2026-12-11): noted on the work order
+  if (step === 'issue') {
+    return (
+      <IssueSteps
+        order={order}
+        batches={all}
+        section="Inspection"
+        reportedBy={member?.name ?? 'staff'}
+        onDone={() => {
+          setStep('list');
+          toast.success(`Issue noted on ${workOrderNumber(order)}`);
+        }}
+        onCancel={() => setStep('list')}
+      />
+    );
+  }
 
   if (step === 'batch') {
     return (
@@ -104,10 +138,17 @@ export default function InspectionContinueOrder() {
       <OrderDetails order={order} job={job} clientName={client?.name} standing />
       {order.status !== 'processing' && <p className="text-warning-300">{workOrderNumber(order)} isn’t Processing any more.</p>}
       <ExpectedCounted order={order} batches={all} />
-      {/* Add a batch above the batches (James, 2026-12-06) */}
-      <TouchButton icon={Plus} variant="secondary" wide disabled={order.status === 'collected' || order.status === 'delivered'} onClick={() => setStep('batch')}>
-        Add a batch
-      </TouchButton>
+      {/* Add a batch above the batches (James, 2026-12-06), and Report an issue with the order (James, 2026-12-11) */}
+      <TouchGrid>
+        <TouchCard
+          title="Add a batch"
+          subtitle="Name, colour and which bags"
+          icon={Plus}
+          disabled={order.status === 'collected' || order.status === 'delivered'}
+          onClick={() => setStep('batch')}
+        />
+        <TouchCard title="Report an issue" subtitle="Stained, damaged, wrong count…" icon={CircleAlert} onClick={() => setStep('issue')} />
+      </TouchGrid>
       <p className="text-lg font-medium text-white">Batches to sort</p>
       {toSort.length > 0 && <p className="-mt-2 text-sm text-accent-300">Tap a batch to count its items.</p>}
       {toSort.length > 0 ? (
@@ -145,6 +186,16 @@ export default function InspectionContinueOrder() {
             </div>
           )}
         </>
+      )}
+      {itemsDiffer && (
+        <div className="space-y-2">
+          <p className="text-center text-sm text-accent-300">
+            {plural(counted, 'item')} counted in the batches · the work order says {order.itemsCount != null ? order.itemsCount : 'nothing yet'}
+          </p>
+          <TouchButton icon={Hash} variant="secondary" wide disabled={updateOrder.isPending} onClick={setItems}>
+            {updateOrder.isPending ? 'Saving…' : `Set the work order's items to ${counted}`}
+          </TouchButton>
+        </div>
       )}
       {/* Done: back to step 2, the orders to continue (James, 2026-12-06) */}
       <TouchButton to={`${inspection}/continue`} icon={Check} wide>

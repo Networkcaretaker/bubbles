@@ -1,23 +1,28 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { ArrowRight, Check, SearchCheck } from 'lucide-react';
+import { Field, Input } from '../../../components/ui/Form';
 import { AppPage, TouchButton, TouchCard, TouchCounter, TouchGrid } from '../../../components/apps/Touch';
 import { ITEM_CATEGORY_OPTIONS, itemSizeLabel } from '../../../functions/catalog_functions';
-import { lineServiceIdsFor, loadServiceIdsFor, splitDefaultServices } from '../../../functions/batch_functions';
+import { BATCH_NAME_SUGGESTIONS, lineServiceIdsFor, loadServiceIdsFor, splitDefaultServices } from '../../../functions/batch_functions';
+import { Chip } from './Parts';
 import type { CatalogItem, ItemCategory, ItemSize } from '../../../types/item_interface';
 import type { Service } from '../../../types/service_interface';
 import type { BatchItemLine } from '../../../types/batch_interface';
 
 export type ItemStepValues = Omit<BatchItemLine, 'id'>;
 
-type Step = 'category' | 'item' | 'size' | 'quantity' | 'services';
+type Step = 'category' | 'item' | 'size' | 'quantity' | 'group' | 'services';
 
 // Adding or changing one item line in Inspection (Feature Phase 9, James 2026-12-04), as its own steps:
-// category → item → size (only when the item has more than one) → quantity → services. A new line starts with the
-// item's usual services ticked; staff can change them here for now (James: services are still being set up). No
-// group in the app (James). The last step's button calls onSubmit; Back on the first step calls onCancel.
-export function ItemSteps({ batchName, items, services, initial, busy = false, onSubmit, onCancel }: {
+// category → item → size (only when the item has more than one) → quantity → group → services. A new line starts with
+// the item's usual services ticked; staff can change them here for now (James: services are still being set up).
+// Group (optional, James 2026-12-11): e.g. the room, as a set's lines are grouped under the set's name; the batch's
+// groups so far are offered first, then the usual names; Skip until one is chosen or typed. The last step's button
+// calls onSubmit; Back on the first step calls onCancel.
+export function ItemSteps({ batchName, items, services, groups = [], initial, busy = false, onSubmit, onCancel }: {
   batchName: string; // "B2 Towels"
+  groups?: string[]; // Group names already used in the batch
   items: CatalogItem[];
   services: Service[];
   initial: ItemStepValues | null; // null = a new line
@@ -34,6 +39,7 @@ export function ItemSteps({ batchName, items, services, initial, busy = false, o
   const [quantity, setQuantity] = useState(initial?.quantity ?? 1);
   const [serviceIds, setServiceIds] = useState<string[]>(initial?.serviceIds ?? []);
   const [loadServiceIds, setLoadServiceIds] = useState<string[]>(initial?.loadServiceIds ?? []);
+  const [group, setGroup] = useState(initial?.group ?? '');
 
   const item = items.find((entry) => entry.id === itemId);
   const sizes = item?.sizes ?? [];
@@ -45,7 +51,7 @@ export function ItemSteps({ batchName, items, services, initial, busy = false, o
   // Categories that have items to choose
   const categories = ITEM_CATEGORY_OPTIONS.filter((option) => items.some((entry) => entry.category === option.value && entry.status !== 'inactive'));
 
-  const steps: Step[] = ['category', 'item', ...(askSize ? (['size'] as Step[]) : []), 'quantity', 'services'];
+  const steps: Step[] = ['category', 'item', ...(askSize ? (['size'] as Step[]) : []), 'quantity', 'group', 'services'];
   const position = steps.indexOf(step) + 1;
   const back = () => (position <= 1 ? onCancel() : setStep(steps[position - 2]));
   const next = () => setStep(steps[position]);
@@ -142,6 +148,37 @@ export function ItemSteps({ batchName, items, services, initial, busy = false, o
     );
   }
 
+  if (step === 'group') {
+    // The batch's groups first, then the usual names not used yet
+    const suggestions = [...new Set([...groups.filter(Boolean), ...BATCH_NAME_SUGGESTIONS])];
+    return page(
+      `${title}: which group?`,
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          next();
+        }}
+        noValidate
+        className="space-y-4"
+      >
+        <p className="text-sm text-accent-300">Optional, e.g. the room it came from. Lines are listed under their group on the batch.</p>
+        <Field label="Group" hint="Tap one or type your own">
+          <Input value={group} onChange={(e) => setGroup(e.target.value)} className="py-3 text-base" autoComplete="off" />
+        </Field>
+        <div className="flex flex-wrap gap-2">
+          {suggestions.map((suggestion) => (
+            <Chip key={suggestion} selected={group.trim() === suggestion} onClick={() => setGroup(group.trim() === suggestion ? '' : suggestion)}>
+              {suggestion}
+            </Chip>
+          ))}
+        </div>
+        <TouchButton type="submit" icon={ArrowRight} wide>
+          {group.trim() ? 'Next' : 'Skip'}
+        </TouchButton>
+      </form>,
+    );
+  }
+
   // Services: in the load (charged on the batch) and per item, from what the item offers plus any already ticked
   const offeredInLoad = loadServiceIdsFor(item);
   const offeredPerItem = lineServiceIdsFor(item);
@@ -193,7 +230,7 @@ export function ItemSteps({ batchName, items, services, initial, busy = false, o
         icon={Check}
         wide
         disabled={busy || !item}
-        onClick={() => item && onSubmit({ itemId: item.id, size: size ?? null, quantity, group: initial?.group ?? '', serviceIds, loadServiceIds })}
+        onClick={() => item && onSubmit({ itemId: item.id, size: size ?? null, quantity, group: group.trim(), serviceIds, loadServiceIds })}
       >
         {busy ? 'Saving…' : isNew ? 'Add item' : 'Save changes'}
       </TouchButton>

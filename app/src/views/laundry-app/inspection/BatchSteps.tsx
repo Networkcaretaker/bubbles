@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { ArrowRight, Check, SearchCheck } from 'lucide-react';
 import { AppPage, TouchButton, TouchCard, TouchGrid } from '../../../components/apps/Touch';
+import { Chip } from './Parts';
 import { Field, Input } from '../../../components/ui/Form';
 import { BATCH_COLOUR_OPTIONS, BATCH_NAME_SUGGESTIONS } from '../../../functions/batch_functions';
 import type { BatchColour } from '../../../types/batch_interface';
@@ -141,19 +142,5 @@ export function BatchSteps({ number, bagsCount, initial, mode, busy = false, onS
     () => setStep('colour'),
     3,
     'Bags',
-  );
-}
-
-function Chip({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`min-h-11 rounded-full border px-4 text-base transition active:scale-95 ${
-        selected ? 'border-accent-300 bg-accent-600 text-white' : 'border-accent-500 bg-brand-900/60 text-accent-100 hover:border-accent-300'
-      }`}
-    >
-      {children}
-    </button>
   );
 }

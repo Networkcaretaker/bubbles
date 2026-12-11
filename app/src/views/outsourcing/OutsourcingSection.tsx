@@ -53,6 +53,9 @@ export default function OutsourcingSection({ batch, order, clientJob, clientName
   const removeRecord = outsourcingHooks.useRemove();
   const [form, setForm] = useState<'new' | string | null>(null);
   const [showLabel, setShowLabel] = useState(false);
+  // Vendor labels to print, one for each bag or package going out: 1/3, 2/3… on a design with the count (as the
+  // Laundry app's Send to vendor, James 2026-12-11)
+  const [labelCount, setLabelCount] = useState('1');
 
   const serviceById = useMemo(() => new Map(services.map((service) => [service.id, service])), [services]);
   const vendorById = useMemo(() => new Map(vendors.map((vendor) => [vendor.id, vendor])), [vendors]);
@@ -142,9 +145,22 @@ export default function OutsourcingSection({ batch, order, clientJob, clientName
             {showLabel ? 'Hide vendor label' : 'Vendor label'}
           </Button>
           {showLabel && (
-            <LabelPrintPicker
-              labels={vendorLabels([open], new Map([[batch.id, batch]]), new Map(vendors.map((v) => [v.id, v.name])), order, labelNames(clientName, clientJob), designs)}
-            />
+            <>
+              <Field label="How many labels?" hint="One for each bag or package going out">
+                <Input type="number" min={1} max={50} inputMode="numeric" value={labelCount} onChange={(e) => setLabelCount(e.target.value)} className="w-24" />
+              </Field>
+              <LabelPrintPicker
+                labels={vendorLabels(
+                  [open],
+                  new Map([[batch.id, batch]]),
+                  new Map(vendors.map((v) => [v.id, v.name])),
+                  order,
+                  labelNames(clientName, clientJob),
+                  designs,
+                  Math.min(50, Math.max(1, toWholeNumber(labelCount) ?? 1)),
+                )}
+              />
+            </>
           )}
         </>
       )}

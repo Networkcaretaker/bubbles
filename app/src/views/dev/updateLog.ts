@@ -13,6 +13,35 @@ export interface UpdateDay {
 
 export const updates: UpdateDay[] = [
   {
+    date: '2026-12-11',
+    items: [
+      {
+        area: 'Apps',
+        text: 'Laundry app → Inspection → a batch’s Count items page: Add an item, Add a set, Split items off and Send to vendor are now cards above the items, with a new Report an issue card (noted on the batch, as on the Washing, Drying, Ironing and Packing batch pages).',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Inspection → Continue an order: Add a batch is now a card, next to a new Report an issue card. Reporting an issue there works as on the batch pages (Stained item, Damaged item, Wrong count or Other, then which items from any of the order’s batches, and a comment), but the note goes on the work order, e.g. “Issue reported in Inspection: Wrong count (missing) · 1 × Pillow Case · B2 · by Maria”.',
+      },
+      {
+        area: 'Work Orders',
+        text: 'Work orders now have a Notes section (at the bottom of the work order page), where issues reported in the Laundry app’s Inspection are shown. Notes can also be added there by hand.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Inspection → Add an item: a new optional Group step after the quantity, e.g. the room it came from. It offers the batch’s groups so far, then the usual names, or type your own; Skip leaves it without a group. A batch’s items are now listed under their groups (as on the admin batch page), so items added with a set show under the set’s name.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Inspection → Continue an order: when the items counted in the batches differ from the work order’s items count (or it isn’t set yet), a “Set the work order’s items to …” button shows above Done, as on the admin work order’s Bags and items. It shows again whenever a batch is counted, corrected or added and the total changes.',
+      },
+      {
+        area: 'Outsourcing',
+        text: 'A batch’s Vendor label now asks how many labels to print, one for each bag or package going out (numbered 1/3, 2/3… on a design that shows the count), as in the Laundry app’s Send to vendor.',
+      },
+    ],
+  },
+  {
     date: '2026-12-10',
     items: [
       {

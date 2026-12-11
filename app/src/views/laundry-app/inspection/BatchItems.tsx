@@ -1,15 +1,17 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowRight, Boxes, Scissors, CheckCheck, Lock, PackageCheck, Pencil, Plus, SearchCheck, Send, Shirt, Trash2 } from 'lucide-react';
+import { ArrowRight, Boxes, Scissors, CheckCheck, CircleAlert, Lock, PackageCheck, Pencil, Plus, SearchCheck, Send, Shirt, Trash2 } from 'lucide-react';
 import { AppPage, TouchButton, TouchCard, TouchGrid } from '../../../components/apps/Touch';
 import { Badge } from '../../../components/ui/Badge';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/States';
 import { batchHooks } from '../../../hooks/batchHooks';
 import { workOrderHooks } from '../../../hooks/workOrderHooks';
 import { clientHooks, clientJobHooks } from '../../../hooks/clientHooks';
+import { staffHooks } from '../../../hooks/staffHooks';
+import { IssueSteps } from '../washing/IssueSteps';
 import { itemHooks, itemSetHooks, serviceHooks } from '../../../hooks/catalogHooks';
-import { BATCH_STATUS_TONES, batchCode, batchLabel, batchStatusLabel, batchSummary, fullItemCount, itemCount, itemLineName, splitNote, splitSubs } from '../../../functions/batch_functions';
+import { BATCH_STATUS_TONES, batchCode, batchLabel, batchStatusLabel, batchSummary, fullItemCount, groupItemLines, itemCount, itemLineName, splitNote, splitSubs } from '../../../functions/batch_functions';
 import { plural } from '../../../functions/shared_functions';
 import { confirmDialog } from '../../../stores/confirmStore';
 import { toast } from '../../../stores/toastStore';
@@ -30,9 +32,10 @@ import { isOpenOutsourcing } from '../../../functions/outsourcing_functions';
 import { formatDueDate, toDayString, workOrderNumber } from '../../../functions/work_order_functions';
 
 // Laundry app → Inspection → Continue an order → a batch (Feature Phase 9, James 2026-12-04): count its items.
-// The item lines so far (change / remove), Add item (ItemSteps: category → item → size → quantity → services), Add a set
+// The item lines so far (change / remove), Add item (ItemSteps: category → item → size → quantity → group → services), Add a set
 // (SetSteps: all of an item set's items at once, 2026-12-05), and
-// Confirm counted. Each line is saved as soon as it's added, so staff can stop, do something else and come back
+// Confirm counted. The action cards (Add item, Add a set, Split items off, Report an issue: a note on the batch) are
+// above the items (James, 2026-12-11). Each line is saved as soon as it's added, so staff can stop, do something else and come back
 // later. A batch already counted (any later status) can still be corrected, e.g. a sock found in a duvet cover after
 // washing: same list, no Confirm counted. After Confirm counted, and on any counted batch: Split items off
 // (SplitSteps) into a sub-batch, e.g. stained items for Treatment or items for outsourcing. Confirm counted moves the batch to Counted (the next status after Sorting); once every batch of the order is
@@ -57,11 +60,12 @@ export default function InspectionBatchItems() {
   const updateLine = batchHooks.useUpdateItemLine();
   const removeLine = batchHooks.useRemoveItemLine();
   const updateBatch = batchHooks.useUpdate();
+  const { data: member } = staffHooks.useOneNamed(staffId);
 
   // counted = just confirmed: split items off or done; split = SplitSteps; splitDone = the sub-batch just made
   // set = SetSteps, setAdded = a set's items just added
   // send = SendSteps (Send to vendor, for a To vendor batch: James, 2026-12-07)
-  const [step, setStep] = useState<'list' | 'item' | 'added' | 'set' | 'setAdded' | 'counted' | 'split' | 'splitDone' | 'send'>('list');
+  const [step, setStep] = useState<'list' | 'item' | 'added' | 'set' | 'setAdded' | 'counted' | 'split' | 'splitDone' | 'send' | 'issue'>('list');
   const outsourcing = outsourcingHooks.useForBatch(batchId);
   const { data: vendors = [] } = vendorHooks.useList();
   const createRecord = outsourcingHooks.useCreate();
@@ -262,9 +266,27 @@ export default function InspectionBatchItems() {
         batchName={name}
         items={items}
         services={services}
+        groups={[...new Set(lines.map((line) => line.group ?? '').filter(Boolean))]}
         initial={editing ? { itemId: editing.itemId, size: editing.size ?? null, quantity: editing.quantity, group: editing.group ?? '', serviceIds: editing.serviceIds, loadServiceIds: editing.loadServiceIds } : null}
         busy={addLine.isPending || updateLine.isPending}
         onSubmit={saveLine}
+        onCancel={() => setStep('list')}
+      />
+    );
+  }
+
+  // Report an issue with the batch (James, 2026-12-11), as on the Washing, Drying, Ironing and Packing batch pages:
+  // noted on the batch
+  if (step === 'issue') {
+    return (
+      <IssueSteps
+        batch={batch}
+        section="Inspection"
+        reportedBy={member?.name ?? 'staff'}
+        onDone={() => {
+          setStep('list');
+          toast.success(`Issue noted on ${name}`);
+        }}
         onCancel={() => setStep('list')}
       />
     );
@@ -347,51 +369,88 @@ export default function InspectionBatchItems() {
         )
       )}
 
+      {/* Add item, Add a set, Split items off, Send to vendor and Report an issue, above the items (James, 2026-12-11) */}
+      <TouchGrid>
+        {!fixed && (
+          <>
+            <TouchCard
+              title={`Add ${lines.length ? 'another' : 'an'} item`}
+              subtitle="Category, item, size, how many"
+              icon={Plus}
+              onClick={() => {
+                setEditing(null);
+                setStep('item');
+              }}
+            />
+            <TouchCard title="Add a set" subtitle="All of a set’s items at once" icon={Boxes} onClick={() => setStep('set')} />
+          </>
+        )}
+        {counted && lines.length > 0 && !fixed && (
+          <TouchCard title="Split items off" subtitle="Items for stain treatment, a vendor, hang drying…" icon={Scissors} onClick={() => setStep('split')} />
+        )}
+        {/* A To vendor batch not sent yet: Send to vendor, before Report an issue (James, 2026-12-11) */}
+        {toVendor && !openRecord && (
+          <TouchCard
+            title="Send to vendor"
+            subtitle="Vendor, services, when, labels"
+            icon={Send}
+            disabled={lines.length === 0 || outsourcing.isLoading}
+            onClick={() => setStep('send')}
+          />
+        )}
+        <TouchCard title="Report an issue" subtitle="Stained, damaged, wrong count…" icon={CircleAlert} onClick={() => setStep('issue')} />
+      </TouchGrid>
 
       <p className="text-lg font-medium text-white">Items</p>
       {lines.length ? (
         <div className="space-y-3">
-          {lines.map((line) => {
-            const lineServices = [...(line.loadServiceIds ?? []), ...line.serviceIds].map((id) => serviceNames.get(id)).filter(Boolean);
-            return (
-              <div key={line.id} className="flex min-h-[72px] items-center gap-3 rounded-2xl border border-accent-500 bg-gradient-to-r from-brand-900/80 to-brand-500/90 p-4">
-                {/* Tap the number to change just the quantity, in a popup (James, 2026-12-07); not while At vendor */}
-                {atVendor ? (
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent-600 text-lg font-bold text-white">{line.quantity}</div>
-                ) : (
-                  <button
-                    type="button"
-                    aria-label={`Change how many: ${lineName(line)}`}
-                    title="Change how many"
-                    onClick={() => setQuantityOf(line)}
-                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-accent-300 bg-accent-600 text-lg font-bold text-white transition hover:bg-accent-500 active:scale-95"
-                  >
-                    {line.quantity}
-                  </button>
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-lg font-medium text-white">{lineName(line)}</p>
-                  {lineServices.length > 0 && <p className="truncate text-sm text-accent-300">{lineServices.join(' · ')}</p>}
-                </div>
-                {!atVendor && (
-                  <>
-                    <SquareButton
-                      label={`Change ${lineName(line)}`}
-                      onClick={() => {
-                        setEditing(line);
-                        setStep('item');
-                      }}
-                    >
-                      <Pencil className="h-5 w-5" />
-                    </SquareButton>
-                    <SquareButton label={`Remove ${lineName(line)}`} onClick={() => remove(line)}>
-                      <Trash2 className="h-5 w-5" />
-                    </SquareButton>
-                  </>
-                )}
-              </div>
-            );
-          })}
+          {/* Under their group (e.g. a set's name, or the room), lines with no group first */}
+          {groupItemLines(lines).map(({ group, lines: groupLines }) => (
+            <Fragment key={group || '(none)'}>
+              {group && <p className="pt-1 text-sm font-bold uppercase tracking-wide text-accent-300">{group}</p>}
+              {groupLines.map((line) => {
+                const lineServices = [...(line.loadServiceIds ?? []), ...line.serviceIds].map((id) => serviceNames.get(id)).filter(Boolean);
+                return (
+                  <div key={line.id} className="flex min-h-[72px] items-center gap-3 rounded-2xl border border-accent-500 bg-gradient-to-r from-brand-900/80 to-brand-500/90 p-4">
+                    {/* Tap the number to change just the quantity, in a popup (James, 2026-12-07); not while At vendor */}
+                    {atVendor ? (
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent-600 text-lg font-bold text-white">{line.quantity}</div>
+                    ) : (
+                      <button
+                        type="button"
+                        aria-label={`Change how many: ${lineName(line)}`}
+                        title="Change how many"
+                        onClick={() => setQuantityOf(line)}
+                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-accent-300 bg-accent-600 text-lg font-bold text-white transition hover:bg-accent-500 active:scale-95"
+                      >
+                        {line.quantity}
+                      </button>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-lg font-medium text-white">{lineName(line)}</p>
+                      {lineServices.length > 0 && <p className="truncate text-sm text-accent-300">{lineServices.join(' · ')}</p>}
+                    </div>
+                    {!atVendor && (
+                      <>
+                        <SquareButton
+                          label={`Change ${lineName(line)}`}
+                          onClick={() => {
+                            setEditing(line);
+                            setStep('item');
+                          }}
+                        >
+                          <Pencil className="h-5 w-5" />
+                        </SquareButton>
+                        <SquareButton label={`Remove ${lineName(line)}`} onClick={() => remove(line)}>
+                          <Trash2 className="h-5 w-5" />
+                        </SquareButton>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </Fragment>
+          ))}
         </div>
       ) : subs.length === 0 ? (
         <EmptyState icon={Shirt} title="No items yet" message="Add each item as you count it. They’re saved as you go." />
@@ -427,44 +486,15 @@ export default function InspectionBatchItems() {
         />
       )}
 
-      {toVendor &&
-        (openRecord ? (
-          openRecord.status === 'to-send' && (
-            <TouchButton icon={PackageCheck} wide disabled={sendRecord.isPending} onClick={confirmGone}>
-              {openRecord.goingOut === 'we-deliver' ? 'Confirm delivered' : 'Confirm collected'}
-            </TouchButton>
-          )
-        ) : (
-          <TouchButton icon={Send} wide disabled={lines.length === 0 || outsourcing.isLoading} onClick={() => setStep('send')}>
-            Send to vendor
-          </TouchButton>
-        ))}
-      {!fixed && (
-        <>
-          <TouchButton
-            icon={Plus}
-            variant="secondary"
-            wide
-            onClick={() => {
-              setEditing(null);
-              setStep('item');
-            }}
-          >
-            Add {lines.length ? 'another' : 'an'} item
-          </TouchButton>
-          <TouchButton icon={Boxes} variant="secondary" wide onClick={() => setStep('set')}>
-            Add a set
-          </TouchButton>
-        </>
+      {/* Sent to vendor: confirm when it's gone */}
+      {toVendor && openRecord?.status === 'to-send' && (
+        <TouchButton icon={PackageCheck} wide disabled={sendRecord.isPending} onClick={confirmGone}>
+          {openRecord.goingOut === 'we-deliver' ? 'Confirm delivered' : 'Confirm collected'}
+        </TouchButton>
       )}
       {counted ? (
         <>
-          {lines.length > 0 && !fixed && (
-            <TouchButton icon={Scissors} variant="secondary" wide onClick={() => setStep('split')}>
-              Split items off
-            </TouchButton>
-          )}
-          <TouchButton icon={ArrowRight} wide variant={toVendor ? 'secondary' : 'primary'} to={orderPage}>
+          <TouchButton icon={ArrowRight} wide variant={toVendor && openRecord?.status === 'to-send' ? 'secondary' : 'primary'} to={orderPage}>
             Done
           </TouchButton>
         </>

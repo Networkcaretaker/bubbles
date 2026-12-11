@@ -1,5 +1,6 @@
 import type { CreatedBy, PricingUnit, Timestamp } from './shared_interface';
 import type { ItemSize } from './item_interface';
+import type { Note } from './note_interface';
 
 // Where a charge line's price came from: the item's size price, the item's price, the service's default, free, a
 // quote's price or fixed price, the catalogue less a quote's discount (Phase 8f), a trip's delivery zone (Phase 9b),
@@ -74,6 +75,8 @@ export interface WorkOrder {
   lastBatchNumber?: number; // Last batch number used (B1, B2…), increased when a batch is added
   expectedItems?: ExpectedItem[]; // What we expect to receive; none = nothing to compare with
   copiedFromId?: string | null; // The previous work order its batches and expected items were copied from
+  // Notes (James 2026-12-11), e.g. an issue reported in the Laundry app's Inspection for the whole order
+  notes?: Note[];
   quoteId?: string | null; // The quote it was started from (8g): its expected items were copied from it
   itemsCount?: number | null; // Kept until batches count items (Phase 4)
   serviceIds: string[]; // Kept until batches and charge lines replace it (Phases 4 and 8)

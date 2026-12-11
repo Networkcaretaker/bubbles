@@ -144,3 +144,18 @@ export function QuantityDialog({ title, initial, busy, onSave, onClose }: { titl
     </div>
   );
 }
+
+// A tappable suggestion, e.g. a batch name or an item's group
+export function Chip({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`min-h-11 rounded-full border px-4 text-base transition active:scale-95 ${
+        selected ? 'border-accent-300 bg-accent-600 text-white' : 'border-accent-500 bg-brand-900/60 text-accent-100 hover:border-accent-300'
+      }`}
+    >
+      {children}
+    </button>
+  );
+}

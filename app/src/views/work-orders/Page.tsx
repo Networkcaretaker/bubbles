@@ -7,6 +7,7 @@ import { DetailRow, Panel, Section } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { RecordSection } from '../../components/ui/RecordSection';
+import { NotesSection } from '../../components/notes/NotesSection';
 import type { WorkOrder, WorkOrderStatus } from '../../types/work_order_interface';
 import { formatDate, formatIcon, plural } from '../../functions/shared_functions';
 import { serviceCategoryLabel } from '../../functions/catalog_functions';
@@ -325,6 +326,9 @@ export default function Page() {
           })
         )}
       </Section>
+
+      {/* Notes, e.g. issues reported in the Laundry app's Inspection */}
+      <NotesSection collection="work-orders" record={order} placeholder="e.g. Client asked for extra care with the silk items" />
 
       <RecordSection timestamp={order.timestamp} createdBy={order.createdBy} updatedBy={order.updatedBy} />
     </BasePage>
