@@ -16,6 +16,14 @@ export const updates: UpdateDay[] = [
     date: '2026-12-11',
     items: [
       {
+        area: 'Batches',
+        text: 'The batch page has a new Workflow section above History, with everything to move the batch on: anything running now (with Finish), its queue (Start, Take out of queue), Add to queue, and the buttons to start a wash, dry, hang dry, iron or treatment. History now only records what’s been done (each step can still be edited or deleted there).',
+      },
+      {
+        area: 'Batches',
+        text: 'A batch’s History section now has Add to washing queue (Counted batches), Add to drying queue (Washed) and Add to ironing queue (Ready to iron), as in the Laundry app. Choose the machine (with how many batches are already queued on each), its cycle, the loads, and for a wash the recipe (the one suggested for the batch’s items first) and products (the recipe’s amounts × the loads, changeable). The batch then shows in that queue, where Start wash (dry, ironing) uses what was chosen.',
+      },
+      {
         area: 'Apps',
         text: 'Laundry app → Inspection → a batch’s Count items page: Add an item, Add a set, Split items off and Send to vendor are now cards above the items, with a new Report an issue card (noted on the batch, as on the Washing, Drying, Ironing and Packing batch pages).',
       },

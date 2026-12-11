@@ -64,6 +64,17 @@ export const queuePosition = (batch: Pick<Batch, 'queue'>) => batch.queue?.posit
 // One machine's queue, first to go first
 export const QUEUE_STATUS: Record<'wash' | 'dry' | 'iron' | 'pack', BatchStatus> = { wash: 'wash-queue', dry: 'dry-queue', iron: 'iron-queue', pack: 'packing' };
 
+export type QueueKind = 'wash' | 'dry' | 'iron';
+
+// The queue a batch can join from its status (James, 2026-12-11, as in the Laundry app): Counted → wash queue,
+// Washed → dry queue, Ready to iron → iron queue. Anything else: none.
+export function queueKindFor(batch: Pick<Batch, 'status'>): QueueKind | null {
+  if (batch.status === 'counted') return 'wash';
+  if (batch.status === 'washed') return 'dry';
+  if (batch.status === 'ready-to-iron') return 'iron';
+  return null;
+}
+
 export const machineQueue = <T extends Pick<Batch, 'queue' | 'status'>>(batches: T[], equipmentId: string, kind: 'wash' | 'dry' | 'iron' | 'pack' = 'wash') =>
   batches
     .filter((batch) => batch.status === QUEUE_STATUS[kind] && batch.queue?.equipmentId === equipmentId)
