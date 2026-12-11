@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ListPlus, Scissors, WashingMachine } from 'lucide-react';
+import { CircleAlert, ListPlus, Scissors, WashingMachine } from 'lucide-react';
 import { AppPage, TouchCard, TouchGrid } from '../../../components/apps/Touch';
 import { Badge } from '../../../components/ui/Badge';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/States';
 import { batchHooks } from '../../../hooks/batchHooks';
+import { staffHooks } from '../../../hooks/staffHooks';
 import { workOrderHooks } from '../../../hooks/workOrderHooks';
 import { clientHooks, clientJobHooks } from '../../../hooks/clientHooks';
 import { equipmentHooks } from '../../../hooks/equipmentHooks';
@@ -17,6 +18,7 @@ import { JobHeader } from '../booking-in/Parts';
 import { BatchCard } from '../inspection/Parts';
 import { BatchItemList } from './BatchItemList';
 import { SplitSteps } from '../inspection/SplitSteps';
+import { IssueSteps } from './IssueSteps';
 import type { SplitValues } from '../inspection/SplitSteps';
 import { QueueSteps } from './QueueSteps';
 import type { QueueValues } from './QueueSteps';
@@ -29,6 +31,7 @@ export default function WashingBatch() {
   const washing = `/laundry-app/${staffId}/washing`;
   const counted = `${washing}/counted`;
 
+  const { data: member } = staffHooks.useOneNamed(staffId);
   const { data: batch, isLoading, error, refetch } = batchHooks.useOne(batchId);
   const { data: parent } = batchHooks.useOne(batch?.parentBatchId ?? undefined); // Holds the last sub-batch number
   const { data: order } = workOrderHooks.useOne(batch?.workOrderId);
@@ -37,7 +40,7 @@ export default function WashingBatch() {
   const { data: equipment = [] } = equipmentHooks.useList();
   const splitOff = batchHooks.useSplitOff();
   const addToQueue = batchHooks.useAddToQueue();
-  const [step, setStep] = useState<'choose' | 'split' | 'queue'>('choose');
+  const [step, setStep] = useState<'choose' | 'split' | 'queue' | 'issue'>('choose');
 
   const page = (children: ReactNode, label: string) => (
     <AppPage title="Washing" icon={WashingMachine} back={counted} subtitle={<p className="truncate text-xs font-medium text-accent-300">{label}</p>}>
@@ -73,6 +76,7 @@ export default function WashingBatch() {
     navigate(counted, { replace: true });
   };
 
+  if (step === 'issue') return <IssueSteps batch={batch} section="Washing" reportedBy={member?.name ?? 'staff'} onDone={() => { setStep('choose'); toast.success(`Issue noted on ${batchLabel(batch)}`); }} onCancel={() => setStep('choose')} />;
   if (step === 'split') return <SplitSteps batch={batch} nextCode={nextCode} busy={splitOff.isPending} onSubmit={split} onCancel={() => setStep('choose')} />;
   if (step === 'queue') return <QueueSteps batch={batch} busy={addToQueue.isPending} onSubmit={queue} onCancel={() => setStep('choose')} />;
 
@@ -89,6 +93,7 @@ export default function WashingBatch() {
       {batch.status === 'counted' ? (
         <TouchGrid>
           <TouchCard title="Split batch" subtitle="Items for stain treatment, a vendor, hang drying…" icon={Scissors} disabled={lines.length === 0} onClick={() => setStep('split')} />
+          <TouchCard title="Report an issue" subtitle="Stained, damaged, wrong count…" icon={CircleAlert} onClick={() => setStep('issue')} />
           <TouchCard title="Add to washing queue" subtitle="Machine, cycle, loads and products" icon={ListPlus} disabled={lines.length === 0} onClick={() => setStep('queue')} />
         </TouchGrid>
       ) : (

@@ -38,6 +38,7 @@ import {
 import { workOrderHooks } from '../../hooks/workOrderHooks';
 import { batchHooks } from '../../hooks/batchHooks';
 import { clientHooks, clientJobHooks } from '../../hooks/clientHooks';
+import { useCurrentUserRef } from '../../hooks/userHooks';
 import { toast } from '../../stores/toastStore';
 import Card from './Card';
 import { DueBadge } from './DueBadge';
@@ -60,6 +61,7 @@ export default function Main() {
   const { data: clientJobs = [] } = clientJobHooks.useList();
   const createOrder = workOrderHooks.useCreate();
   const quickAdd = clientHooks.useQuickAddWalkIn();
+  const me = useCurrentUserRef(); // A drop-off now is received by the signed-in user
   const copyFrom = batchHooks.useCopyFrom();
   const queryClient = useQueryClient();
 
@@ -154,11 +156,13 @@ export default function Main() {
         status: received ? 'received' : 'scheduled',
         logistics: values.logistics,
         dueDate: values.dueDate,
+        arrivalDate: values.arrivalDate,
         dateReceived: received ? new Date().toISOString() : null,
         dateReady: null,
         dateHandedOver: null,
         bagsCount: values.bagsCount,
-        itemsCount: null,
+        itemsCount: values.itemsCount,
+        receivedBy: received ? me : null,
         serviceIds: [],
         ...(values.quoteId ? { quoteId: values.quoteId } : {}),
       });

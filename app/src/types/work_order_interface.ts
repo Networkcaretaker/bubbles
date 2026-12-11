@@ -65,8 +65,9 @@ export interface WorkOrder {
   arrivalDate?: string | null;
   dueDate: string; // Day it's due, "2026-11-20" (no time). Pre-filled from the Client Job's usual turnaround
   dateReceived?: string | null; // ISO date-time, set when it becomes Received
-  // The staff member who booked it in on the Laundry app (Feature Phase 9, James 2026-12-04)
-  receivedBy?: { staffId: string; name: string } | null;
+  // Who booked it in (Feature Phase 9, James 2026-12-04): on the Laundry app the staff member (staffId); in the admin
+  // app the signed-in user (userId, James 2026-12-10). Admin app = user, Laundry app = staff, Client app = client.
+  receivedBy?: { staffId?: string; userId?: string; name: string } | null;
   dateReady?: string | null; // Set when it becomes Ready
   dateHandedOver?: string | null; // Set when it's Collected or Delivered
   bagsCount?: number | null; // Bags that arrived; labels are "Villa Sol 1/3", 2/3, 3/3

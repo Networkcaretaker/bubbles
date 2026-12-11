@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ListPlus, Scissors, Shirt, Wind } from 'lucide-react';
+import { CircleAlert, ListPlus, Scissors, Shirt, Wind } from 'lucide-react';
 import { AppPage, TouchCard, TouchGrid } from '../../../components/apps/Touch';
 import { Badge } from '../../../components/ui/Badge';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/States';
@@ -20,6 +20,7 @@ import { JobHeader } from '../booking-in/Parts';
 import { BatchCard } from '../inspection/Parts';
 import { BatchItemList } from '../washing/BatchItemList';
 import { SplitSteps } from '../inspection/SplitSteps';
+import { IssueSteps } from '../washing/IssueSteps';
 import type { SplitValues } from '../inspection/SplitSteps';
 import { QueueSteps } from '../washing/QueueSteps';
 import type { QueueValues } from '../washing/QueueSteps';
@@ -43,7 +44,7 @@ export default function DryingBatch() {
   const splitOff = batchHooks.useSplitOff();
   const addToQueue = batchHooks.useAddToQueue();
   const startStep = processStepHooks.useStart();
-  const [step, setStep] = useState<'choose' | 'split' | 'queue'>('choose');
+  const [step, setStep] = useState<'choose' | 'split' | 'queue' | 'issue'>('choose');
 
   const page = (children: ReactNode, label: string) => (
     <AppPage title="Drying" icon={Wind} back={washed} subtitle={<p className="truncate text-xs font-medium text-accent-300">{label}</p>}>
@@ -104,6 +105,7 @@ export default function DryingBatch() {
     navigate(washed, { replace: true });
   };
 
+  if (step === 'issue') return <IssueSteps batch={batch} section="Drying" reportedBy={member?.name ?? 'staff'} onDone={() => { setStep('choose'); toast.success(`Issue noted on ${batchLabel(batch)}`); }} onCancel={() => setStep('choose')} />;
   if (step === 'split') return <SplitSteps batch={batch} nextCode={nextCode} busy={splitOff.isPending} onSubmit={split} onCancel={() => setStep('choose')} />;
   if (step === 'queue') return <QueueSteps batch={batch} kind="dry" busy={addToQueue.isPending} onSubmit={queue} onCancel={() => setStep('choose')} />;
 
@@ -120,6 +122,7 @@ export default function DryingBatch() {
       {batch.status === 'washed' ? (
         <TouchGrid>
           <TouchCard title="Split batch" subtitle="Items to hang dry, or a separate dryer load" icon={Scissors} disabled={lines.length === 0} onClick={() => setStep('split')} />
+          <TouchCard title="Report an issue" subtitle="Stained, damaged, wrong count…" icon={CircleAlert} onClick={() => setStep('issue')} />
           <TouchCard title="Add to drying queue" subtitle="Dryer, cycle and loads" icon={ListPlus} disabled={lines.length === 0} onClick={() => setStep('queue')} />
           <TouchCard title="Hang dry" subtitle="Starts hang drying now" icon={Shirt} disabled={lines.length === 0 || !member || startStep.isPending} onClick={hangDry} />
         </TouchGrid>

@@ -14,6 +14,7 @@ import {
   WORK_ORDER_STATUS_OPTIONS,
   dueDateFor,
   fromDateTimeInput,
+  fromDayString,
   logisticsFrom,
   previousOrderLabel,
   toDateTimeInput,
@@ -38,7 +39,9 @@ export interface NewWorkOrderValues {
   arrival: Arrival;
   logistics: Logistics;
   dueDate: string;
+  arrivalDate: string | null; // Scheduled drop-off or pickup: the day it arrives
   bagsCount: number | null;
+  itemsCount: number | null;
   copyFromId: string; // A previous order of the same job to copy batches from, or ''
   quoteId: string; // The quote it's started from (8g), or ''
 }
@@ -55,6 +58,7 @@ interface NewWorkOrderFormProps {
 
 const ARRIVAL_OPTIONS: { value: Arrival; label: string }[] = [
   { value: 'drop-off', label: 'Drop-off now' },
+  { value: 'scheduled-drop-off', label: 'Scheduled drop-off' },
   { value: 'pickup', label: 'Arrange pickup' },
 ];
 
@@ -77,10 +81,16 @@ export function NewWorkOrderForm({ clients, initialClientId = '', initialClientJ
   const [walkInName, setWalkInName] = useState('');
   const [walkInPhone, setWalkInPhone] = useState('');
   const [dueDate, setDueDate] = useState(() => dueDateFor(undefined));
+  // Scheduled drop-off or pickup: the day it arrives (James 2026-12-10, as in the Laundry app). The usual turnaround
+  // counts from that day, until the due date is changed by hand.
+  const [arrivalDate, setArrivalDate] = useState('');
+  const [dueTouched, setDueTouched] = useState(false);
   const [bags, setBags] = useState('');
+  const [items, setItems] = useState('');
   // Where it starts from: '', 'quote:<id>' (8g) or 'order:<id>' (copy a previous order)
   const [startFrom, setStartFrom] = useState(initialQuoteId ? `quote:${initialQuoteId}` : '');
-  const [errors, setErrors] = useState<{ client?: string; job?: string; name?: string; due?: string; bags?: string }>({});
+  const [errors, setErrors] = useState<{ client?: string; job?: string; name?: string; due?: string; arrives?: string; bags?: string; items?: string }>({});
+  const droppedOff = arrival === 'drop-off';
 
   // The chosen client's active jobs
   const { data: allJobs = [], isLoading: jobsLoading } = clientJobHooks.useForClient(clientKind === 'existing' && clientId ? clientId : undefined);
@@ -96,11 +106,17 @@ export function NewWorkOrderForm({ clients, initialClientId = '', initialClientJ
   const copyFromId = clientKind === 'existing' && startFrom.startsWith('order:') ? startFrom.slice(6) : '';
   const { data: copySourceBatches = [] } = batchHooks.useForWorkOrder(copyFromId || undefined);
 
+  // The usual due date: the job's turnaround from the day it arrives (today for a drop-off now). Not once it has been
+  // changed by hand.
+  const refreshDue = (forJob: ClientJob | undefined, day = droppedOff ? '' : arrivalDate) => {
+    if (!dueTouched) setDueDate(dueDateFor(forJob, day ? fromDayString(day) : new Date()));
+  };
+
   // Opened with a job already chosen: start the due date from its turnaround once it has loaded
   const [prefilledFor, setPrefilledFor] = useState('');
   if (job && prefilledFor !== job.id && job.id === initialClientJobId) {
     setPrefilledFor(job.id);
-    setDueDate(dueDateFor(job));
+    refreshDue(job);
   }
 
   // Choosing a job fills the due date from its usual turnaround; a client with one job gets it chosen
@@ -109,7 +125,7 @@ export function NewWorkOrderForm({ clients, initialClientId = '', initialClientJ
     // A copy is of this job's orders; a chosen quote stays if it covers the new job (checked when shown)
     if (startFrom.startsWith('order:')) setStartFrom('');
     setPrefilledFor(id);
-    setDueDate(dueDateFor(jobs.find((j) => j.id === id)));
+    refreshDue(jobs.find((j) => j.id === id));
   };
 
   const chooseClient = (id: string) => {
@@ -122,6 +138,7 @@ export function NewWorkOrderForm({ clients, initialClientId = '', initialClientJ
     event.preventDefault();
     const found: typeof errors = {};
     const bagsCount = toWholeNumber(bags);
+    const itemsCount = toWholeNumber(items);
     if (clientKind === 'existing') {
       if (!clientId) found.client = 'Choose a client';
       else if (!job) found.job = 'Choose a client job';
@@ -129,8 +146,12 @@ export function NewWorkOrderForm({ clients, initialClientId = '', initialClientJ
       found.name = 'Enter their name';
     }
     if (!dueDate) found.due = 'Choose the day it’s due';
+    if (!droppedOff && !arrivalDate) found.arrives = arrival === 'pickup' ? 'Choose the pickup day' : 'Choose the drop-off day';
+    else if (!droppedOff && dueDate && dueDate < arrivalDate) found.due = 'It can’t be due before it arrives';
     if (bags.trim() !== '' && bagsCount === null) found.bags = 'Enter a whole number';
-    else if (arrival === 'drop-off' && !bagsCount) found.bags = 'How many bags arrived?';
+    if (items.trim() !== '' && itemsCount === null) found.items = 'Enter a whole number';
+    // A drop-off now: at least one bag or item (as in the Laundry app)
+    if (droppedOff && !found.bags && !found.items && !bagsCount && !itemsCount) found.bags = 'How many bags and/or items arrived?';
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
@@ -142,7 +163,9 @@ export function NewWorkOrderForm({ clients, initialClientId = '', initialClientJ
       arrival,
       logistics: logisticsFrom(arrival, handBack),
       dueDate,
-      bagsCount,
+      arrivalDate: droppedOff ? null : arrivalDate,
+      bagsCount: bagsCount || null,
+      itemsCount: itemsCount || null,
       copyFromId,
       quoteId: clientKind === 'existing' && quote ? quote.id : '',
     });
@@ -180,7 +203,16 @@ export function NewWorkOrderForm({ clients, initialClientId = '', initialClientJ
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-3">
-      <Choice label="How does it arrive?" options={ARRIVAL_OPTIONS} value={arrival} onChange={setArrival} />
+      <Choice
+        label="How does it arrive?"
+        options={ARRIVAL_OPTIONS}
+        value={arrival}
+        onChange={(value) => {
+          setArrival(value);
+          setErrors({});
+          refreshDue(clientKind === 'existing' ? job : undefined, value === 'drop-off' ? '' : arrivalDate);
+        }}
+      />
 
       <Choice
         label="Client"
@@ -189,8 +221,8 @@ export function NewWorkOrderForm({ clients, initialClientId = '', initialClientJ
         onChange={(kind) => {
           setClientKind(kind);
           setErrors({});
-          if (kind === 'walk-in') setDueDate(dueDateFor(undefined));
-          else if (job) setDueDate(dueDateFor(job));
+          if (kind === 'walk-in') refreshDue(undefined);
+          else if (job) refreshDue(job);
         }}
       />
 
@@ -233,16 +265,43 @@ export function NewWorkOrderForm({ clients, initialClientId = '', initialClientJ
       )}
 
       <FieldRow>
+        {!droppedOff && (
+          <Field
+            label={arrival === 'pickup' ? 'Pickup day' : 'Drop-off day'}
+            required
+            error={errors.arrives}
+            hint={arrival === 'pickup' ? 'The collection trip’s date' : 'The day the client brings it'}
+          >
+            <Input
+              type="date"
+              value={arrivalDate}
+              onChange={(e) => {
+                setArrivalDate(e.target.value);
+                refreshDue(clientKind === 'existing' ? job : undefined, e.target.value);
+              }}
+              aria-invalid={Boolean(errors.arrives)}
+            />
+          </Field>
+        )}
         <Field label="Due" required error={errors.due} hint={dueHint}>
-          <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} aria-invalid={Boolean(errors.due)} />
+          <Input
+            type="date"
+            value={dueDate}
+            onChange={(e) => {
+              setDueDate(e.target.value);
+              setDueTouched(true);
+            }}
+            aria-invalid={Boolean(errors.due)}
+          />
         </Field>
-        <Field
-          label="Bags"
-          required={arrival === 'drop-off'}
-          error={errors.bags}
-          hint={arrival === 'pickup' ? 'If known; can be added when it’s picked up' : 'How many arrived'}
-        >
+      </FieldRow>
+
+      <FieldRow>
+        <Field label="Bags" error={errors.bags} hint={droppedOff ? 'How many arrived: bags, items or both' : 'If known; can be added when it arrives'}>
           <Input type="number" min={1} inputMode="numeric" value={bags} onChange={(e) => setBags(e.target.value)} aria-invalid={Boolean(errors.bags)} />
+        </Field>
+        <Field label="Items" error={errors.items}>
+          <Input type="number" min={1} inputMode="numeric" value={items} onChange={(e) => setItems(e.target.value)} aria-invalid={Boolean(errors.items)} />
         </Field>
       </FieldRow>
 
@@ -321,6 +380,7 @@ export function LogisticsForm({ initial, onSubmit, onCancel, submitting }: Secti
 // ---------- Dates ----------
 
 export interface DatesValues {
+  arrivalDate: string | null; // Scheduled drop-off or pickup: the day it's due to arrive
   dueDate: string;
   dateReceived: string | null;
   dateReady: string | null;
@@ -328,6 +388,7 @@ export interface DatesValues {
 }
 
 export function DatesForm({ initial, onSubmit, onCancel, submitting }: SectionFormProps<DatesValues>) {
+  const [arrives, setArrives] = useState(initial.arrivalDate ?? '');
   const [due, setDue] = useState(initial.dueDate);
   const [received, setReceived] = useState(toDateTimeInput(initial.dateReceived));
   const [ready, setReady] = useState(toDateTimeInput(initial.dateReady));
@@ -343,6 +404,7 @@ export function DatesForm({ initial, onSubmit, onCancel, submitting }: SectionFo
           return;
         }
         await onSubmit({
+          arrivalDate: arrives || null,
           dueDate: due,
           dateReceived: fromDateTimeInput(received),
           dateReady: fromDateTimeInput(ready),
@@ -352,9 +414,14 @@ export function DatesForm({ initial, onSubmit, onCancel, submitting }: SectionFo
       noValidate
       className="space-y-3"
     >
-      <Field label="Due" required error={dueError}>
-        <Input type="date" value={due} onChange={(e) => setDue(e.target.value)} aria-invalid={Boolean(dueError)} />
-      </Field>
+      <FieldRow>
+        <Field label="Arrives" hint="A scheduled drop-off’s or pickup’s day. A pickup’s trip date is changed in its trip.">
+          <Input type="date" value={arrives} onChange={(e) => setArrives(e.target.value)} />
+        </Field>
+        <Field label="Due" required error={dueError}>
+          <Input type="date" value={due} onChange={(e) => setDue(e.target.value)} aria-invalid={Boolean(dueError)} />
+        </Field>
+      </FieldRow>
       <FieldRow>
         <Field label="Received">
           <Input type="datetime-local" value={received} onChange={(e) => setReceived(e.target.value)} />

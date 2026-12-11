@@ -33,6 +33,7 @@ import { batchHooks } from '../../hooks/batchHooks';
 import { workOrderHooks } from '../../hooks/workOrderHooks';
 import { clientHooks, clientJobHooks } from '../../hooks/clientHooks';
 import { serviceHooks } from '../../hooks/catalogHooks';
+import { useCurrentUserRef } from '../../hooks/userHooks';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 import { JobIcon } from '../client-jobs/Card';
@@ -54,6 +55,7 @@ export default function Page() {
   const updateOrder = workOrderHooks.useUpdate();
   const { data: orderBatches = [] } = batchHooks.useForWorkOrder(id);
   const removeOrder = workOrderHooks.useRemove();
+  const me = useCurrentUserRef();
   const { editing, setEditing, editButton } = useSectionEditing<EditingSection>();
 
   const serviceById = useMemo(() => new Map(services.map((service) => [service.id, service])), [services]);
@@ -86,9 +88,13 @@ export default function Page() {
     setEditing(null);
   };
 
-  // Moving to Received, Ready or Collected / Delivered also records when, if not already set
+  // Moving to Received, Ready or Collected / Delivered also records when, if not already set. Received also records
+  // who: the signed-in user (James 2026-12-10), if no one is recorded yet.
   const saveStatus = (status: WorkOrderStatus) =>
-    save({ status, ...datesForStatus(order, status) }, `Status: ${workOrderStatusLabel(status)}`);
+    save(
+      { status, ...datesForStatus(order, status), ...(status === 'received' && !order.receivedBy && me ? { receivedBy: me } : {}) },
+      `Status: ${workOrderStatusLabel(status)}`,
+    );
 
   // This order's own steps (pickups start Scheduled, deliveries go out), and a quick button to the next one
   const steps = statusSteps(order.logistics);
@@ -211,6 +217,7 @@ export default function Page() {
         {editing === 'dates' ? (
           <DatesForm
             initial={{
+              arrivalDate: order.arrivalDate ?? null,
               dueDate: order.dueDate,
               dateReceived: order.dateReceived ?? null,
               dateReady: order.dateReady ?? null,
@@ -222,6 +229,11 @@ export default function Page() {
           />
         ) : (
           <>
+            {(order.arrivalDate || order.status === 'scheduled') && (
+              <DetailRow icon={CalendarClock}>
+                {order.logistics === 'collection' || order.logistics === 'both' ? 'Pickup' : 'Drop-off'} {formatDueDate(order.arrivalDate ?? undefined) || 'day not set'}
+              </DetailRow>
+            )}
             <DetailRow icon={CalendarClock}>
               <span className="font-bold">Due {formatDueDate(order.dueDate) || '—'}</span>
             </DetailRow>

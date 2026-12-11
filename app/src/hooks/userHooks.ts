@@ -21,3 +21,13 @@ export function useCurrentUser() {
   const uid = useAuthStore((state) => state.user?.uid);
   return userHooks.useOne(uid);
 }
+
+// The signed-in user as "who did it" on a record (e.g. a work order's receivedBy). In the admin app it's always the
+// user; the Laundry app records the staff member and the Client app the client (James 2026-12-10).
+export function useCurrentUserRef(): { userId: string; name: string } | null {
+  const uid = useAuthStore((state) => state.user?.uid);
+  const displayName = useAuthStore((state) => state.displayName);
+  const { data: me } = useCurrentUser();
+  if (!uid) return null;
+  return { userId: uid, name: me?.name || displayName || 'Admin' };
+}

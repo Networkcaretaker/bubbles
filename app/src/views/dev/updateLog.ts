@@ -13,8 +13,25 @@ export interface UpdateDay {
 
 export const updates: UpdateDay[] = [
   {
+    date: '2026-12-10',
+    items: [
+      {
+        area: 'Work Orders',
+        text: 'New work order: “How does it arrive?” now has Scheduled drop-off as well as Drop-off now and Arrange pickup, as in the Laundry app. For a scheduled drop-off or a pickup, choose the day it arrives: a pickup’s collection trip gets that date, and the due date counts the usual turnaround from that day (until you change it). There’s now an Items count next to Bags; a drop-off now needs bags, items or both.',
+      },
+      {
+        area: 'Work Orders',
+        text: 'The work order’s Dates section shows the drop-off or pickup day, and Edit dates can change it. Received now records who received it: the signed-in user, when the order is created as a drop-off now or its status is changed to Received (in the Laundry app it’s still the staff member).',
+      },
+    ],
+  },
+  {
     date: '2026-12-09',
     items: [
+      {
+        area: 'Apps',
+        text: 'Laundry app: Report an issue on the Washing, Drying, Ironing and Packing batch pages, after Split batch. Staff choose Stained item, Damaged item, Wrong count (missing or too many) or Other (with the reason), then which items and how many (or none), and can add a comment. For now it’s saved as a note on the batch, seen on the admin batch page, e.g. “Issue reported in Washing: Stained item · 2 × King Duvet Cover · by Maria”.',
+      },
       {
         area: 'Batches',
         text: 'New split reason Rewash (in the Laundry app’s split steps and the admin’s): the items split off go into a sub-batch at Counted, ready to go into a wash queue again.',

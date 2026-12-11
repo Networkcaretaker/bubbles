@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ListOrdered, ListPlus, Package, Scissors, Shirt } from 'lucide-react';
+import { CircleAlert, ListOrdered, ListPlus, Package, Scissors, Shirt } from 'lucide-react';
 import { AppPage, TouchCard, TouchGrid } from '../../../components/apps/Touch';
 import { Badge } from '../../../components/ui/Badge';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/States';
 import { batchHooks } from '../../../hooks/batchHooks';
+import { staffHooks } from '../../../hooks/staffHooks';
 import { workOrderHooks } from '../../../hooks/workOrderHooks';
 import { clientHooks, clientJobHooks } from '../../../hooks/clientHooks';
 import { serviceHooks } from '../../../hooks/catalogHooks';
@@ -17,6 +18,7 @@ import { JobHeader } from '../booking-in/Parts';
 import { BatchCard } from '../inspection/Parts';
 import { BatchItemList } from '../washing/BatchItemList';
 import { SplitSteps } from '../inspection/SplitSteps';
+import { IssueSteps } from '../washing/IssueSteps';
 import type { SplitValues } from '../inspection/SplitSteps';
 
 // Laundry app → Packing → To pack → a batch (James, 2026-12-09): Add to packing queue (no machine: it joins the end
@@ -29,10 +31,12 @@ export default function PackingBatch() {
   const packing = `/laundry-app/${staffId}/packing`;
   const toPack = `${packing}/to-pack`;
 
+  const { data: member } = staffHooks.useOneNamed(staffId);
   const { data: batch, isLoading, error, refetch } = batchHooks.useOne(batchId);
   const { data: parent } = batchHooks.useOne(batch?.parentBatchId ?? undefined); // Holds the last sub-batch number
   const splitOff = batchHooks.useSplitOff();
   const [splitting, setSplitting] = useState(false);
+  const [reporting, setReporting] = useState(false); // Report an issue (James, 2026-12-09)
   const { data: order } = workOrderHooks.useOne(batch?.workOrderId);
   const { data: job } = clientJobHooks.useOne(batch?.clientJobId);
   const { data: client } = clientHooks.useOne(batch?.clientId);
@@ -91,6 +95,7 @@ export default function PackingBatch() {
     setSplitting(false);
   };
 
+  if (reporting) return <IssueSteps batch={batch} section="Packing" reportedBy={member?.name ?? 'staff'} onDone={() => { setReporting(false); toast.success(`Issue noted on ${batchLabel(batch)}`); }} onCancel={() => setReporting(false)} />;
   if (splitting) return <SplitSteps batch={batch} nextCode={nextCode} busy={splitOff.isPending} onSubmit={split} onCancel={() => setSplitting(false)} />;
 
   return page(
@@ -112,11 +117,13 @@ export default function PackingBatch() {
       ) : canQueue ? (
         <TouchGrid>
           <TouchCard title="Split batch" subtitle="A stain found, items to rewash…" icon={Scissors} disabled={lines.length === 0} onClick={() => setSplitting(true)} />
+          <TouchCard title="Report an issue" subtitle="Stained, damaged, wrong count…" icon={CircleAlert} onClick={() => setReporting(true)} />
           <TouchCard title="Add to packing queue" subtitle="It joins the end of the queue" icon={ListPlus} disabled={addToQueue.isPending || lines.length === 0} onClick={queue} />
         </TouchGrid>
       ) : batch.status === 'packing' ? (
         <TouchGrid>
           <TouchCard title="Split batch" subtitle="A stain found, items to rewash…" icon={Scissors} disabled={lines.length === 0} onClick={() => setSplitting(true)} />
+          <TouchCard title="Report an issue" subtitle="Stained, damaged, wrong count…" icon={CircleAlert} onClick={() => setReporting(true)} />
           <TouchCard to={`${packing}/queue`} title="In the packing queue" subtitle="Open the packing queue" icon={ListOrdered} />
         </TouchGrid>
       ) : (
