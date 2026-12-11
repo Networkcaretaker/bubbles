@@ -54,6 +54,7 @@ import LabelPage from './views/labels/Page';
 import Logos from './views/logos/Main';
 import QrCodes from './views/qr-codes/Main';
 import BatchPage from './views/batches/Page';
+import AdminPackingQueue from './views/batches/PackingQueue';
 import { templatesSection } from './views/simple/sections';
 import Quotes from './views/quotes/Main';
 import QuotePage from './views/quotes/Page';
@@ -247,6 +248,7 @@ function App() {
               <Route path="logos" element={<Logos />} />
               <Route path="qr-codes" element={<QrCodes />} />
               <Route path="batches" element={<Batches />} />
+              <Route path="batches/packing-queue" element={<AdminPackingQueue />} />
               <Route path="batches/:id" element={<BatchPage />} />
               <Route path="jobs/*" element={<Navigate to="/work-orders" replace />} />
               <Route path="settings" element={<Settings />} />

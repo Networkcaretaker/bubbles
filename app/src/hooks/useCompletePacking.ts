@@ -1,9 +1,9 @@
-import { batchHooks } from '../../../hooks/batchHooks';
-import { batchLabel } from '../../../functions/batch_functions';
-import { plural } from '../../../functions/shared_functions';
-import { confirmDialog } from '../../../stores/confirmStore';
-import { toast } from '../../../stores/toastStore';
-import type { Batch } from '../../../types/batch_interface';
+import { batchHooks } from './batchHooks';
+import { batchLabel } from '../functions/batch_functions';
+import { plural } from '../functions/shared_functions';
+import { confirmDialog } from '../stores/confirmStore';
+import { toast } from '../stores/toastStore';
+import type { Batch } from '../types/batch_interface';
 
 // Complete (James, 2026-12-09): the batch is packed, so it's Ready and leaves the packing queue. The work order goes
 // Ready when all its batches are. Asks first, and says so when it has no packages yet.

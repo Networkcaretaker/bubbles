@@ -28,7 +28,7 @@ import type { PackageLine } from '../../../types/package_interface';
 import { JobHeader } from '../booking-in/Parts';
 import { BatchCard, SquareButton } from '../inspection/Parts';
 import { BatchItemList } from '../washing/BatchItemList';
-import { useCompletePacking } from './useCompletePacking';
+import { useCompletePacking } from '../../../hooks/useCompletePacking';
 
 type PackageValues = Pick<PackageLine, 'description' | 'quantity' | 'stain'>;
 

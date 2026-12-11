@@ -17,6 +17,10 @@ export const updates: UpdateDay[] = [
     items: [
       {
         area: 'Batches',
+        text: 'The packing queue is now in the admin app too, as in the Laundry app. A Dried batch with no ironing, or an Ironed one, has Add to packing queue in its Workflow section; once it’s in, Workflow shows its place in the queue and how many packages it has, with Complete: Ready and Take out of queue (back to Dried or Ironed). A new Packing queue page (the list button at the top of Batches) shows the whole queue, first to pack at the top: move batches up or down, take them out, open one for its packages and labels, or Complete it.',
+      },
+      {
+        area: 'Batches',
         text: 'Ironing checks on the admin batch page, as in the Laundry app: after splitting a Ready to iron batch, whichever part has no ironing left moves to Dried (for Packing) by itself. A Ready to iron batch with no ironing on it shows Move to Dried in its Workflow section, and a Dried batch that needs ironing shows Move to Ready to iron.',
       },
       {

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Layers, Search } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Layers, ListOrdered, Search } from 'lucide-react';
 import { Page } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { FilterSummary } from '../../components/ui/FilterSummary';
@@ -53,6 +53,7 @@ const STATUS_CHOICES = [
 // Every batch, active ones (not ready) by default. Batches are added on their work order's page.
 // A work order's Batches button opens /batches?order={id}&status=all.
 export default function Main() {
+  const navigate = useNavigate();
   const batches = batchHooks.useList();
   const { data: orders = [] } = workOrderHooks.useList();
   const { data: clients = [] } = clientHooks.useList();
@@ -119,6 +120,8 @@ export default function Main() {
       subtitle={<FilterSummary parts={summary} onOpen={() => setShowFilter(true)} onClear={filters.clear} />}
       actions={
         <>
+          {/* The packing queue (James, 2026-12-11) */}
+          <IconButton icon={ListOrdered} label="Packing queue" onClick={() => navigate('/batches/packing-queue')} />
           <ViewSwitcher view={view} views={views} onChange={setView} />
           <IconButton
             icon={Search}

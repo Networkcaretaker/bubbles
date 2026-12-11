@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Droplets, Flame, ListPlus, ListX, Package, Pencil, Play, Shirt, Sparkles, Trash2, Wind } from 'lucide-react';
+import { Check, CircleCheck, Droplets, Flame, ListPlus, ListX, Package, Pencil, Play, Shirt, Sparkles, Trash2, Wind } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { Batch, BatchQueue } from '../../types/batch_interface';
 import type { ProcessStep, ProcessStepType } from '../../types/process_step_interface';
@@ -11,7 +11,10 @@ import { Button } from '../../components/ui/Button';
 import { IconButton } from '../../components/ui/IconButton';
 import { ErrorState, Spinner } from '../../components/ui/States';
 import { STEP_TYPE_OPTIONS, formatMinutes, formatStepTime, isRunning, stepMinutes, stepTypeLabel } from '../../functions/process_step_functions';
-import { batchLabel, needsIroning, queueKindFor } from '../../functions/batch_functions';
+import { batchLabel, batchStatusLabel, needsIroning, packingPosition, queueKindFor, readyToPack } from '../../functions/batch_functions';
+import { packageCount } from '../../functions/package_functions';
+import { packageHooks } from '../../hooks/packageHooks';
+import { useCompletePacking } from '../../hooks/useCompletePacking';
 import { formatProductAmount } from '../../functions/washing_functions';
 import { processStepHooks } from '../../hooks/processStepHooks';
 import { equipmentHooks } from '../../hooks/equipmentHooks';
@@ -55,6 +58,10 @@ export default function HistorySection({ batch }: { batch: Batch }) {
   const addToQueue = batchHooks.useAddToQueue();
   const updateBatch = batchHooks.useUpdate();
   const { data: services = [] } = serviceHooks.useList();
+  // The packing queue (James, 2026-12-11, as the Laundry app's Packing): its batches, and this batch's packages
+  const { data: packingBatches = [] } = batchHooks.useWithStatus('packing');
+  const { data: packageLines = [] } = packageHooks.useForBatch(batch.id);
+  const { complete, busy: completing } = useCompletePacking();
   // Add to queue (James, 2026-12-11): the form is open
   const [queueing, setQueueing] = useState(false);
   const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
@@ -97,6 +104,36 @@ export default function HistorySection({ batch }: { batch: Batch }) {
   // (e.g. its services changed) → Move to Dried; Dried but it needs ironing → Move to Ready to iron
   const ironing = services.length ? needsIroning(batch, new Map(services.map((service) => [service.id, service]))) : null;
   const ironingMove = ironing === false && batch.status === 'ready-to-iron' ? 'dried' : ironing === true && batch.status === 'dried' ? 'ready-to-iron' : null;
+  // Packing: a Dried batch with no ironing, or an Ironed one, can join the packing queue (no machine: one queue);
+  // at Packing it can be completed (Ready) or taken out (back to where it came from)
+  const canPack = canStart && readyToPack(batch) && ironingMove === null && ironing !== null;
+  const packing = batch.status === 'packing';
+  const packingQueue = [...packingBatches].sort((a, b) => packingPosition(a) - packingPosition(b));
+  const packingPlace = packingQueue.findIndex((entry) => entry.id === batch.id) + 1;
+  const addToPacking = async () => {
+    try {
+      await addToQueue.mutateAsync({
+        batchId: batch.id,
+        queue: { kind: 'pack', equipmentId: '', machineProgram: '', washProgramId: null, products: [], loads: batch.loads && batch.loads > 0 ? batch.loads : 1, from: batch.status },
+      });
+    } catch {
+      return; // The error message is shown automatically
+    }
+    toast.success(`${batchLabel(batch)} is in the packing queue`);
+  };
+  const takeOffPacking = async () => {
+    const from = batch.queue?.from;
+    if (!from) return;
+    const confirmed = await confirmDialog({ title: `Take ${batchLabel(batch)} out of the packing queue?`, message: `It goes back to ${batchStatusLabel(from)}.`, confirmLabel: 'Take out' });
+    if (!confirmed) return;
+    try {
+      await removeFromQueue.mutateAsync(batch);
+    } catch {
+      return;
+    }
+    toast.success(`${batchLabel(batch)} is back in ${batchStatusLabel(from)}`);
+  };
+
   const moveForIroning = async () => {
     if (!ironingMove) return;
     try {
@@ -202,7 +239,7 @@ export default function HistorySection({ batch }: { batch: Batch }) {
     </div>
   );
   const newForm = form && !form.step ? form : null;
-  const hasWorkflow = Boolean(queue || queueKind || canStart || runningSteps.length || (batch.loads && hasDrySteps) || ironingMove);
+  const hasWorkflow = Boolean(queue || queueKind || canStart || runningSteps.length || (batch.loads && hasDrySteps) || ironingMove || canPack || packing);
 
   // Workflow (James, 2026-12-11): what's next for the batch (running steps to finish, its queue, Add to queue, Start
   // a step) above History, which only records what's been done
@@ -246,6 +283,37 @@ export default function HistorySection({ batch }: { batch: Batch }) {
               <Button variant="secondary" icon={ironingMove === 'dried' ? Package : Shirt} onClick={moveForIroning} loading={updateBatch.isPending}>
                 {ironingMove === 'dried' ? 'Move to Dried' : 'Move to Ready to iron'}
               </Button>
+            </div>
+          )}
+
+          {/* Packing (James, 2026-12-11): join the packing queue; or in it, its place, Complete and Take out */}
+          {canPack && !newForm && (
+            <Button icon={ListPlus} onClick={addToPacking} loading={addToQueue.isPending}>
+              Add to packing queue
+            </Button>
+          )}
+          {packing && !newForm && (
+            <div className="space-y-1 border-l-2 border-accent-300 pl-3">
+              <div className="flex items-center gap-2">
+                <Package className="h-4 w-4 shrink-0 text-accent-300" aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate font-bold">
+                  Packing queue{packingPlace ? `: ${packingPlace} of ${packingQueue.length}` : ''}
+                </span>
+                <Badge tone="accent">Packing</Badge>
+              </div>
+              <p className="text-xs text-accent-100">
+                {packageCount(packageLines) ? plural(packageCount(packageLines), 'package') : 'No packages yet: add them in the Packing section'}
+              </p>
+              <div className="flex flex-wrap gap-2 pt-1">
+                <Button icon={CircleCheck} onClick={() => complete(batch, packageCount(packageLines))} loading={completing}>
+                  Complete: Ready
+                </Button>
+                {batch.queue?.from && (
+                  <Button variant="secondary" icon={ListX} onClick={takeOffPacking} loading={removeFromQueue.isPending}>
+                    Take out of queue
+                  </Button>
+                )}
+              </div>
             </div>
           )}
 

@@ -15,7 +15,7 @@ import { confirmDialog } from '../../../stores/confirmStore';
 import { toast } from '../../../stores/toastStore';
 import type { Batch } from '../../../types/batch_interface';
 import { SquareButton } from '../inspection/Parts';
-import { useCompletePacking } from './useCompletePacking';
+import { useCompletePacking } from '../../../hooks/useCompletePacking';
 
 // Laundry app → Packing → Packing queue (James, 2026-12-09): every batch at Packing, first to pack at the top. Move one
 // up or down, take it out (back to Dried or Ironed), open its Packages & labels, or Complete: it's Ready.
