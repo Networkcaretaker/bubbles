@@ -9,15 +9,16 @@ import { clientHooks, clientJobHooks } from '../../../hooks/clientHooks';
 import { staffHooks } from '../../../hooks/staffHooks';
 import { datesForStatus, workOrderNumber } from '../../../functions/work_order_functions';
 import type { WorkOrder } from '../../../types/work_order_interface';
-import { BagLabels, DueDateChooser, OrderDetails } from './Parts';
+import { BagLabels, DueDateChooser, OrderDetails, ServicesChooser } from './Parts';
 import { toast } from '../../../stores/toastStore';
 
-// Laundry app → Booking In, steps 2 and 3 (Feature Phase 9, James 2026-12-04), for one Scheduled work order:
-// 2. how many bags and/or items arrived (at least one), then Confirm Booking;
-// 3. the due date (optional: it's already filled in), then Mark as received.
+// Laundry app → Booking In, steps 2 to 5 (Feature Phase 9, James 2026-12-04), for one Scheduled work order:
+// 2. the services the client asked for (James, 2026-12-11; optional, Skip; the order's own already chosen);
+// 3. how many bags and/or items arrived (at least one), then Confirm Booking;
+// 4. the due date (optional: it's already filled in), then Mark as received.
 // Nothing is saved until Mark as received, which saves everything at once (status Received, the date received, the
-// counts, the due date and who booked it in).
-// 4. intake bag labels (James 2026-12-04): one per bag, from the Intake bag label's default design (Setup → Labels),
+// counts, the services, the due date and who booked it in).
+// 5. intake bag labels (James 2026-12-04): one per bag, from the Intake bag label's default design (Setup → Labels),
 //    to print all or some, then Done goes back to the Booking In list for the next one. Skipped when no bags were
 //    counted (items only).
 export default function BookingInWizard() {
@@ -31,13 +32,14 @@ export default function BookingInWizard() {
   const { data: member } = staffHooks.useOneNamed(staffId);
   const updateOrder = workOrderHooks.useUpdate();
 
-  const [step, setStep] = useState<2 | 3 | 4>(2);
+  const [step, setStep] = useState<'services' | 'count' | 'due' | 'labels'>('services');
   // The order as saved by Mark as received (the bag labels are printed from it)
   const [received, setReceived] = useState<WorkOrder | null>(null);
   // Filled from the order once it has loaded (null = not changed yet)
   const [bags, setBags] = useState<number | null>(null);
   const [items, setItems] = useState<number | null>(null);
   const [dueDate, setDueDate] = useState<string | null>(null);
+  const [serviceIds, setServiceIds] = useState<string[] | null>(null); // null = the order's own, not changed yet
 
   const page = (children: ReactNode, back: string | (() => void) = list) => (
     <AppPage
@@ -45,7 +47,7 @@ export default function BookingInWizard() {
       icon={PackageOpen}
       subtitle={
         <p className="truncate text-xs font-medium text-accent-300">
-          {step === 2 ? 'Step 2 of 4 · Count' : step === 3 ? 'Step 3 of 4 · Due date' : 'Step 4 of 4 · Bag labels'}
+          {step === 'services' ? 'Step 2 of 5 · Services' : step === 'count' ? 'Step 3 of 5 · Count' : step === 'due' ? 'Step 4 of 5 · Due date' : 'Step 5 of 5 · Bag labels'}
         </p>
       }
       back={back}
@@ -54,8 +56,8 @@ export default function BookingInWizard() {
     </AppPage>
   );
 
-  // Step 4: received; print the bag labels (before the checks below: the order isn't Scheduled any more)
-  if (step === 4 && received) {
+  // Step 5: received; print the bag labels (before the checks below: the order isn't Scheduled any more)
+  if (step === 'labels' && received) {
     return page(<BagLabels order={received} job={job} clientName={client?.name} onDone={() => navigate(list)} />, list);
   }
 
@@ -70,6 +72,7 @@ export default function BookingInWizard() {
   const bagCount = bags ?? order.bagsCount ?? 0;
   const itemCount = items ?? order.itemsCount ?? 0;
   const due = dueDate ?? order.dueDate;
+  const services = serviceIds ?? order.serviceIds ?? [];
   const canConfirm = bagCount > 0 || itemCount > 0;
 
   const markReceived = async () => {
@@ -82,6 +85,7 @@ export default function BookingInWizard() {
           bagsCount: bagCount || null,
           itemsCount: itemCount || null,
           dueDate: due,
+          serviceIds: services,
           receivedBy: member ? { staffId: member.id, name: member.name } : null,
         },
       });
@@ -93,13 +97,22 @@ export default function BookingInWizard() {
       navigate(list); // No bags: no labels to print
       return;
     }
-    setReceived({ ...order, status: 'received', bagsCount: bagCount, itemsCount: itemCount || null, dueDate: due });
-    setStep(4);
+    setReceived({ ...order, status: 'received', bagsCount: bagCount, itemsCount: itemCount || null, dueDate: due, serviceIds: services });
+    setStep('labels');
   };
 
   const details = <OrderDetails order={order} job={job} clientName={client?.name} />;
 
-  if (step === 2) {
+  if (step === 'services') {
+    return page(
+      <>
+        {details}
+        <ServicesChooser selected={services} onChange={setServiceIds} onNext={() => setStep('count')} />
+      </>,
+    );
+  }
+
+  if (step === 'count') {
     return page(
       <>
         {details}
@@ -108,11 +121,12 @@ export default function BookingInWizard() {
           <TouchCounter label="Bags" value={bagCount} onChange={setBags} />
           <TouchCounter label="Items" value={itemCount} onChange={setItems} />
         </div>
-        <TouchButton icon={Check} wide disabled={!canConfirm} onClick={() => setStep(3)}>
+        <TouchButton icon={Check} wide disabled={!canConfirm} onClick={() => setStep('due')}>
           Confirm Booking
         </TouchButton>
         {!canConfirm && <p className="text-center text-sm text-accent-300">Add at least one bag or item to continue.</p>}
       </>,
+      () => setStep('services'),
     );
   }
 
@@ -124,6 +138,6 @@ export default function BookingInWizard() {
         {updateOrder.isPending ? 'Saving…' : 'Mark as received'}
       </TouchButton>
     </>,
-    () => setStep(2),
+    () => setStep('count'),
   );
 }

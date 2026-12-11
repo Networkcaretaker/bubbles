@@ -16,6 +16,10 @@ export const updates: UpdateDay[] = [
     date: '2026-12-11',
     items: [
       {
+        area: 'Apps',
+        text: 'Laundry app → Booking In: a new Services step before counting the bags and items, to choose the services the client has asked for (tap any number, grouped by category). It’s optional: Skip goes on without any. It’s in both booking in a Scheduled order (its services already chosen in the admin show ticked) and a new Drop-off now order. The services are saved on the work order (the admin work order’s Services section) and shown with the order’s details.',
+      },
+      {
         area: 'Batches',
         text: 'The packing queue is now in the admin app too, as in the Laundry app. A Dried batch with no ironing, or an Ironed one, has Add to packing queue in its Workflow section; once it’s in, Workflow shows its place in the queue and how many packages it has, with Complete: Ready and Take out of queue (back to Dried or Ironed). A new Packing queue page (the list button at the top of Batches) shows the whole queue, first to pack at the top: move batches up or down, take them out, open one for its packages and labels, or Complete it.',
       },

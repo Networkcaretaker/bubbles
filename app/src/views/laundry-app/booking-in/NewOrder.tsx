@@ -9,6 +9,7 @@ import { clientHooks, clientJobHooks } from '../../../hooks/clientHooks';
 import { staffHooks } from '../../../hooks/staffHooks';
 import { workOrderHooks } from '../../../hooks/workOrderHooks';
 import { batchHooks } from '../../../hooks/batchHooks';
+import { serviceHooks } from '../../../hooks/catalogHooks';
 import { TimingWarnings } from '../../work-orders/TimingWarnings';
 import {
   dueDateFor,
@@ -23,13 +24,14 @@ import type { Arrival, Return } from '../../../functions/work_order_functions';
 import type { WorkOrder } from '../../../types/work_order_interface';
 import { formatDay, plural } from '../../../functions/shared_functions';
 import { toast } from '../../../stores/toastStore';
-import { BagLabels, DetailLine, DueDateChooser, JobHeader } from './Parts';
+import { BagLabels, DetailLine, DueDateChooser, JobHeader, ServicesChooser } from './Parts';
 
 // Booking In → New Order, steps 4–7 (Feature Phase 9, James 2026-12-04), for the client and job chosen in steps 1–2:
 // 4. how it arrives: Drop-off now, Scheduled drop-off or Arrange pickup; for the last two, which day (arrivalDate;
 //    a pickup's collection trip gets that date);
 // 5. the due date (required), then Client collects or We deliver;
-// 6. only for Drop-off now: bags and/or items (at least one), Mark as received;
+// 6. only for Drop-off now: the services the client asked for (James, 2026-12-11; optional, Skip), then bags and/or
+//    items (at least one), Mark as received (a Scheduled order chooses its services when it's booked in);
 // 7. check and Create Work Order;
 // 8. only for Drop-off now with bags counted: print the intake bag labels (James 2026-12-04; after creating, as the
 //    labels carry the WO number), then Done.
@@ -41,7 +43,7 @@ import { BagLabels, DetailLine, DueDateChooser, JobHeader } from './Parts';
 // last time's counts as the expected items), as in the admin form. If the copy fails the order still exists and the
 // copy can be tried again from its admin page.
 // 'when' (shown as part of step 4): the day a pickup or scheduled drop-off arrives
-type Step = 4 | 'when' | 5 | 6 | 7 | 8;
+type Step = 4 | 'when' | 5 | 'services' | 6 | 7 | 8;
 
 const ARRIVALS: {
   value: Arrival;
@@ -102,6 +104,7 @@ export default function NewOrderWizard() {
   const { data: job, isLoading, error, refetch } = clientJobHooks.useOne(jobId);
   const { data: member } = staffHooks.useOneNamed(staffId);
   const createOrder = workOrderHooks.useCreate();
+  const { data: allServices = [] } = serviceHooks.useList();
   const queryClient = useQueryClient();
 
   const [searchParams] = useSearchParams();
@@ -118,6 +121,7 @@ export default function NewOrderWizard() {
   const [handBack, setHandBack] = useState<Return | null>(null);
   const [bags, setBags] = useState(0);
   const [items, setItems] = useState(0);
+  const [serviceIds, setServiceIds] = useState<string[]>([]); // The services asked for (Drop-off now)
   const [receivedOrder, setReceivedOrder] = useState<WorkOrder | null>(null); // Created and received: its bag labels (step 8)
 
   // The usual turnaround counts from the day it arrives
@@ -130,7 +134,7 @@ export default function NewOrderWizard() {
       icon={FilePlus}
       subtitle={
         <p className="truncate text-xs font-medium text-accent-300">
-          Step {step === 'when' ? 4 : step} · {label}
+          Step {step === 'when' ? 4 : step === 'services' ? 6 : step} · {label}
           {source ? ` · copy of ${workOrderNumber(source)}` : ''}
         </p>
       }
@@ -165,7 +169,7 @@ export default function NewOrderWizard() {
         bagsCount: droppedOff ? bags || null : null,
         itemsCount: droppedOff ? items || null : null,
         receivedBy: droppedOff && member ? { staffId: member.id, name: member.name } : null,
-        serviceIds: [],
+        serviceIds: droppedOff ? serviceIds : [],
       });
     } catch {
       return; // The error message is shown automatically; stay on this step
@@ -261,7 +265,7 @@ export default function NewOrderWizard() {
               onClick={() => {
                 if (!due) return;
                 setHandBack(option.value);
-                setStep(droppedOff ? 6 : 7);
+                setStep(droppedOff ? 'services' : 7);
               }}
             />
           ))}
@@ -270,6 +274,10 @@ export default function NewOrderWizard() {
       () => setStep(droppedOff ? 4 : 'when'),
       'Due date and return',
     );
+  }
+
+  if (step === 'services') {
+    return page(<ServicesChooser selected={serviceIds} onChange={setServiceIds} onNext={() => setStep(6)} />, () => setStep(5), 'Services');
   }
 
   if (step === 6) {
@@ -286,7 +294,7 @@ export default function NewOrderWizard() {
         </TouchButton>
         {!canReceive && <p className="text-center text-sm text-accent-300">Add at least one bag or item to continue.</p>}
       </>,
-      () => setStep(5),
+      () => setStep('services'),
       'Count',
     );
   }
@@ -306,6 +314,9 @@ export default function NewOrderWizard() {
           </DetailLine>
           <DetailLine label="Due">{formatDay(due)}</DetailLine>
           <DetailLine label="Goes back">{returnTitle}</DetailLine>
+          {droppedOff && serviceIds.length > 0 && (
+            <DetailLine label="Services">{serviceIds.map((id) => allServices.find((service) => service.id === id)?.name ?? 'Deleted service').join(', ')}</DetailLine>
+          )}
           {droppedOff && (
             <DetailLine label="Received">
               {counts}

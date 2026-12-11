@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
 import type { ReactNode } from 'react';
-import { CalendarDays, Check } from 'lucide-react';
+import { ArrowRight, CalendarDays, Check } from 'lucide-react';
 import { TouchButton } from '../../../components/apps/Touch';
 import { Field, Input } from '../../../components/ui/Form';
-import { itemHooks } from '../../../hooks/catalogHooks';
+import { itemHooks, serviceHooks } from '../../../hooks/catalogHooks';
+import { SERVICE_CATEGORY_OPTIONS } from '../../../functions/catalog_functions';
 import { labelHooks } from '../../../hooks/labelHooks';
 import { intakeBagLabels, labelNames } from '../../../functions/package_functions';
 import { LabelPrintPicker } from '../../../components/labels/LabelPrintPicker';
@@ -71,8 +72,11 @@ export function DetailLine({ label, children }: { label: string; children: React
 // Inspection.
 export function OrderDetails({ order, job, clientName, standing = false }: { order: WorkOrder; job?: ClientJob; clientName?: string; standing?: boolean }) {
   const { data: catalogItems = [] } = itemHooks.useList();
+  const { data: allServices = [] } = serviceHooks.useList();
   const itemById = useMemo(() => new Map(catalogItems.map((item) => [item.id, item])), [catalogItems]);
   const expected = order.expectedItems ?? [];
+  // The services the client asked for (James, 2026-12-11)
+  const servicesText = (order.serviceIds ?? []).map((id) => allServices.find((service) => service.id === id)?.name ?? 'Deleted service').join(', ');
   const arrived = [order.bagsCount && plural(order.bagsCount, 'bag'), order.itemsCount && plural(order.itemsCount, 'item')].filter(Boolean).join(', ');
   const standingText = standing && job ? standingSummary(job) : '';
   return (
@@ -83,6 +87,7 @@ export function OrderDetails({ order, job, clientName, standing = false }: { ord
       {expected.length > 0 && (
         <DetailLine label="Expected">{expected.map((line) => `${line.quantity} × ${itemLineName(line, itemById)}`).join(', ')}</DetailLine>
       )}
+      {servicesText && <DetailLine label="Services">{servicesText}</DetailLine>}
       {standingText && <DetailLine label="Standing">{standingText}</DetailLine>}
       {standing && job?.instructions?.trim() && <DetailLine label="Instructions">{job.instructions.trim()}</DetailLine>}
     </JobHeader>
@@ -200,6 +205,55 @@ export function BagLabels({ order, job, clientName, onDone }: { order: WorkOrder
       )}
       <TouchButton icon={Check} wide onClick={onDone}>
         Done
+      </TouchButton>
+    </>
+  );
+}
+
+// The services the client asked for (James, 2026-12-11), as the admin work order's Services: tap to choose any number,
+// grouped by category; just a list on the work order for now. Optional: the button says Skip until one is chosen.
+export function ServicesChooser({ selected, onChange, onNext, busy = false, nextLabel = 'Next' }: {
+  selected: string[];
+  onChange: (ids: string[]) => void;
+  onNext: () => void;
+  busy?: boolean;
+  nextLabel?: string; // The button once something is chosen
+}) {
+  const { data: services = [], isLoading } = serviceHooks.useList();
+  // Active services, plus any inactive one already chosen
+  const shown = services.filter((service) => service.status !== 'inactive' || selected.includes(service.id)).sort((a, b) => a.name.localeCompare(b.name));
+  const groups = SERVICE_CATEGORY_OPTIONS.map((option) => ({ ...option, services: shown.filter((service) => service.category === option.value) })).filter((group) => group.services.length);
+  const toggle = (id: string) => onChange(selected.includes(id) ? selected.filter((entry) => entry !== id) : [...selected, id]);
+
+  return (
+    <>
+      <p className="text-lg font-medium text-white">Which services has the client asked for?</p>
+      <p className="-mt-2 text-sm text-accent-300">Optional: tap any that apply, or skip.</p>
+      {isLoading ? (
+        <p className="text-accent-300">Loading services…</p>
+      ) : !groups.length ? (
+        <p className="text-accent-300">No services yet. Add them in the admin app (Setup → Services).</p>
+      ) : (
+        groups.map((group) => (
+          <div key={group.value} className="space-y-2">
+            <p className="text-xs font-medium text-accent-400">{group.label}</p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {group.services.map((service) => (
+                <TouchButton
+                  key={service.id}
+                  icon={selected.includes(service.id) ? Check : undefined}
+                  variant={selected.includes(service.id) ? 'primary' : 'secondary'}
+                  onClick={() => toggle(service.id)}
+                >
+                  {service.name}
+                </TouchButton>
+              ))}
+            </div>
+          </div>
+        ))
+      )}
+      <TouchButton icon={ArrowRight} wide disabled={busy} onClick={onNext}>
+        {selected.length ? `${nextLabel} (${plural(selected.length, 'service')})` : 'Skip'}
       </TouchButton>
     </>
   );
