@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Droplets, Flame, ListPlus, ListX, Pencil, Play, Shirt, Sparkles, Trash2, Wind } from 'lucide-react';
+import { Check, Droplets, Flame, ListPlus, ListX, Package, Pencil, Play, Shirt, Sparkles, Trash2, Wind } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { Batch, BatchQueue } from '../../types/batch_interface';
 import type { ProcessStep, ProcessStepType } from '../../types/process_step_interface';
@@ -11,7 +11,7 @@ import { Button } from '../../components/ui/Button';
 import { IconButton } from '../../components/ui/IconButton';
 import { ErrorState, Spinner } from '../../components/ui/States';
 import { STEP_TYPE_OPTIONS, formatMinutes, formatStepTime, isRunning, stepMinutes, stepTypeLabel } from '../../functions/process_step_functions';
-import { batchLabel, queueKindFor } from '../../functions/batch_functions';
+import { batchLabel, needsIroning, queueKindFor } from '../../functions/batch_functions';
 import { formatProductAmount } from '../../functions/washing_functions';
 import { processStepHooks } from '../../hooks/processStepHooks';
 import { equipmentHooks } from '../../hooks/equipmentHooks';
@@ -24,7 +24,7 @@ import { HangDryForm } from './HangDryForm';
 import { QueueForm } from './QueueForm';
 import type { QueueFormValues } from './QueueForm';
 import type { HangDryValues } from './HangDryForm';
-import { itemHooks } from '../../hooks/catalogHooks';
+import { itemHooks, serviceHooks } from '../../hooks/catalogHooks';
 import { plural } from '../../functions/shared_functions';
 import { hangDryEnd, loadsDried } from '../../functions/process_step_functions';
 
@@ -53,6 +53,8 @@ export default function HistorySection({ batch }: { batch: Batch }) {
   const splitOff = batchHooks.useSplitOff();
   const removeFromQueue = batchHooks.useRemoveFromQueue();
   const addToQueue = batchHooks.useAddToQueue();
+  const updateBatch = batchHooks.useUpdate();
+  const { data: services = [] } = serviceHooks.useList();
   // Add to queue (James, 2026-12-11): the form is open
   const [queueing, setQueueing] = useState(false);
   const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
@@ -91,6 +93,19 @@ export default function HistorySection({ batch }: { batch: Batch }) {
   const canStart = batch.status !== 'rejoined' && (batch.itemLines ?? []).length > 0;
   // The queue it can join from its status (Counted → wash, Washed → dry, Ready to iron → iron), as in the Laundry app
   const queueKind = canStart && !queue ? queueKindFor(batch) : null;
+  // Its status and its services don't match (James, 2026-12-11, as in the Laundry app): Ready to iron with no ironing
+  // (e.g. its services changed) → Move to Dried; Dried but it needs ironing → Move to Ready to iron
+  const ironing = services.length ? needsIroning(batch, new Map(services.map((service) => [service.id, service]))) : null;
+  const ironingMove = ironing === false && batch.status === 'ready-to-iron' ? 'dried' : ironing === true && batch.status === 'dried' ? 'ready-to-iron' : null;
+  const moveForIroning = async () => {
+    if (!ironingMove) return;
+    try {
+      await updateBatch.mutateAsync({ id: batch.id, changes: { status: ironingMove } });
+    } catch {
+      return; // The error message is shown automatically
+    }
+    toast.success(`${batchLabel(batch)} moved to ${ironingMove === 'dried' ? 'Dried, for Packing' : 'Ready to iron'}`);
+  };
   const QUEUE_WORDS = { wash: 'washing', dry: 'drying', iron: 'ironing' } as const;
 
   const queueUp = async (values: QueueFormValues) => {
@@ -187,7 +202,7 @@ export default function HistorySection({ batch }: { batch: Batch }) {
     </div>
   );
   const newForm = form && !form.step ? form : null;
-  const hasWorkflow = Boolean(queue || queueKind || canStart || runningSteps.length || (batch.loads && hasDrySteps));
+  const hasWorkflow = Boolean(queue || queueKind || canStart || runningSteps.length || (batch.loads && hasDrySteps) || ironingMove);
 
   // Workflow (James, 2026-12-11): what's next for the batch (running steps to finish, its queue, Add to queue, Start
   // a step) above History, which only records what's been done
@@ -219,6 +234,20 @@ export default function HistorySection({ batch }: { batch: Batch }) {
               </div>
             );
           })}
+
+          {/* Status and services don't match: one tap to move it on */}
+          {ironingMove && !newForm && (
+            <div className="space-y-1 border-l-2 border-warning-400 pl-3">
+              <p className="text-warning-200">
+                {ironingMove === 'dried'
+                  ? `${batchLabel(batch)} doesn't need ironing (no in-house Ironing & Pressing service on it).`
+                  : `${batchLabel(batch)} needs ironing (an in-house Ironing & Pressing service is on it).`}
+              </p>
+              <Button variant="secondary" icon={ironingMove === 'dried' ? Package : Shirt} onClick={moveForIroning} loading={updateBatch.isPending}>
+                {ironingMove === 'dried' ? 'Move to Dried' : 'Move to Ready to iron'}
+              </Button>
+            </div>
+          )}
 
           {/* In a queue: the machine, program, recipe, loads and products saved for it */}
           {queue && !newForm && (

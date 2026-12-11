@@ -16,6 +16,10 @@ export const updates: UpdateDay[] = [
     date: '2026-12-11',
     items: [
       {
+        area: 'Batches',
+        text: 'Ironing checks on the admin batch page, as in the Laundry app: after splitting a Ready to iron batch, whichever part has no ironing left moves to Dried (for Packing) by itself. A Ready to iron batch with no ironing on it shows Move to Dried in its Workflow section, and a Dried batch that needs ironing shows Move to Ready to iron.',
+      },
+      {
         area: 'Machines',
         text: 'Each machine now has its own page (Machines → a machine) instead of opening its Setup → Equipment page: what it’s doing now (with Finish), its queue, its details and programs to read, and its notes. Details and programs are still changed in Setup → Equipment (the gear button on the machine’s page), and an equipment page has a button to open its machine. Notes moved from the equipment page to the machine’s page; existing notes are kept.',
       },

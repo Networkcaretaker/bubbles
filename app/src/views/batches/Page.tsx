@@ -37,6 +37,7 @@ import {
   itemCount,
   itemLineName,
   nextBatchStatus,
+  driedStatus,
 } from '../../functions/batch_functions';
 import { workOrderName, workOrderNumber } from '../../functions/work_order_functions';
 import { batchHooks } from '../../hooks/batchHooks';
@@ -205,6 +206,19 @@ export default function Page() {
       if (moving === 'split' || moving === 'treat') {
         const created = await splitOff.mutateAsync({ sourceId: batch.id, moves, reason, name: subName });
         toast.success(`${batchLabel(created)} made`);
+        // Split at Ready to iron: whichever part has no ironing left goes on to Dried, for Packing (James, 2026-12-11,
+        // as in the Laundry app's Ironing)
+        const { data: source } = await batchQuery.refetch();
+        for (const part of [created, source]) {
+          if (part?.status === 'ready-to-iron' && driedStatus(part, serviceById) === 'dried') {
+            try {
+              await updateBatch.mutateAsync({ id: part.id, changes: { status: 'dried' } });
+              toast.success(`${batchLabel(part)} has no ironing: moved to Dried, for Packing`);
+            } catch {
+              // The error message is shown automatically
+            }
+          }
+        }
         setMoving(null);
         navigate(`/batches/${created.id}`);
         return;
