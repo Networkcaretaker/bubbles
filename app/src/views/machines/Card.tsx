@@ -7,6 +7,7 @@ import { Avatar } from '../../components/ui/Badge';
 import { equipmentTypeLabel, formatCapacity } from '../../functions/equipment_functions';
 import { stepTypeLabel } from '../../functions/process_step_functions';
 import type { MachineStatus } from '../../functions/process_step_functions';
+import type { ReactNode } from 'react';
 import { MachineBadge } from './MachineBadge';
 
 export type DescribeBatch = (batchId: string) => { id: string; label: string } | undefined;
@@ -20,6 +21,7 @@ interface CardProps {
   finishing: boolean;
   expanded: boolean;
   onToggle: () => void;
+  queue?: ReactNode; // Washers, dryers and irons: their queue (QueuePanel), shown when the card is open
 }
 
 // The batches in a running step, each a link, with their net or tag
@@ -46,7 +48,7 @@ export function StepBatches({ step, describeBatch }: { step: ProcessStep; descri
   );
 }
 
-export default function Card({ machine, status, line, describeBatch, onFinish, finishing, expanded, onToggle }: CardProps) {
+export default function Card({ machine, status, line, describeBatch, onFinish, finishing, expanded, onToggle, queue }: CardProps) {
   const step = status.step;
   const overrunning = status.minutesLeft !== null && status.minutesLeft !== undefined && status.minutesLeft < 0;
   const capacity = formatCapacity(machine);
@@ -76,6 +78,7 @@ export default function Card({ machine, status, line, describeBatch, onFinish, f
           </>
         )}
       </CardSection>
+      {queue && <CardSection title="Queue">{queue}</CardSection>}
       <CardActions>
         {step && (
           <CardAction
@@ -85,7 +88,7 @@ export default function Card({ machine, status, line, describeBatch, onFinish, f
             disabled={finishing}
           />
         )}
-        <CardAction icon={Info} label={`Open ${machine.name}`} primary to={`/equipment/${machine.id}`} />
+        <CardAction icon={Info} label={`Open ${machine.name}`} primary to={`/machines/${machine.id}`} />
       </CardActions>
     </BaseCard>
   );

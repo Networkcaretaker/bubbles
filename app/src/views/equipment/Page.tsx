@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Clock, Copy, Pin, Trash2, Wrench, X } from 'lucide-react';
+import { ArrowLeft, Clock, Copy, Gauge, Pin, Trash2, Wrench, X } from 'lucide-react';
 import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { DetailRow, Panel, Section } from '../../components/ui/Card';
@@ -13,7 +13,6 @@ import { equipmentHooks } from '../../hooks/equipmentHooks';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 import { EquipmentDetailsForm, EquipmentProgramsForm } from './Form';
-import { NotesSection } from '../../components/notes/NotesSection';
 import type { EquipmentDetailsValues } from './Form';
 import { useSectionEditing } from '../../hooks/useSectionEditing';
 import { processStepHooks } from '../../hooks/processStepHooks';
@@ -140,6 +139,7 @@ export default function Page() {
       icon={Wrench}
       actions={
         <>
+          <IconButton icon={Gauge} label="Open the machine" onClick={() => navigate(`/machines/${equipment.id}`)} />
           <IconButton icon={Copy} label="Copy equipment" onClick={() => setCopying(true)} />
           <IconButton icon={Trash2} label="Delete equipment" onClick={handleDelete} disabled={removeEquipment.isPending} />
           {backButton}
@@ -159,7 +159,7 @@ export default function Page() {
           <MachineBadge status={status} />
         </div>
         {status.step && (
-          <Link to="/machines" className="block pt-2 text-xs text-accent-100 hover:text-white">
+          <Link to={`/machines/${equipment.id}`} className="block pt-2 text-xs text-accent-100 hover:text-white">
             {stepTypeLabel(status.step.type)}
             {status.step.machineProgram ? ` · ${status.step.machineProgram}` : ''} · {formatTimeLeft(status, now)} · {status.step.operator.name}
           </Link>
@@ -220,8 +220,7 @@ export default function Page() {
         )}
       </Section>
 
-      {/* Notes */}
-      <NotesSection collection="equipment" record={equipment} placeholder="e.g. Door seal worn, close gently" />
+      {/* Notes and the queue are on the machine's page (Machines → a machine, James 2026-12-11) */}
 
       <RecordSection timestamp={equipment.timestamp} createdBy={equipment.createdBy} updatedBy={equipment.updatedBy} />
     </BasePage>

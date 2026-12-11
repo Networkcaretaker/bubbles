@@ -77,3 +77,12 @@ export function formatCapacity(equipment: Pick<Equipment, 'capacityLoads' | 'cap
 // "Miele PW 6080", or ''
 export const makeAndModel = (equipment: Pick<Equipment, 'make' | 'model'>) =>
   [equipment.make, equipment.model].filter(Boolean).join(' ');
+
+// The queue a machine takes batches from (James, 2026-12-11): washers the wash queue, dryers the dry queue, roller and
+// hand irons the iron queue. Other equipment has none.
+export function queueKindOf(type: EquipmentType): 'wash' | 'dry' | 'iron' | null {
+  if (type === 'washer') return 'wash';
+  if (type === 'dryer') return 'dry';
+  if (type === 'roller-iron' || type === 'hand-iron') return 'iron';
+  return null;
+}

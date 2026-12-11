@@ -16,6 +16,14 @@ export const updates: UpdateDay[] = [
     date: '2026-12-11',
     items: [
       {
+        area: 'Machines',
+        text: 'Each machine now has its own page (Machines → a machine) instead of opening its Setup → Equipment page: what it’s doing now (with Finish), its queue, its details and programs to read, and its notes. Details and programs are still changed in Setup → Equipment (the gear button on the machine’s page), and an equipment page has a button to open its machine. Notes moved from the equipment page to the machine’s page; existing notes are kept.',
+      },
+      {
+        area: 'Machines',
+        text: 'Machines now show their queues, as in the Laundry app. Each washer, dryer and iron says how many batches are queued (and a Queue column in the table view); open one to see its queue in order, move a batch up or down, move it to another machine (choosing its cycle, and for a wash the recipe) or take it out of the queue, Start the next batch, and turn Auto Run on or off (washers and dryers). Finishing a machine that’s on Auto Run also stops Auto Run.',
+      },
+      {
         area: 'Batches',
         text: 'The batch page has a new Workflow section above History, with everything to move the batch on: anything running now (with Finish), its queue (Start, Take out of queue), Add to queue, and the buttons to start a wash, dry, hang dry, iron or treatment. History now only records what’s been done (each step can still be edited or deleted there).',
       },

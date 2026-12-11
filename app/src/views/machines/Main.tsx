@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Gauge, Search } from 'lucide-react';
 import type { Equipment } from '../../types/equipment_interface';
@@ -20,11 +20,12 @@ import { matchesSearch } from '../../lib/search';
 import { useListView } from '../../hooks/useListView';
 import { useTableColumns } from '../../hooks/useTableColumns';
 import { useUrlFilters } from '../../hooks/useUrlFilters';
-import { EQUIPMENT_TYPE_OPTIONS, equipmentTypeLabel, formatCapacity } from '../../functions/equipment_functions';
+import { EQUIPMENT_TYPE_OPTIONS, equipmentTypeLabel, formatCapacity, queueKindOf } from '../../functions/equipment_functions';
 import { formatStepTime, formatTimeLeft, machineStatus, runningByEquipment, stepTypeLabel } from '../../functions/process_step_functions';
 import type { MachineStatus } from '../../functions/process_step_functions';
-import { labelFrom } from '../../functions/shared_functions';
-import { batchLabel } from '../../functions/batch_functions';
+import { labelFrom, plural } from '../../functions/shared_functions';
+import { batchLabel, itemCount, machineQueue } from '../../functions/batch_functions';
+import type { Batch } from '../../types/batch_interface';
 import { workOrderName } from '../../functions/work_order_functions';
 import { equipmentHooks } from '../../hooks/equipmentHooks';
 import { processStepHooks } from '../../hooks/processStepHooks';
@@ -32,6 +33,8 @@ import { batchHooks } from '../../hooks/batchHooks';
 import { clientHooks, clientJobHooks } from '../../hooks/clientHooks';
 import { useNow } from '../../hooks/useNow';
 import { toast } from '../../stores/toastStore';
+import { confirmDialog } from '../../stores/confirmStore';
+import { QueuePanel } from './QueuePanel';
 import { MachineBadge } from './MachineBadge';
 import Card, { StepBatches } from './Card';
 import type { DescribeBatch } from './Card';
@@ -52,7 +55,8 @@ export default function Main() {
   const equipmentQuery = equipmentHooks.useList();
   const runningQuery = processStepHooks.useRunning();
   const finishStep = processStepHooks.useFinish();
-  const { data: batches = [] } = batchHooks.useList();
+  const batchesQuery = batchHooks.useList();
+  const setAutoRun = equipmentHooks.useSetAutoRun();
   const { data: clients = [] } = clientHooks.useList();
   const { data: clientJobs = [] } = clientJobHooks.useList();
   const now = useNow();
@@ -71,9 +75,44 @@ export default function Main() {
     [equipmentQuery.data],
   );
   const running = useMemo(() => runningByEquipment(runningQuery.data ?? []), [runningQuery.data]);
+  const batches = useMemo(() => batchesQuery.data ?? [], [batchesQuery.data]);
   const batchById = useMemo(() => new Map(batches.map((batch) => [batch.id, batch])), [batches]);
   const clientNames = useMemo(() => new Map(clients.map((client) => [client.id, client.name])), [clients]);
   const jobById = useMemo(() => new Map(clientJobs.map((job) => [job.id, job])), [clientJobs]);
+
+  // Auto Run changes things on the server (James, 2026-12-11, as the Laundry app's Machines): follow when a step starts
+  // or finishes, and check every 30 s while any machine is on Auto Run
+  const anyAuto = equipment.some((machine) => machine.autoRun);
+  const runningIds = (runningQuery.data ?? []).map((step) => step.id).join();
+  const { refetch: refetchEquipment } = equipmentQuery;
+  const { refetch: refetchBatches } = batchesQuery;
+  useEffect(() => {
+    refetchEquipment();
+    refetchBatches();
+  }, [runningIds, refetchEquipment, refetchBatches]);
+  useEffect(() => {
+    if (!anyAuto) return;
+    const timer = window.setInterval(() => {
+      refetchEquipment();
+      refetchBatches();
+    }, 30_000);
+    return () => window.clearInterval(timer);
+  }, [anyAuto, refetchEquipment, refetchBatches]);
+
+  // How many batches are waiting in a washer's, dryer's or iron's queue
+  const queuedOn = (machine: Equipment) => {
+    const kind = queueKindOf(machine.type);
+    return kind ? machineQueue(batches, machine.id, kind).length : 0;
+  };
+  // A queued batch: "Babiana · 2 loads · Cotton 60"
+  const describeQueued = (batch: Batch) =>
+    [
+      workOrderName(jobById.get(batch.clientJobId), clientNames.get(batch.clientId)),
+      batch.queue && batch.queue.kind !== 'iron' ? plural(batch.queue.loads, 'load') : plural(itemCount(batch.itemLines ?? []), 'item'),
+      batch.queue?.machineProgram,
+    ]
+      .filter(Boolean)
+      .join(' · ');
 
   const statusOf = (machine: Equipment) => machineStatus(machine, running, now);
   const hanging = (runningQuery.data ?? []).filter((step) => step.type === 'hang-dry');
@@ -85,12 +124,34 @@ export default function Main() {
     return { id: batch.id, label: `${batchLabel(batch)} · ${workOrderName(jobById.get(batch.clientJobId), clientNames.get(batch.clientId))}` };
   };
   // What a machine is doing ("Washing · ends 14:20 (in 25 min)"), or its type and capacity when it isn't running
-  const lineOf = (machine: Equipment, status: MachineStatus) =>
-    status.step
-      ? `${stepTypeLabel(status.step.type)} · ${formatTimeLeft(status, now)}`
-      : [equipmentTypeLabel(machine.type), formatCapacity(machine)].filter(Boolean).join(' · ');
+  // …and how many are queued (James, 2026-12-11)
+  const lineOf = (machine: Equipment, status: MachineStatus) => {
+    const queued = queuedOn(machine);
+    return [
+      status.step ? `${stepTypeLabel(status.step.type)} · ${formatTimeLeft(status, now)}` : [equipmentTypeLabel(machine.type), formatCapacity(machine)].filter(Boolean).join(' · '),
+      queued ? `${queued} queued` : '',
+      machine.autoRun ? 'Auto Run' : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  };
 
+  // Finishing a machine on Auto Run also stops Auto Run, as in the Laundry app
   const finish = async (stepId: string, label: string) => {
+    const auto = equipment.find((machine) => machine.autoRun && running.get(machine.id)?.id === stepId);
+    if (auto) {
+      const confirmed = await confirmDialog({
+        title: `${auto.name}: finished?`,
+        message: 'This also stops Auto Run.',
+        confirmLabel: 'Finish and stop',
+      });
+      if (!confirmed) return;
+      try {
+        await setAutoRun.mutateAsync({ id: auto.id, autoRun: null, reason: 'Finished by hand' });
+      } catch {
+        return;
+      }
+    }
     try {
       await finishStep.mutateAsync(stepId);
     } catch {
@@ -124,7 +185,7 @@ export default function Main() {
   };
   const empty = <EmptyState icon={Gauge} title="No machines yet" message="Add washers, dryers and irons under Setup → Equipment." />;
   const noMatchMessage = 'No machines match your search or filters.';
-  const columns = tableColumns(statusOf, lineOf, describeBatch, finish, finishStep.isPending);
+  const columns = tableColumns(statusOf, lineOf, describeBatch, finish, finishStep.isPending, queuedOn);
   // The list in type order (DataList shows its query's data as it is)
   const listQuery = { ...equipmentQuery, data: equipmentQuery.data ? equipment : undefined };
 
@@ -184,7 +245,7 @@ export default function Main() {
           query={listQuery}
           getKey={(machine) => machine.id}
           columns={table.visible(columns)}
-          rowLink={(machine) => `/equipment/${machine.id}`}
+          rowLink={(machine) => `/machines/${machine.id}`}
           filter={listFilter}
           empty={empty}
           noMatchMessage={noMatchMessage}
@@ -203,7 +264,7 @@ export default function Main() {
             const status = statusOf(machine);
             return view === 'tiles' ? (
               <Tile
-                to={`/equipment/${machine.id}`}
+                to={`/machines/${machine.id}`}
                 title={machine.name}
                 subtitle={status.step ? stepTypeLabel(status.step.type) : equipmentTypeLabel(machine.type)}
                 avatar={<Avatar name={machine.name} />}
@@ -219,6 +280,19 @@ export default function Main() {
                 finishing={finishStep.isPending}
                 expanded={expandedId === machine.id}
                 onToggle={() => setExpandedId((current) => (current === machine.id ? null : machine.id))}
+                queue={(() => {
+                  const kind = queueKindOf(machine.type);
+                  return kind ? (
+                    <QueuePanel
+                      machine={machine}
+                      kind={kind}
+                      machines={equipment.filter((other) => queueKindOf(other.type) === kind)}
+                      batches={batches}
+                      step={running.get(machine.id)}
+                      describe={describeQueued}
+                    />
+                  ) : undefined;
+                })()}
               />
             );
           }}
@@ -267,13 +341,14 @@ export default function Main() {
   );
 }
 
-// Table view (desktop only): a row opens the machine's equipment page; batches and Finish work on their own.
+// Table view (desktop only): a row opens the machine's page; batches and Finish work on their own.
 function tableColumns(
   statusOf: (machine: Equipment) => MachineStatus,
   lineOf: (machine: Equipment, status: MachineStatus) => string,
   describeBatch: DescribeBatch,
   onFinish: (stepId: string, label: string) => void,
   finishing: boolean,
+  queuedOn: (machine: Equipment) => number,
 ): TableColumn<Equipment>[] {
   const none = <span className="text-muted-300">–</span>;
   return [
@@ -312,6 +387,12 @@ function tableColumns(
         const step = statusOf(machine).step;
         return step ? <StepBatches step={step} describeBatch={describeBatch} /> : none;
       },
+    },
+    {
+      key: 'queue',
+      header: 'Queue',
+      sortValue: (machine) => queuedOn(machine),
+      render: (machine) => (queueKindOf(machine.type) ? queuedOn(machine) || none : none),
     },
     {
       key: 'operator',
