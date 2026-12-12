@@ -104,13 +104,14 @@ The workflow spec is [workflow.md](workflow.md).
 - [x] Laundry app → Booking In → New order: a third option "From a quote", next to New work order and Clone
       (James, 2026-12-11). Only shown when the client has a startable quote for the job (Accepted, unexpired: the
       same quotes the admin New work order form's "Start from" lists, 8g)
-- [ ] Batch sets (James, 2026-12-12): saved batches with their items, one or several in a set, e.g. 5 cabin motor
+- [x] Batch sets (James, 2026-12-12): saved batches with their items, one or several in a set, e.g. 5 cabin motor
       yacht (a batch per cabin), to build orders quicker
   - [x] Setup → Batch Sets ('batch-sets'): name, status, batches in order (name, optional colour, item lines; fill
         from an item set), notes, copy, delete. Items used in a batch set can't be deleted
   - [x] Deploy the Firestore rules (adds 'batch-sets'), 2026-12-12
   - [x] Work order → Batches: Add from a batch set (all its batches, items counted with their usual services)
-  - [ ] Laundry app: use batch sets when adding batches (Inspection)
+  - [x] Laundry app → Inspection (new and continue): Add a batch set → set → bags per batch (one bag each
+        pre-chosen when the counts match) → check; items counted (shared useAddBatches)
 - [ ] Machines collection (James, 2026-12-11, next): a proper Machines collection, each machine linked to an
       equipment item. Plan the existing data first (process steps, queues, Auto Run and notes use equipment IDs)
 

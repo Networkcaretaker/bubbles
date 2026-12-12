@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
-import { ArrowRight, Check, ChevronDown, ChevronUp, CircleAlert, Hash, Plus, RotateCcw } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, ChevronUp, CircleAlert, Hash, Layers2, Plus, RotateCcw } from 'lucide-react';
 import { AppPage, TouchButton, TouchCard, TouchGrid } from '../../../components/apps/Touch';
 import { Badge } from '../../../components/ui/Badge';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/States';
@@ -9,6 +9,12 @@ import { workOrderHooks } from '../../../hooks/workOrderHooks';
 import { batchHooks } from '../../../hooks/batchHooks';
 import { clientHooks, clientJobHooks } from '../../../hooks/clientHooks';
 import { staffHooks } from '../../../hooks/staffHooks';
+import { batchSetHooks, itemHooks } from '../../../hooks/catalogHooks';
+import { useAddBatches } from '../../../hooks/useAddBatches';
+import type { BatchToAdd } from '../../../hooks/useAddBatches';
+import { batchesText } from '../../../functions/batch_set_functions';
+import type { BatchSet } from '../../../types/batch_set_interface';
+import { BatchSetSteps } from './BatchSetSteps';
 import { IssueSteps } from '../washing/IssueSteps';
 import { BATCH_STATUS_TONES, batchLabel, batchStatusLabel, batchSummary, countedItems, fullItemCount, itemCount, splitNote } from '../../../functions/batch_functions';
 import { plural } from '../../../functions/shared_functions';
@@ -24,6 +30,7 @@ import { BatchAdded, BatchCard, ExpectedCounted } from './Parts';
 // order: its batches still at Sorting, and Add batch (BatchSteps: name → colour → bags). A batch added here is saved
 // straight away (the order has already started), at Sorting, then Add another batch or Continue. Tapping a batch
 // opens its items to count (BatchItems.tsx).
+// Add a batch set (James, 2026-12-12; BatchSetSteps): all its batches with their items counted, saved straight away.
 export default function InspectionContinueOrder() {
   const { staffId, orderId } = useParams<{ staffId: string; orderId: string }>();
   const inspection = `/laundry-app/${staffId}/inspection`;
@@ -36,7 +43,10 @@ export default function InspectionContinueOrder() {
   const updateOrder = workOrderHooks.useUpdate();
   const { data: member } = staffHooks.useOneNamed(staffId);
 
-  const [step, setStep] = useState<'list' | 'batch' | 'added' | 'issue'>('list');
+  const [step, setStep] = useState<'list' | 'batch' | 'added' | 'issue' | 'set'>('list');
+  const { data: batchSets = [] } = batchSetHooks.useList();
+  const { data: items = [] } = itemHooks.useList();
+  const { add: addBatches, busy: addingSet } = useAddBatches();
   const [added, setAdded] = useState<Batch | null>(null);
   const [showSorted, setShowSorted] = useState(false);
 
@@ -51,6 +61,7 @@ export default function InspectionContinueOrder() {
   if (batches.error) return page(<ErrorState message={batches.error.message} onRetry={() => batches.refetch()} />, `${inspection}/continue`, 'Batches');
 
   const bagsCount = order.bagsCount ?? 0;
+  const usableSets = batchSets.some((set) => set.status === 'active' && set.batches.length > 0);
   const all = batches.data ?? [];
   const toSort = all.filter((batch) => batch.status === 'sorting');
   // Already counted (any later status), e.g. to fix a miscount: a sock found in a duvet cover after washing
@@ -106,6 +117,32 @@ export default function InspectionContinueOrder() {
     );
   }
 
+  // A batch set: all its batches at once, then back to the list (their items are already counted; change any there)
+  if (step === 'set') {
+    const addSet = async (toAdd: BatchToAdd[], set: BatchSet) => {
+      const result = await addBatches(order.id, toAdd);
+      if (result.failed) {
+        if (result.made.length) toast.error(`Stopped after ${result.made.length} of ${toAdd.length} batches. Add the rest one at a time.`);
+        if (result.made.length) setStep('list');
+        return;
+      }
+      toast.success(`${batchesText(result.made.length)} added from ${set.name}`);
+      setStep('list');
+    };
+    return (
+      <BatchSetSteps
+        firstNumber={(order.lastBatchNumber ?? 0) + 1}
+        bagsCount={bagsCount}
+        sets={batchSets}
+        items={items}
+        busy={addingSet}
+        finishLabel={(count) => `Add ${batchesText(count)}`}
+        onSubmit={addSet}
+        onCancel={() => setStep('list')}
+      />
+    );
+  }
+
   if (step === 'batch') {
     return (
       <BatchSteps
@@ -146,6 +183,13 @@ export default function InspectionContinueOrder() {
           icon={Plus}
           disabled={order.status === 'collected' || order.status === 'delivered'}
           onClick={() => setStep('batch')}
+        />
+        <TouchCard
+          title="Add a batch set"
+          subtitle={usableSets ? 'Several batches with their items' : 'None set up yet'}
+          icon={Layers2}
+          disabled={!usableSets || order.status === 'collected' || order.status === 'delivered'}
+          onClick={() => setStep('set')}
         />
         <TouchCard title="Report an issue" subtitle="Stained, damaged, wrong count…" icon={CircleAlert} onClick={() => setStep('issue')} />
       </TouchGrid>

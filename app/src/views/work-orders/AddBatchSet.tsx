@@ -2,10 +2,10 @@ import { useMemo, useState } from 'react';
 import { Layers2 } from 'lucide-react';
 import { Select } from '../../components/ui/Form';
 import { Button } from '../../components/ui/Button';
-import { batchHooks } from '../../hooks/batchHooks';
+import { useAddBatches } from '../../hooks/useAddBatches';
 import { batchSetHooks, itemHooks } from '../../hooks/catalogHooks';
 import { batchColourLabel } from '../../functions/batch_functions';
-import { formatSetLines, setToBatchLines } from '../../functions/item_set_functions';
+import { formatSetLines } from '../../functions/item_set_functions';
 import { batchesText } from '../../functions/batch_set_functions';
 import { toast } from '../../stores/toastStore';
 import type { WorkOrder } from '../../types/work_order_interface';
@@ -13,14 +13,12 @@ import type { WorkOrder } from '../../types/work_order_interface';
 // Work order → Batches → Add from a batch set (James, 2026-12-12): every batch in the set, in order (numbered after
 // the order's batches so far), each with the set's items already counted (the items' usual services, as when an item
 // set is added to a batch). The batches are copies: changing the set later doesn't change them.
-// One batch at a time; if one fails, the ones already made stay and the message says how far it got.
+// One batch at a time (useAddBatches); if one fails, the ones already made stay and the message says how far it got.
 export function AddBatchSet({ order, onDone, onCancel }: { order: WorkOrder; onDone: () => void; onCancel: () => void }) {
   const { data: sets = [] } = batchSetHooks.useList();
   const { data: items = [] } = itemHooks.useList();
-  const createBatch = batchHooks.useCreate();
-  const addLines = batchHooks.useAddItemLines();
+  const { add: addBatches, busy } = useAddBatches();
   const [setId, setSetId] = useState('');
-  const [busy, setBusy] = useState(false);
 
   const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const offered = sets.filter((set) => set.status === 'active' && set.batches.length > 0);
@@ -29,25 +27,13 @@ export function AddBatchSet({ order, onDone, onCancel }: { order: WorkOrder; onD
 
   const add = async () => {
     if (!chosen) return;
-    setBusy(true);
-    let made = 0;
-    let missing = 0;
-    try {
-      for (const batch of chosen.batches) {
-        const created = await createBatch.mutateAsync({ workOrderId: order.id, name: batch.name, colour: batch.colour, bagNumbers: [], tag: '', loads: null, weightKg: null });
-        made += 1;
-        const { lines, missing: gone } = setToBatchLines(batch, itemById, '');
-        missing += gone;
-        if (lines.length) await addLines.mutateAsync({ batchId: created.id, lines });
-      }
-    } catch {
-      // The error message is shown automatically
-      setBusy(false);
-      if (made) toast.error(`Stopped after ${made} of ${chosen.batches.length} batches. Check the last one, then add the rest with +.`);
+    const result = await addBatches(order.id, chosen.batches.map((batch) => ({ ...batch, bagNumbers: [] })));
+    if (result.failed) {
+      if (result.made.length) toast.error(`Stopped after ${result.made.length} of ${chosen.batches.length} batches. Check the last one, then add the rest with +.`);
       return;
     }
-    setBusy(false);
-    toast.success(`${batchesText(made)} added from ${chosen.name}${missing ? ` (${missing} deleted ${missing === 1 ? 'item' : 'items'} left out)` : ''}`);
+    const missing = result.missing;
+    toast.success(`${batchesText(result.made.length)} added from ${chosen.name}${missing ? ` (${missing} deleted ${missing === 1 ? 'item' : 'items'} left out)` : ''}`);
     onDone();
   };
 

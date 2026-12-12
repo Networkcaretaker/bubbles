@@ -16,6 +16,10 @@ export const updates: UpdateDay[] = [
     date: '2026-12-12',
     items: [
       {
+        area: 'Apps',
+        text: 'Laundry app → Inspection: a new Add a batch set button, next to Add a batch, both when starting a new order and when continuing one. Choose the set (one at a time), then say which bags each of its batches came from, one page per batch. Tap any number of bags, e.g. a master cabin in two; a bag already given to another batch says which. When the set has as many batches as the order has bags, batch 1 starts on bag 1, batch 2 on bag 2 and so on, so only the differences need changing. Then check and add: each batch starts at Sorting with its items already counted. When starting a new order they join the list and are saved with the others at Create.',
+      },
+      {
         area: 'Setup',
         text: 'New Setup → Batch Sets, under Item Sets: saved groups of batches with their items, e.g. “5 cabin motor yacht” with a batch per cabin (Master Cabin: Super King Duvet × 1, Super King Fitted Sheet × 1, Pillow Cover × 4, and so on). A set can hold one batch or several. On a set’s page, Batches lists each batch in order with a name, an optional colour and its items; items can be typed in or filled from an item set. Sets can be copied, set to Inactive or deleted, and have notes.',
       },
