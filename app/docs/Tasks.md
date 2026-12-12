@@ -101,6 +101,11 @@ The workflow spec is [workflow.md](workflow.md).
       Furnishings, Home Upholstery, Boat Upholstery, Carpets, Other
 - [x] Item Reference (2026-12-05): optional free text, the laundry's own code, for people only (Details + search).
       New sizes XS and XXXL
+- [x] Laundry app → Booking In → New order: a third option "From a quote", next to New work order and Clone
+      (James, 2026-12-11). Only shown when the client has a startable quote for the job (Accepted, unexpired: the
+      same quotes the admin New work order form's "Start from" lists, 8g)
+- [ ] Machines collection (James, 2026-12-11, next): a proper Machines collection, each machine linked to an
+      equipment item. Plan the existing data first (process steps, queues, Auto Run and notes use equipment IDs)
 
 ## Later
 - [ ] Delivery zone filter on Client Jobs, so a zone's Client Jobs count (Delivery zones table) can link to them

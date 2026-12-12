@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowRight, Check, Layers, Pencil, Plus, SearchCheck, Trash2 } from 'lucide-react';
+import { ArrowRight, Check, CircleAlert, Layers, Pencil, Plus, SearchCheck, Trash2 } from 'lucide-react';
 import { AppPage, TouchButton, TouchCard, TouchGrid } from '../../../components/apps/Touch';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/States';
 import { workOrderHooks } from '../../../hooks/workOrderHooks';
 import { batchHooks } from '../../../hooks/batchHooks';
 import { clientHooks, clientJobHooks } from '../../../hooks/clientHooks';
+import { staffHooks } from '../../../hooks/staffHooks';
 import { batchSummary } from '../../../functions/batch_functions';
 import { workOrderNumber } from '../../../functions/work_order_functions';
 import { toast } from '../../../stores/toastStore';
@@ -14,10 +15,11 @@ import { OrderDetails } from '../booking-in/Parts';
 import { BatchSteps } from './BatchSteps';
 import type { BatchStepValues } from './BatchSteps';
 import { BatchAdded, BatchCard, SquareButton } from './Parts';
+import { IssueSteps } from '../washing/IssueSteps';
 
 // Laundry app → Inspection → Start a new order, steps 3–4 (Feature Phase 9, James 2026-12-04), for one Received
 // work order:
-// 3. the batches so far, with Add batch. Adding (or changing) a batch is its own steps (BatchSteps: name → colour →
+// 3. the batches so far, with Add batch and Report an issue (James, 2026-12-12; noted on the work order). Adding (or changing) a batch is its own steps (BatchSteps: name → colour →
 //    bags), then Add another batch or Continue (back to the list). A job that keeps bags separate can make one batch
 //    per bag in one tap;
 // 4. check them and Create batches.
@@ -29,7 +31,7 @@ interface DraftBatch extends BatchStepValues {
   key: number;
 }
 
-type Step = 'list' | 'batch' | 'added' | 'check';
+type Step = 'list' | 'batch' | 'added' | 'check' | 'issue';
 
 export default function InspectionBatches() {
   const { staffId, orderId } = useParams<{ staffId: string; orderId: string }>();
@@ -40,6 +42,7 @@ export default function InspectionBatches() {
   const { data: job } = clientJobHooks.useOne(order?.clientJobId);
   const { data: client } = clientHooks.useOne(order?.clientId);
   const createBatch = batchHooks.useCreate();
+  const { data: member } = staffHooks.useOneNamed(staffId);
 
   const [step, setStep] = useState<Step>('list');
   const [drafts, setDrafts] = useState<DraftBatch[]>([]);
@@ -109,6 +112,22 @@ export default function InspectionBatches() {
     navigate(`${inspection}/continue/${order.id}`, { replace: true });
   };
 
+  // Report an issue with the order: noted on the work order (as in Continue)
+  if (step === 'issue') {
+    return (
+      <IssueSteps
+        order={order}
+        section="Inspection"
+        reportedBy={member?.name ?? 'staff'}
+        onDone={() => {
+          setStep('list');
+          toast.success(`Issue noted on ${workOrderNumber(order)}`);
+        }}
+        onCancel={() => setStep('list')}
+      />
+    );
+  }
+
   if (step === 'batch') {
     const index = editing ? drafts.findIndex((draft) => draft.key === editing.key) : drafts.length;
     return (
@@ -164,6 +183,11 @@ export default function InspectionBatches() {
   return page(
     <>
       {details}
+      {/* Add a batch and Report an issue above the batches, as in Continue (James, 2026-12-12) */}
+      <TouchGrid>
+        <TouchCard title={drafts.length ? 'Add another batch' : 'Add a batch'} subtitle="Name, colour and which bags" icon={Plus} onClick={startAdding} />
+        <TouchCard title="Report an issue" subtitle="Stained, damaged, wrong count…" icon={CircleAlert} onClick={() => setStep('issue')} />
+      </TouchGrid>
       {drafts.length > 0 ? (
         <div className="space-y-3">
           {drafts.map((draft, index) => (
@@ -200,9 +224,6 @@ export default function InspectionBatches() {
         </TouchButton>
       )}
 
-      <TouchButton icon={Plus} variant="secondary" wide onClick={startAdding}>
-        Add {drafts.length ? 'another' : 'a'} batch
-      </TouchButton>
       <TouchButton icon={ArrowRight} wide disabled={drafts.length === 0} onClick={() => setStep('check')}>
         Next: check batches
       </TouchButton>

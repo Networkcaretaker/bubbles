@@ -10,6 +10,8 @@ import { staffHooks } from '../../../hooks/staffHooks';
 import { workOrderHooks } from '../../../hooks/workOrderHooks';
 import { batchHooks } from '../../../hooks/batchHooks';
 import { serviceHooks } from '../../../hooks/catalogHooks';
+import { quoteHooks } from '../../../hooks/quoteHooks';
+import { expectedFromQuote, quoteNumber, startableQuotes } from '../../../functions/quote_functions';
 import { TimingWarnings } from '../../work-orders/TimingWarnings';
 import {
   dueDateFor,
@@ -42,6 +44,8 @@ import { BagLabels, DetailLine, DueDateChooser, JobHeader, ServicesChooser } fro
 // ?copy={workOrderId} (Clone, CloneList.tsx): after creating, the batches are copied from that order (same batches,
 // last time's counts as the expected items), as in the admin form. If the copy fails the order still exists and the
 // copy can be tried again from its admin page.
+// ?quote={quoteId} (From a quote, QuoteList.tsx; James 2026-12-11): the order is created from that quote, as in the
+// admin form: its expected items are copied and a one-off quote is linked to the order (checked again on create).
 // 'when' (shown as part of step 4): the day a pickup or scheduled drop-off arrives
 type Step = 4 | 'when' | 5 | 'services' | 6 | 7 | 8;
 
@@ -114,6 +118,9 @@ export default function NewOrderWizard() {
   const { data: sourceBatches = [] } = batchHooks.useForWorkOrder(copyId);
   const copyFrom = batchHooks.useCopyFrom();
   const copyBatches = sourceBatches.filter((batch) => !batch.parentBatchId).length;
+  const quoteId = searchParams.get('quote') ?? undefined;
+  const { data: clientQuotes } = quoteHooks.useForClient(quoteId ? clientId : undefined);
+  const quote = quoteId && clientId && jobId ? startableQuotes(clientQuotes ?? [], clientId, jobId).find((q) => q.id === quoteId) : undefined;
   const [step, setStep] = useState<Step>(walkIn ? 5 : 4);
   const [arrival, setArrival] = useState<Arrival | null>(walkIn ? 'drop-off' : null);
   const [arrivalDate, setArrivalDate] = useState<string | null>(null); // Pickup or scheduled drop-off day
@@ -130,12 +137,13 @@ export default function NewOrderWizard() {
 
   const page = (children: ReactNode, back: string | (() => void), label: string) => (
     <AppPage
-      title={copyId ? 'Clone Order' : 'New Order'}
+      title={copyId ? 'Clone Order' : quoteId ? 'Order from quote' : 'New Order'}
       icon={FilePlus}
       subtitle={
         <p className="truncate text-xs font-medium text-accent-300">
           Step {step === 'when' ? 4 : step === 'services' ? 6 : step} · {label}
           {source ? ` · copy of ${workOrderNumber(source)}` : ''}
+          {quote ? ` · from ${quoteNumber(quote)}` : ''}
         </p>
       }
       back={back}
@@ -170,11 +178,13 @@ export default function NewOrderWizard() {
         itemsCount: droppedOff ? items || null : null,
         receivedBy: droppedOff && member ? { staffId: member.id, name: member.name } : null,
         serviceIds: droppedOff ? serviceIds : [],
+        ...(quote ? { quoteId: quote.id } : {}),
       });
     } catch {
       return; // The error message is shown automatically; stay on this step
     }
-    toast.success(`Work order ${workOrderNumber(created)} created${droppedOff ? ' and received' : ''}`);
+    toast.success(`Work order ${workOrderNumber(created)} created${quote ? ` from ${quoteNumber(quote)}` : ''}${droppedOff ? ' and received' : ''}`);
+    if (quote) queryClient.invalidateQueries({ queryKey: ['quotes'] }); // A one-off quote is now linked to it
     if (copyId && copyBatches > 0) {
       try {
         const copied = await copyFrom.mutateAsync({
@@ -218,7 +228,7 @@ export default function NewOrderWizard() {
           ))}
         </TouchGrid>
       </>,
-      copyId ? `${bookingIn}/new/${clientId}/${jobId}/clone` : `${bookingIn}/new/${clientId}/${jobId}`,
+      copyId ? `${bookingIn}/new/${clientId}/${jobId}/clone` : quoteId ? `${bookingIn}/new/${clientId}/${jobId}/quote` : `${bookingIn}/new/${clientId}/${jobId}`,
       'How it arrives',
     );
   }
@@ -330,10 +340,25 @@ export default function NewOrderWizard() {
                 : `Nothing: ${workOrderNumber(source)} has no batches`}
             </DetailLine>
           )}
+          {quoteId && (
+            <DetailLine label="Quote">
+              {quote
+                ? [
+                    `${quoteNumber(quote)} · ${quote.name}`,
+                    quote.oneOff ? 'one-off, linked to this order' : `prices all ${quote.clientJobId ? 'this job’s' : 'the client’s'} orders`,
+                    expectedFromQuote(quote).length ? plural(expectedFromQuote(quote).length, 'expected item') : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
+                : clientQuotes
+                  ? 'This quote can no longer start an order (go back and choose another)'
+                  : 'Loading…'}
+            </DetailLine>
+          )}
           <DetailLine label="Status">{droppedOff ? 'Received' : 'Scheduled (book it in when it arrives)'}</DetailLine>
         </dl>
       </div>
-      <TouchButton icon={Check} wide disabled={createOrder.isPending || copyFrom.isPending} onClick={create}>
+      <TouchButton icon={Check} wide disabled={createOrder.isPending || copyFrom.isPending || Boolean(quoteId && !quote)} onClick={create}>
         {createOrder.isPending || copyFrom.isPending ? 'Creating…' : 'Create Work Order'}
       </TouchButton>
     </>,

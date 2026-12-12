@@ -88,6 +88,7 @@ import NewClientWizard from './views/laundry-app/booking-in/ClientWizard';
 import WalkIn from './views/laundry-app/booking-in/WalkIn';
 import NewJobForm from './views/laundry-app/booking-in/NewJobForm';
 import CloneList from './views/laundry-app/booking-in/CloneList';
+import QuoteList from './views/laundry-app/booking-in/QuoteList';
 import InspectionStart from './views/laundry-app/inspection/Start';
 import InspectionNewList from './views/laundry-app/inspection/NewList';
 import InspectionBatches from './views/laundry-app/inspection/Batches';
@@ -233,6 +234,7 @@ function App() {
               <Route path="laundry-app/:staffId/booking-in/new/:clientId/:jobId" element={<NewOrderChoice />} />
               <Route path="laundry-app/:staffId/booking-in/new/:clientId/:jobId/order" element={<NewOrderWizard />} />
               <Route path="laundry-app/:staffId/booking-in/new/:clientId/:jobId/clone" element={<CloneList />} />
+              <Route path="laundry-app/:staffId/booking-in/new/:clientId/:jobId/quote" element={<QuoteList />} />
               <Route path="laundry-app/:staffId/booking-in/new-client" element={<NewClientChoice />} />
               <Route path="laundry-app/:staffId/booking-in/new-client/wizard" element={<NewClientWizard />} />
               <Route path="laundry-app/:staffId/booking-in/new-client/walk-in" element={<WalkIn />} />

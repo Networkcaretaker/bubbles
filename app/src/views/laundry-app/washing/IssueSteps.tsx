@@ -71,8 +71,8 @@ export function IssueSteps({ batch, order, batches = [], section, reportedBy, on
   // "Issue reported in Washing: Stained item · 2 × King Duvet Cover, 1 × Pillow Cover · “Wine on the corner” · by Maria"
   const noteText = [`Issue reported in ${section}: ${issueText}`, itemsText, comment.trim() && `“${comment.trim()}”`, `by ${reportedBy}`].filter(Boolean).join(' · ');
 
-  // The steps for this issue, for "2 of 4"
-  const steps: Step[] = ['issue', ...(issue === 'wrong-count' ? (['count'] as Step[]) : issue === 'other' ? (['reason'] as Step[]) : []), 'items', 'check'];
+  // The steps for this issue, for "2 of 4" (no Items step when there are no items yet, e.g. before any batches)
+  const steps: Step[] = ['issue', ...(issue === 'wrong-count' ? (['count'] as Step[]) : issue === 'other' ? (['reason'] as Step[]) : []), ...(lines.length ? (['items'] as Step[]) : []), 'check'];
   const position = steps.indexOf(step);
   const back = () => (position <= 0 ? onCancel() : setStep(steps[position - 1]));
   const STEP_NAMES: Record<Step, string> = { issue: 'Issue', count: 'Missing or too many', reason: 'Reason', items: 'Items', check: 'Check' };

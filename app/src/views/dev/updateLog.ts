@@ -17,6 +17,14 @@ export const updates: UpdateDay[] = [
     items: [
       {
         area: 'Apps',
+        text: 'Laundry app → Inspection → starting a new order (Step 3, Batches): Add a batch is now a large card button, like the other pages, under the order’s details. Next to it is a new Report an issue button, which notes the issue on the work order, as when continuing an order. Before any batches are counted there are no items to choose, so the issue steps skip that step.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Booking In → New Order: a third option, From a quote, next to New work order and Clone. It only shows when the client has a quote the job’s order can start from (Accepted and not expired). Choose the quote, then go through the usual steps. As in the admin app, the quote’s expected items are copied to the new work order, and a one-off quote is linked to it. The check step shows which quote it starts from.',
+      },
+      {
+        area: 'Apps',
         text: 'Laundry app → Work Orders: fixed the page failing to open when a work order has no due date. Lists sorted by due date (Work Orders, and Inspection’s New and Continue lists) now put an order without one at the end.',
       },
     ],
