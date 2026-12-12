@@ -13,6 +13,15 @@ export interface UpdateDay {
 
 export const updates: UpdateDay[] = [
   {
+    date: '2026-12-12',
+    items: [
+      {
+        area: 'Apps',
+        text: 'Laundry app → Work Orders: fixed the page failing to open when a work order has no due date. Lists sorted by due date (Work Orders, and Inspection’s New and Continue lists) now put an order without one at the end.',
+      },
+    ],
+  },
+  {
     date: '2026-12-11',
     items: [
       {

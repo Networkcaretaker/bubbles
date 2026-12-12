@@ -8,7 +8,7 @@ import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/Sta
 import { workOrderHooks } from '../../../hooks/workOrderHooks';
 import { batchHooks } from '../../../hooks/batchHooks';
 import { clientHooks, clientJobHooks } from '../../../hooks/clientHooks';
-import { workOrderName, workOrderNumber } from '../../../functions/work_order_functions';
+import { byDueDate, workOrderName, workOrderNumber } from '../../../functions/work_order_functions';
 import { matchesSearch } from '../../../lib/search';
 import type { WorkOrder } from '../../../types/work_order_interface';
 import { JobIcon } from '../../client-jobs/Card';
@@ -34,7 +34,7 @@ export default function InspectionContinueList() {
     return counts;
   }, [sorting.data]);
 
-  const started = (orders.data ?? []).filter((order) => order.status === 'processing').sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  const started = (orders.data ?? []).filter((order) => order.status === 'processing').sort(byDueDate);
   const shown = started.filter((order) =>
     matchesSearch(search, workOrderNumber(order), order.reference, clientNames.get(order.clientId), jobById.get(order.clientJobId)?.name),
   );

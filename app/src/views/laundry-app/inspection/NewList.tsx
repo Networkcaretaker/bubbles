@@ -7,7 +7,7 @@ import { Input } from '../../../components/ui/Form';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/States';
 import { workOrderHooks } from '../../../hooks/workOrderHooks';
 import { clientHooks, clientJobHooks } from '../../../hooks/clientHooks';
-import { workOrderName, workOrderNumber } from '../../../functions/work_order_functions';
+import { byDueDate, workOrderName, workOrderNumber } from '../../../functions/work_order_functions';
 import { matchesSearch } from '../../../lib/search';
 import { JobIcon } from '../../client-jobs/Card';
 import { DueCountdown } from './Parts';
@@ -25,7 +25,7 @@ export default function InspectionNewList() {
   const clientNames = useMemo(() => new Map(clients.map((client) => [client.id, client.name])), [clients]);
   const jobById = useMemo(() => new Map(clientJobs.map((job) => [job.id, job])), [clientJobs]);
 
-  const received = (orders.data ?? []).filter((order) => order.status === 'received').sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  const received = (orders.data ?? []).filter((order) => order.status === 'received').sort(byDueDate);
   const shown = received.filter((order) =>
     matchesSearch(search, workOrderNumber(order), order.reference, clientNames.get(order.clientId), jobById.get(order.clientJobId)?.name),
   );

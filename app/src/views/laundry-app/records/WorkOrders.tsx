@@ -8,7 +8,7 @@ import { Badge } from '../../../components/ui/Badge';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/States';
 import { clientHooks, clientJobHooks } from '../../../hooks/clientHooks';
 import { workOrderHooks } from '../../../hooks/workOrderHooks';
-import { isHandedOver, WORK_ORDER_STATUS_OPTIONS, WORK_ORDER_STATUS_TONES, workOrderName, workOrderNumber, workOrderStatusLabel } from '../../../functions/work_order_functions';
+import { byDueDate, isHandedOver, WORK_ORDER_STATUS_OPTIONS, WORK_ORDER_STATUS_TONES, workOrderName, workOrderNumber, workOrderStatusLabel } from '../../../functions/work_order_functions';
 import { matchesSearch } from '../../../lib/search';
 import type { WorkOrder } from '../../../types/work_order_interface';
 import { JobIcon } from '../../client-jobs/Card';
@@ -91,7 +91,7 @@ export default function AppWorkOrders() {
       ) : (
         <>
           {ACTIVE.map(({ value, label }) => {
-            const group = shown.filter((order) => order.status === value).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+            const group = shown.filter((order) => order.status === value).sort(byDueDate);
             if (!group.length) return null;
             return (
               <div key={value} className="space-y-3">

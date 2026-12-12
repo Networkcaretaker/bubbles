@@ -141,6 +141,10 @@ export const dueDateFor = (job?: Pick<ClientJob, 'turnaroundDays'>, today = new 
 export const formatDueDate = (day?: string) =>
   day ? fromDayString(day).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : '';
 
+// Sort by due day, soonest first. An order saved without one (older records) goes last instead of breaking the list
+export const byDueDate = (a: Pick<WorkOrder, 'dueDate'>, b: Pick<WorkOrder, 'dueDate'>) =>
+  (a.dueDate || '9999').localeCompare(b.dueDate || '9999');
+
 export type DueState = 'overdue' | 'today' | 'tomorrow' | 'later';
 
 // Whole days from today to the due day: 0 = today, 1 = tomorrow, -2 = two days late
