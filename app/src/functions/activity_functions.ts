@@ -11,6 +11,7 @@ const RECORD_PAGES: Record<string, string> = {
   services: '/services',
   items: '/items',
   'item-sets': '/item-sets',
+  'batch-sets': '/batch-sets',
   equipment: '/equipment',
   products: '/products',
   'wash-programs': '/wash-programs',

@@ -1,4 +1,5 @@
-import type { CatalogItem } from '../types/item_interface';
+import type { CatalogItem, ItemSize } from '../types/item_interface';
+import { toPositiveWholeNumber } from './shared_functions';
 import type { ItemSet, ItemSetLine } from '../types/item_set_interface';
 import { itemLineName, splitDefaultServices } from './batch_functions';
 import type { BatchItemLine } from '../types/batch_interface';
@@ -54,4 +55,36 @@ export function setToBatchLines(
     });
   }
   return { lines, missing };
+}
+
+// ---------- The item rows of a set form (item sets, and each batch of a batch set) ----------
+
+// One row as typed: item, size ('' = none chosen) and how many (text until saved)
+export interface SetLineRow {
+  itemId: string;
+  size: ItemSize | '';
+  quantity: string;
+}
+
+export const EMPTY_SET_ROW: SetLineRow = { itemId: '', size: '', quantity: '1' };
+
+export const toSetRows = (lines: ItemSetLine[]): SetLineRow[] =>
+  lines.length ? lines.map((line) => ({ itemId: line.itemId, size: line.size ?? '', quantity: String(line.quantity) })) : [{ ...EMPTY_SET_ROW }];
+
+// The size to fill in when an item is chosen: its first size (sizes are kept in the standard order), or none
+export const firstSize = (item: Pick<CatalogItem, 'sizes'> | undefined): ItemSize | '' => item?.sizes[0] ?? '';
+
+// The rows as set lines, or what's wrong with them. Empty rows are left out. `where` names the batch, e.g. " in Master Cabin".
+export function fromSetRows(rows: SetLineRow[], itemById: Map<string, CatalogItem>, where = ''): ItemSetLine[] | string {
+  const lines: ItemSetLine[] = [];
+  for (const row of rows) {
+    if (!row.itemId && !row.size && (row.quantity === '' || row.quantity === '1')) continue;
+    const item = itemById.get(row.itemId);
+    if (!item) return `Choose an item on each line${where}, or remove the line.`;
+    if (item.sizes.length > 0 && !row.size) return `Choose a size for ${item.name}${where}.`;
+    const quantity = toPositiveWholeNumber(row.quantity);
+    if (!quantity) return `Enter how many ${item.name}${where} (1 or more).`;
+    lines.push({ itemId: item.id, size: row.size || null, quantity });
+  }
+  return lines;
 }

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Copy, Plus, X } from 'lucide-react';
+import { Copy, Layers2, Plus, X } from 'lucide-react';
 import { Select } from '../../components/ui/Form';
 import { previousOrderLabel } from '../../functions/work_order_functions';
 import { workOrderHooks } from '../../hooks/workOrderHooks';
@@ -22,6 +22,7 @@ import { formatEuro } from '../../functions/catalog_functions';
 import { toast } from '../../stores/toastStore';
 import { BatchDetailsForm } from '../batches/Form';
 import type { BatchDetailsValues } from '../batches/Form';
+import { AddBatchSet } from './AddBatchSet';
 
 interface BatchesSectionProps {
   order: WorkOrder;
@@ -38,6 +39,7 @@ export default function BatchesSection({ order, clientJob, name }: BatchesSectio
   const { data: items = [] } = itemHooks.useList();
   const [adding, setAdding] = useState(false);
   const [makingPerBag, setMakingPerBag] = useState(false);
+  const [addingSet, setAddingSet] = useState(false); // Add from a batch set (James, 2026-12-12)
 
   const { data: services = [] } = serviceHooks.useList();
   const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
@@ -96,8 +98,33 @@ export default function BatchesSection({ order, clientJob, name }: BatchesSectio
   return (
     <Section
       title={`Batches${mainCount ? ` (${mainCount})` : ''}`}
-      actions={<IconButton icon={adding ? X : Plus} label={adding ? 'Cancel' : 'Add batch'} active={adding} onClick={() => setAdding(!adding)} disabled={handedOver} />}
+      actions={
+        <>
+          <IconButton
+            icon={Layers2}
+            label="Add from a batch set"
+            active={addingSet}
+            onClick={() => {
+              setAddingSet(!addingSet);
+              setAdding(false);
+            }}
+            disabled={handedOver}
+          />
+          <IconButton
+            icon={adding ? X : Plus}
+            label={adding ? 'Cancel' : 'Add batch'}
+            active={adding}
+            onClick={() => {
+              setAdding(!adding);
+              setAddingSet(false);
+            }}
+            disabled={handedOver}
+          />
+        </>
+      }
     >
+      {addingSet && <AddBatchSet order={order} onDone={() => setAddingSet(false)} onCancel={() => setAddingSet(false)} />}
+
       {adding && (
         <div className="rounded-lg border border-accent-500/30 bg-brand-900/30 p-3">
           <BatchDetailsForm
@@ -115,10 +142,10 @@ export default function BatchesSection({ order, clientJob, name }: BatchesSectio
       {linked.isLoading && <Spinner className="h-5 w-5" />}
       {linked.error && <ErrorState message={linked.error.message} onRetry={() => linked.refetch()} />}
 
-      {!linked.isLoading && !linked.error && batches.length === 0 && !adding && (
+      {!linked.isLoading && !linked.error && batches.length === 0 && !adding && !addingSet && (
         <>
           <p className="text-muted-300">
-            {order.status === 'scheduled' ? 'Batches are made once the laundry arrives.' : 'No batches yet. Sort the laundry and use + to add each batch.'}
+            {order.status === 'scheduled' ? 'Batches are made once the laundry arrives.' : 'No batches yet. Sort the laundry and use + to add each batch, or add a batch set.'}
           </p>
           {clientJob?.keepBagsSeparate && bagsCount > 0 && order.status !== 'scheduled' && (
             <Button variant="secondary" onClick={makeOnePerBag} loading={makingPerBag}>

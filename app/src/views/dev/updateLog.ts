@@ -16,6 +16,14 @@ export const updates: UpdateDay[] = [
     date: '2026-12-12',
     items: [
       {
+        area: 'Setup',
+        text: 'New Setup → Batch Sets, under Item Sets: saved groups of batches with their items, e.g. “5 cabin motor yacht” with a batch per cabin (Master Cabin: Super King Duvet × 1, Super King Fitted Sheet × 1, Pillow Cover × 4, and so on). A set can hold one batch or several. On a set’s page, Batches lists each batch in order with a name, an optional colour and its items; items can be typed in or filled from an item set. Sets can be copied, set to Inactive or deleted, and have notes.',
+      },
+      {
+        area: 'Work Orders',
+        text: 'Work order → Batches: a new Add from a batch set button. Choose a set, check the preview (B1 Master Cabin…), then add all its batches in one go, each with its items already counted with the items’ usual services. The batches are copies, so changing the set later doesn’t change them. The laundry app comes next.',
+      },
+      {
         area: 'Apps',
         text: 'Laundry app → Inspection → starting a new order (Step 3, Batches): Add a batch is now a large card button, like the other pages, under the order’s details. Next to it is a new Report an issue button, which notes the issue on the work order, as when continuing an order. Before any batches are counted there are no items to choose, so the issue steps skip that step.',
       },

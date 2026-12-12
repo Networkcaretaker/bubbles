@@ -14,6 +14,7 @@ const RECORD_TYPES: Record<string, string> = {
   'wash-programs': 'wash recipe',
   'delivery-zones': 'delivery zone',
   'item-sets': 'item set',
+  'batch-sets': 'batch set',
   batches: 'batch',
   'work-orders': 'work order',
 };

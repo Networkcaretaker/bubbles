@@ -24,6 +24,8 @@ import Items from './views/items/Main';
 import ItemPage from './views/items/Page';
 import ItemSets from './views/item-sets/Main';
 import ItemSetPage from './views/item-sets/Page';
+import BatchSets from './views/batch-sets/Main';
+import BatchSetPage from './views/batch-sets/Page';
 import EquipmentList from './views/equipment/Main';
 import EquipmentPage from './views/equipment/Page';
 import Products from './views/products/Main';
@@ -151,6 +153,8 @@ function App() {
               <Route path="items/:id" element={<ItemPage />} />
               <Route path="item-sets" element={<ItemSets />} />
               <Route path="item-sets/:id" element={<ItemSetPage />} />
+              <Route path="batch-sets" element={<BatchSets />} />
+              <Route path="batch-sets/:id" element={<BatchSetPage />} />
               <Route path="equipment" element={<EquipmentList />} />
               <Route path="equipment/:id" element={<EquipmentPage />} />
               <Route path="products" element={<Products />} />

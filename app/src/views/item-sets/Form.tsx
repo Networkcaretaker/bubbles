@@ -8,7 +8,8 @@ import type { SectionFormProps } from '../../components/ui/Form';
 import { Button } from '../../components/ui/Button';
 import { IconButton } from '../../components/ui/IconButton';
 import { ITEM_CATEGORY_OPTIONS, STATUS_OPTIONS, itemCategoryLabel, itemSizeLabel } from '../../functions/catalog_functions';
-import { toPositiveWholeNumber } from '../../functions/shared_functions';
+import { EMPTY_SET_ROW, firstSize, fromSetRows, toSetRows } from '../../functions/item_set_functions';
+import type { SetLineRow } from '../../functions/item_set_functions';
 
 // ---------- Details: name, category and status (also used to add a set) ----------
 
@@ -49,60 +50,30 @@ export function ItemSetDetailsForm({ initial, onSubmit, onCancel, submitLabel = 
 
 // ---------- Items: item + size + how many ----------
 
-interface LineRow {
-  itemId: string;
-  size: ItemSize | '';
-  quantity: string;
-}
-
-interface LinesFormProps extends SectionFormProps<ItemSetLine[]> {
-  category: ItemCategory;
+// The item rows, shared with each batch of a batch set (views/batch-sets). Items come from `category` unless all are
+// shown; null = no set category (all items, each labelled with its category). Inactive items only show when on a row.
+export function SetLineRows({ rows, onChange, items, category, allCategories }: {
+  rows: SetLineRow[];
+  onChange: (rows: SetLineRow[]) => void;
   items: CatalogItem[];
-}
-
-// The size to fill in when an item is chosen: its first size (sizes are kept in the standard order), or none when it has no sizes
-const firstSize = (item: CatalogItem | undefined): ItemSize | '' => item?.sizes[0] ?? '';
-
-export function ItemSetLinesForm({ initial, category, items, onSubmit, onCancel, submitting }: LinesFormProps) {
-  const [rows, setRows] = useState<LineRow[]>(
-    initial.length ? initial.map((line) => ({ itemId: line.itemId, size: line.size ?? '', quantity: String(line.quantity) })) : [{ itemId: '', size: '', quantity: '1' }],
-  );
-  // Items from the set's category, unless asked for all (e.g. a uniform set with an accessory)
-  const [allCategories, setAllCategories] = useState(() => initial.some((line) => items.find((item) => item.id === line.itemId)?.category !== category));
-  const [error, setError] = useState<string>();
-
+  category: ItemCategory | null;
+  allCategories: boolean;
+}) {
   const itemById = new Map(items.map((item) => [item.id, item]));
-  // Active items, plus any already on a row so it still shows
+  const anyCategory = allCategories || category === null;
   const options = items
-    .filter((item) => rows.some((row) => row.itemId === item.id) || (item.status === 'active' && (allCategories || item.category === category)))
+    .filter((item) => rows.some((row) => row.itemId === item.id) || (item.status === 'active' && (anyCategory || item.category === category)))
     .map((item) => ({
       value: item.id,
-      label: `${item.name}${allCategories && item.category !== category ? ` (${itemCategoryLabel(item.category)})` : ''}${item.status === 'inactive' ? ' (inactive)' : ''}`,
+      label: `${item.name}${anyCategory && item.category !== category ? ` (${itemCategoryLabel(item.category)})` : ''}${item.status === 'inactive' ? ' (inactive)' : ''}`,
     }));
-
-  const update = (index: number, changes: Partial<LineRow>) => setRows(rows.map((row, i) => (i === index ? { ...row, ...changes } : row)));
-
-  const handleSubmit = async (event: FormEvent) => {
-    event.preventDefault();
-    const lines: ItemSetLine[] = [];
-    for (const row of rows) {
-      if (!row.itemId && !row.size && (row.quantity === '' || row.quantity === '1')) continue; // An empty row is left out
-      const item = itemById.get(row.itemId);
-      if (!item) return setError('Choose an item on each line, or remove the line.');
-      if (item.sizes.length > 0 && !row.size) return setError(`Choose a size for ${item.name}.`);
-      const quantity = toPositiveWholeNumber(row.quantity);
-      if (!quantity) return setError(`Enter how many ${item.name} are in the set (1 or more).`);
-      lines.push({ itemId: item.id, size: row.size || null, quantity });
-    }
-    setError(undefined);
-    await onSubmit(lines);
-  };
+  const update = (index: number, changes: Partial<SetLineRow>) => onChange(rows.map((row, i) => (i === index ? { ...row, ...changes } : row)));
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-3">
+    <>
       {options.length === 0 && (
         <p className="text-sm text-muted-300">
-          No active {itemCategoryLabel(category)} items yet. Add them under Setup → Items, or show items from all categories.
+          No active {category ? itemCategoryLabel(category) : ''} items yet. Add them under Setup → Items{category ? ', or show items from all categories' : ''}.
         </p>
       )}
       {rows.map((row, index) => {
@@ -140,12 +111,38 @@ export function ItemSetLinesForm({ initial, category, items, onSubmit, onCancel,
               onChange={(e) => update(index, { quantity: e.target.value })}
               aria-label="How many"
             />
-            <IconButton icon={Trash2} label="Remove item" onClick={() => setRows(rows.filter((_, i) => i !== index))} />
+            <IconButton icon={Trash2} label="Remove item" onClick={() => onChange(rows.filter((_, i) => i !== index))} />
           </div>
         );
       })}
+    </>
+  );
+}
+
+interface LinesFormProps extends SectionFormProps<ItemSetLine[]> {
+  category: ItemCategory;
+  items: CatalogItem[];
+}
+
+export function ItemSetLinesForm({ initial, category, items, onSubmit, onCancel, submitting }: LinesFormProps) {
+  const [rows, setRows] = useState<SetLineRow[]>(() => toSetRows(initial));
+  // Items from the set's category, unless asked for all (e.g. a uniform set with an accessory)
+  const [allCategories, setAllCategories] = useState(() => initial.some((line) => items.find((item) => item.id === line.itemId)?.category !== category));
+  const [error, setError] = useState<string>();
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    const lines = fromSetRows(rows, new Map(items.map((item) => [item.id, item])));
+    if (typeof lines === 'string') return setError(lines);
+    setError(undefined);
+    await onSubmit(lines);
+  };
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="space-y-3">
+      <SetLineRows rows={rows} onChange={setRows} items={items} category={category} allCategories={allCategories} />
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="secondary" icon={Plus} onClick={() => setRows([...rows, { itemId: '', size: '', quantity: '1' }])}>
+        <Button variant="secondary" icon={Plus} onClick={() => setRows([...rows, { ...EMPTY_SET_ROW }])}>
           Add item
         </Button>
         <CheckChip checked={allCategories} onChange={() => setAllCategories(!allCategories)}>
