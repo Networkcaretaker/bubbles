@@ -48,6 +48,8 @@ steps (which time the machines and steps, not the people).
 - [ ] Ironing / treatment steps: starting the step can start the person's timer, so it isn't timed twice
 - [ ] Labour on the work order (by task, by person); averages over time (minutes per item counted, per load folded)
       to check prices cover the labour (feeds the services and pricing review)
+- [ ] With the stock (James, 2026-12-13): the cost of the products used in each wash (from the delivery prices, oldest
+      first) per batch and work order, added to the labour for the total cost of a job
 - [ ] Optional: import the timer's JSON export so existing timings aren't lost
 
 ## Phase 4 – Quicker counting: auto-complete on the item line form *(James, 2026-11-19)*

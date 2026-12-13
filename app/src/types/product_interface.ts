@@ -26,6 +26,7 @@ export interface Product {
   type: ProductType;
   status: ProductStatus;
   unit?: ProductUnit; // Its usual unit, filled in when it's added to a recipe or a step (can be changed there)
+  reorderLevel?: number | null; // In `unit`: stock at or under this shows as Low (James, 2026-12-13)
   notes: Note[];
   timestamp?: Timestamp;
   createdBy?: CreatedBy;

@@ -34,3 +34,51 @@ export interface SupplierPrice {
   createdBy?: CreatedBy;
   updatedBy?: CreatedBy;
 }
+
+// One brand on a delivery: how many packs came in, and what one cost (without IVA; null when not known, e.g. the
+// supplier has no price for it yet)
+export interface DeliveryLine {
+  brandId: string;
+  productId: string;
+  packs: number;
+  pricePerPack: number | null;
+}
+
+// Stock coming in from a supplier (James, 2026-12-13). Stored in 'stock-deliveries'. Each line is a lot of its own:
+// washing uses the oldest lots first. Recorded in the admin app, or by staff in the laundry app (receivedBy).
+export interface StockDelivery {
+  id: string;
+  date: string; // YYYY-MM-DD
+  supplierId: string;
+  reference: string; // Their invoice or delivery note
+  note: string;
+  lines: DeliveryLine[];
+  productIds: string[]; // From the lines, kept up to date automatically so they can be searched
+  brandIds: string[]; // Likewise
+  receivedBy?: { staffId: string; name: string } | null; // Laundry app: who took it in
+  timestamp?: Timestamp;
+  createdBy?: CreatedBy;
+  updatedBy?: CreatedBy;
+}
+
+// How many packs of a brand were on the shelf (part packs allowed, e.g. 2.5)
+export interface CountLine {
+  brandId: string;
+  productId: string;
+  packs: number;
+}
+
+// A stock take (James, 2026-12-13). Stored in 'stock-counts'. For each product counted, every brand of it is in the
+// lines (0 when there was none), and its stock starts again from here: what was counted, plus deliveries after,
+// minus what washing used after.
+export interface StockCount {
+  id: string;
+  countedAt: string; // ISO date-time
+  lines: CountLine[];
+  productIds: string[]; // The products counted
+  brandIds: string[];
+  note: string;
+  timestamp?: Timestamp;
+  createdBy?: CreatedBy;
+  updatedBy?: CreatedBy;
+}

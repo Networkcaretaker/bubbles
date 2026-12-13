@@ -1,5 +1,6 @@
-import type { ProductUnit } from '../types/product_interface';
-import type { ProductBrand, SupplierPrice } from '../types/stock_interface';
+import type { Product, ProductUnit } from '../types/product_interface';
+import type { ProcessStep } from '../types/process_step_interface';
+import type { ProductBrand, StockCount, StockDelivery, SupplierPrice } from '../types/stock_interface';
 import { formatEuro } from './catalog_functions';
 import { formatAmount } from './washing_functions';
 
@@ -45,3 +46,188 @@ export function priceChange(current: number, previous: number | undefined): stri
   const percent = previous > 0 ? ` (${diff > 0 ? '+' : ''}${Math.round((diff / previous) * 100)}%)` : '';
   return `${diff > 0 ? '+' : '−'}${formatEuro(Math.abs(diff))}${percent}`;
 }
+
+// ---------- Stock (James, 2026-12-13) ----------
+// Worked out, never stored: the last stock take, plus deliveries after it, minus what washing used after it (from the
+// process steps). With no stock take yet, it starts at the first delivery. Usage comes off the oldest lot first, as
+// in the laundry, so what's left shows which brands and deliveries are still on the shelf.
+
+// "23.5 L", "750 ml", "2 kg", "40 capsules"
+export function formatStock(amount: number, unit: ProductUnit): string {
+  const round = (value: number) => Math.round(value * 10) / 10;
+  if (unit === 'ml') return Math.abs(amount) >= 1000 ? `${round(amount / 1000)} L` : `${Math.round(amount)} ml`;
+  if (unit === 'g') return Math.abs(amount) >= 1000 ? `${round(amount / 1000)} kg` : `${Math.round(amount)} g`;
+  const whole = Math.round(amount);
+  return `${whole} ${whole === 1 ? 'capsule' : 'capsules'}`;
+}
+
+// A lot on the shelf: what a stock take counted of a brand, or one line of a delivery
+export interface StockLot {
+  source: 'count' | 'delivery';
+  recordId: string;
+  brandId: string;
+  date: string; // YYYY-MM-DD
+  supplierId?: string;
+  amount: number; // When it was counted or came in, in the product's unit
+  left: number; // After usage, oldest first
+  costPerUnit: number | null; // € per ml, g or capsule, when known
+}
+
+export interface ProductStock {
+  tracked: boolean; // false until the product has a stock take or a delivery
+  unit: ProductUnit;
+  startedAt: string | null; // ISO: the last stock take, or the first delivery
+  lastCount: StockCount | null;
+  lots: StockLot[]; // Oldest first; the ones with something left are what's on the shelf
+  used: number; // Since startedAt
+  washes: number; // Steps that used it since startedAt
+  skipped: ProcessStep[]; // Steps since startedAt that can't be counted: no amount, or a different unit
+  total: number; // Can go below 0 when more was used than recorded: time for a stock take
+  value: number | null; // € of what's left, when the prices are known
+  perDay: number; // Average use per day over the last 30 days (or since startedAt)
+  daysLeft: number | null;
+  low: boolean;
+}
+
+// A day's start in local time, as ISO
+const dayStart = (date: string) => new Date(`${date}T00:00:00`).toISOString();
+
+// Is this delivery after the stock take? By day; on the same day, by when it was entered
+function deliveredAfter(delivery: StockDelivery, count: StockCount): boolean {
+  const countDay = localDate(count.countedAt);
+  if (delivery.date !== countDay) return delivery.date > countDay;
+  return (delivery.timestamp?.createdAt ?? '') > count.countedAt;
+}
+
+export const localDate = (iso: string) => {
+  const date = new Date(iso);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+};
+
+// The stock take that applies to a product now: the latest one that counted it
+export function lastCountOf(productId: string, counts: StockCount[]): StockCount | null {
+  return counts.filter((count) => count.productIds.includes(productId)).sort((a, b) => b.countedAt.localeCompare(a.countedAt))[0] ?? null;
+}
+
+// When a product's stock starts: its last stock take, or its first delivery (ISO), or null when it has neither
+export function stockStart(productId: string, counts: StockCount[], deliveries: StockDelivery[]): string | null {
+  const count = lastCountOf(productId, counts);
+  if (count) return count.countedAt;
+  const first = deliveries.filter((delivery) => delivery.productIds.includes(productId)).map((delivery) => delivery.date).sort()[0];
+  return first ? dayStart(first) : null;
+}
+
+export function productStock(
+  product: Product,
+  brands: ProductBrand[],
+  counts: StockCount[],
+  deliveries: StockDelivery[],
+  steps: ProcessStep[],
+  now = new Date(),
+): ProductStock {
+  const unit = product.unit ?? 'ml';
+  const brandById = new Map(brands.filter((brand) => brand.productId === product.id).map((brand) => [brand.id, brand]));
+  const size = (brandId: string) => brandById.get(brandId)?.packSize ?? 0;
+  const mine = deliveries.filter((delivery) => delivery.productIds.includes(product.id));
+  const lastCount = lastCountOf(product.id, counts);
+  const startedAt = stockStart(product.id, counts, deliveries);
+  const empty: ProductStock = { tracked: false, unit, startedAt: null, lastCount: null, lots: [], used: 0, washes: 0, skipped: [], total: 0, value: null, perDay: 0, daysLeft: null, low: false };
+  if (!startedAt) return empty;
+
+  // The latest price paid for a brand, per unit, up to a day (for the value of what a stock take counted)
+  const lastPaid = (brandId: string, upTo: string) => {
+    const line = mine
+      .filter((delivery) => delivery.date <= upTo)
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .flatMap((delivery) => delivery.lines)
+      .find((entry) => entry.brandId === brandId && entry.pricePerPack !== null);
+    return line && size(brandId) > 0 ? (line.pricePerPack as number) / size(brandId) : null;
+  };
+  const lastDelivered = (brandId: string, upTo: string) =>
+    mine.filter((delivery) => delivery.date <= upTo && delivery.brandIds.includes(brandId)).map((delivery) => delivery.date).sort().pop() ?? '';
+
+  const lots: StockLot[] = [];
+  if (lastCount) {
+    const countDay = localDate(lastCount.countedAt);
+    // What was counted, oldest delivered brand first (usage takes from it first)
+    lastCount.lines
+      .filter((line) => line.productId === product.id && line.packs > 0)
+      .map((line) => ({ line, delivered: lastDelivered(line.brandId, countDay) }))
+      .sort((a, b) => a.delivered.localeCompare(b.delivered))
+      .forEach(({ line }) => {
+        const amount = line.packs * size(line.brandId);
+        lots.push({ source: 'count', recordId: lastCount.id, brandId: line.brandId, date: countDay, amount, left: amount, costPerUnit: lastPaid(line.brandId, countDay) });
+      });
+  }
+  mine
+    .filter((delivery) => !lastCount || deliveredAfter(delivery, lastCount))
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.timestamp?.createdAt ?? '').localeCompare(b.timestamp?.createdAt ?? ''))
+    .forEach((delivery) =>
+      delivery.lines
+        .filter((line) => line.productId === product.id && line.packs > 0)
+        .forEach((line) => {
+          const amount = line.packs * size(line.brandId);
+          const costPerUnit = line.pricePerPack !== null && size(line.brandId) > 0 ? line.pricePerPack / size(line.brandId) : null;
+          lots.push({ source: 'delivery', recordId: delivery.id, brandId: line.brandId, date: delivery.date, supplierId: delivery.supplierId, amount, left: amount, costPerUnit });
+        }),
+    );
+
+  // What washing used since the start
+  const since = steps.filter((step) => step.startedAt > startedAt && step.productIds?.includes(product.id));
+  let used = 0;
+  let washes = 0;
+  const skipped: ProcessStep[] = [];
+  const monthAgo = new Date(now.getTime() - 30 * 86400000).toISOString();
+  let usedMonth = 0;
+  for (const step of since) {
+    const entries = step.products.filter((entry) => entry.productId === product.id);
+    const counted = entries.filter((entry) => entry.unit === unit && (entry.amount ?? 0) > 0);
+    if (counted.length < entries.length) skipped.push(step);
+    const amount = counted.reduce((sum, entry) => sum + (entry.amount as number), 0);
+    if (amount > 0) washes += 1;
+    used += amount;
+    if (step.startedAt >= monthAgo) usedMonth += amount;
+  }
+
+  // Oldest first
+  let toTake = used;
+  for (const lot of lots) {
+    const take = Math.min(lot.left, toTake);
+    lot.left -= take;
+    toTake -= take;
+  }
+  const total = lots.reduce((sum, lot) => sum + lot.left, 0) - toTake;
+  const valued = lots.filter((lot) => lot.left > 0);
+  const value = valued.length && valued.every((lot) => lot.costPerUnit !== null) ? valued.reduce((sum, lot) => sum + lot.left * (lot.costPerUnit as number), 0) : null;
+  const days = Math.max(1, Math.min(30, (now.getTime() - new Date(startedAt).getTime()) / 86400000));
+  const perDay = usedMonth / days;
+  const reorder = product.reorderLevel ?? null;
+  return {
+    tracked: true,
+    unit,
+    startedAt,
+    lastCount,
+    lots,
+    used,
+    washes,
+    skipped,
+    total,
+    value,
+    perDay,
+    daysLeft: perDay > 0 ? Math.max(0, Math.floor(total / perDay)) : null,
+    low: reorder !== null && total <= reorder,
+  };
+}
+
+// What's left of each brand: "Bosque Verde 3.5 L · Eroski 20 L"
+export function leftByBrand(stock: ProductStock, brands: ProductBrand[]): { brandId: string; name: string; left: number }[] {
+  const totals = new Map<string, number>();
+  stock.lots.filter((lot) => lot.left > 0).forEach((lot) => totals.set(lot.brandId, (totals.get(lot.brandId) ?? 0) + lot.left));
+  return [...totals].map(([brandId, left]) => ({ brandId, name: brands.find((brand) => brand.id === brandId)?.brand ?? 'Deleted brand', left }));
+}
+
+// Delivery and stock take lines: keep the id lists in step
+export const lineIds = (lines: { productId: string; brandId: string }[]) => ({
+  productIds: [...new Set(lines.map((line) => line.productId))],
+  brandIds: [...new Set(lines.map((line) => line.brandId))],
+});

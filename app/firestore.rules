@@ -27,7 +27,7 @@ service cloud.firestore {
                          'products', 'wash-programs', 'vendors', 'process-steps', 'label-designs', 'packages', 'outsourcing',
                          'logos', 'qr-codes', 'delivery-zones', 'logistics', 'settings', 'payments', 'item-sets',
                          'batch-sets', 'machines', 'machine-services', 'suppliers',
-                         'product-brands', 'supplier-prices'];
+                         'product-brands', 'supplier-prices', 'stock-deliveries', 'stock-counts'];
     }
 
     // Roles added in Admin → Roles (the built-in roles are in code). Any staff can read them; only owners and

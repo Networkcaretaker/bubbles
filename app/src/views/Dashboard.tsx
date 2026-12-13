@@ -20,6 +20,7 @@ import { BarList } from '../components/dashboard/BarList';
 import { MeterList } from '../components/dashboard/MeterList';
 import { useCurrentUser } from '../hooks/userHooks';
 import { sample } from './dashboard/sampleData';
+import { LowStock } from './dashboard/LowStock';
 
 const panelClass = 'rounded-xl border border-accent-500 bg-gradient-to-r from-brand-900/80 to-brand-500/90 p-3';
 
@@ -86,6 +87,9 @@ export default function Dashboard() {
           until each section is connected
         </p>
       </div>
+
+      {/* Real data: products at or under their reorder level */}
+      <LowStock />
 
       <div className="grid grid-cols-1 gap-2 lg:grid-cols-3">
         {/* Hero: the one number the day starts with */}

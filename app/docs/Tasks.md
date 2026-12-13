@@ -136,8 +136,17 @@ The workflow spec is [workflow.md](workflow.md).
         ('supplier-prices', a record per price so the old ones are the history): current price per brand, change from
         the last, history, new price, fix / delete a mistake. Products list: Brands column, search by brand.
         Rules deployed 2026-12-13. Brands to be entered by hand (the old brand text is in each product's notes)
-  - [ ] 4. Stock: kept per delivery (brand, date, supplier, price). Washing takes the product's amount from the
-        oldest delivery first, so staff never pick a brand. Stock takes, low-stock level per product
+  - [x] 4. Stock, worked out (never stored): last stock take + deliveries since − what washing used since (process
+        steps), oldest lot first (functions/stock_functions, tested). 'stock-deliveries' (lines: brand, packs, price per
+        pack; a different price can be saved as the supplier's new price) and 'stock-counts' (packs per brand, part
+        packs). Admin: Work → Stock (products, Low first, by brand, days left, value; record a delivery; stock take;
+        recent deliveries and stock takes, delete), product page → Stock (on the shelf by lot, used since, washes not
+        counted, reorder level, stock take for the product), supplier page → Deliveries, dashboard → Low stock (real
+        data). Laundry app: Delivery in wizard (supplier → packs per brand → check → save; prices from the supplier's
+        current price; receivedBy). Rules deployed 2026-12-13. Not yet: editing a delivery or stock take (delete and
+        record again)
+  - [ ] Later (James, 2026-12-13): the cost of the products in each wash, per batch and work order, from the delivery
+        prices; with Feature Phase 3 (Time tracking) for the total cost of a job
 
 ## Later
 - [ ] Delivery zone filter on Client Jobs, so a zone's Client Jobs count (Delivery zones table) can link to them

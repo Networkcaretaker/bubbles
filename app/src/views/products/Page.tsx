@@ -8,6 +8,7 @@ import { Avatar, Badge } from '../../components/ui/Badge';
 import { ErrorState, LoadingState, NotSet } from '../../components/ui/States';
 import { RecordSection } from '../../components/ui/RecordSection';
 import { BrandsSection } from './BrandsSection';
+import { StockSection } from './StockSection';
 import { NotesSection } from '../../components/notes/NotesSection';
 import type { Product } from '../../types/product_interface';
 import { DEFAULT_PRODUCT_UNIT, productTypeLabel, productUnitLabel, programsUsingProduct } from '../../functions/washing_functions';
@@ -171,6 +172,9 @@ export default function Page() {
           </>
         )}
       </Section>
+
+      {/* How much is left, and of which deliveries */}
+      <StockSection product={product} />
 
       {/* The brands and packs we buy, with supplier prices */}
       <BrandsSection product={product} />

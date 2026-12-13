@@ -44,6 +44,8 @@ import Vendors from './views/vendors/Main';
 import VendorPage from './views/vendors/Page';
 import Suppliers from './views/suppliers/Main';
 import SupplierPage from './views/suppliers/Page';
+import Stock from './views/stock/Main';
+import StockDelivery from './views/laundry-app/stock/Delivery';
 import WorkOrders from './views/work-orders/Main';
 import WorkOrderPage from './views/work-orders/Page';
 import Settings from './views/Settings';
@@ -169,6 +171,7 @@ function App() {
               <Route path="vendors/:id" element={<VendorPage />} />
               <Route path="suppliers" element={<Suppliers />} />
               <Route path="suppliers/:id" element={<SupplierPage />} />
+              <Route path="stock" element={<Stock />} />
               <Route path="work-orders" element={<WorkOrders />} />
               <Route path="work-orders/:id" element={<WorkOrderPage />} />
               <Route path="machines" element={<Machines />} />
@@ -204,6 +207,7 @@ function App() {
               <Route path="laundry-app/:staffId/work-orders/:orderId" element={<AppBatches />} />
               <Route path="laundry-app/:staffId/batches" element={<AppBatches />} />
               <Route path="laundry-app/:staffId/machines" element={<MachineChoice />} />
+              <Route path="laundry-app/:staffId/stock-delivery" element={<StockDelivery />} />
               <Route path="laundry-app/:staffId/timeclock" element={<LaundryTimeclock />} />
               <Route path="laundry-app/:staffId/messages" element={<AppMessages />} />
               <Route path="laundry-app/:staffId/messages/new" element={<NewAppConversation />} />

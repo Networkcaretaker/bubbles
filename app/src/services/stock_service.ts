@@ -3,7 +3,8 @@ import { AppError, createCrudService } from './firebase/crud';
 import type { NewRecord, RecordChanges } from './firebase/crud';
 import { assertNotInUse } from './firebase/usage';
 import { USED_BY } from './relationships';
-import type { ProductBrand, SupplierPrice } from '../types/stock_interface';
+import type { ProductBrand, StockCount, StockDelivery, SupplierPrice } from '../types/stock_interface';
+import { lineIds } from '../functions/stock_functions';
 
 // Brands and packs of products (James, 2026-12-13)
 const brandBase = createCrudService<ProductBrand>('product-brands', { label: 'brand', sort: [orderBy('brand')] });
@@ -38,4 +39,31 @@ export const supplierPriceService = {
   ...priceBase,
   create: (data: NewRecord<SupplierPrice>) => priceBase.create(checkedPrice(data)),
   update: (id: string, changes: RecordChanges<SupplierPrice>) => priceBase.update(id, checkedPrice(changes)),
+};
+
+// Deliveries and stock takes (James, 2026-12-13); their id lists are kept in step with the lines
+const deliveryBase = createCrudService<StockDelivery>('stock-deliveries', { label: 'delivery', sort: [orderBy('date', 'desc')] });
+
+function checkedLines<T extends { lines?: { packs: number }[] }>(data: T, what: string): T {
+  if (data.lines !== undefined && !data.lines.some((line) => line.packs > 0)) throw new AppError(`Add at least one brand to the ${what}.`, 'invalid-argument');
+  if (data.lines?.some((line) => !(line.packs >= 0))) throw new AppError('Packs must be 0 or more.', 'invalid-argument');
+  return data.lines ? { ...data, ...lineIds(data.lines as unknown as { productId: string; brandId: string }[]) } : data;
+}
+
+export const deliveryService = {
+  ...deliveryBase,
+  create: (data: Omit<NewRecord<StockDelivery>, 'productIds' | 'brandIds'>) =>
+    deliveryBase.create(checkedLines({ ...data, productIds: [], brandIds: [] }, 'delivery')),
+  update: (id: string, changes: RecordChanges<StockDelivery>) => deliveryBase.update(id, checkedLines(changes, 'delivery')),
+};
+
+const countBase = createCrudService<StockCount>('stock-counts', { label: 'stock take', sort: [orderBy('countedAt', 'desc')] });
+
+export const stockCountService = {
+  ...countBase,
+  // Every brand of each counted product is in the lines (0 when none), so only products need checking
+  create: (data: Omit<NewRecord<StockCount>, 'brandIds'>) => {
+    if (!data.productIds.length) throw new AppError('Count at least one product.', 'invalid-argument');
+    return countBase.create({ ...data, brandIds: [...new Set(data.lines.map((line) => line.brandId))] });
+  },
 };

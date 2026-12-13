@@ -35,6 +35,18 @@ export const updates: UpdateDay[] = [
         area: 'Setup',
         text: 'Supplier page → Prices: what the supplier charges for one pack of each brand, without IVA, and from which day. Each shows the cost per litre, kilo or capsule and the change from their last price. A new price doesn’t overwrite the old one: History lists every price they’ve charged, for comparing over time. A price entered by mistake can be fixed or deleted there.',
       },
+      {
+        area: 'Stock',
+        text: 'New Work → Stock: how much of each product we have, worked out from the last stock take, plus the deliveries since, minus what washing has used since (the amounts recorded on each wash). Usage comes off the oldest delivery first, as in the laundry, so each product shows what’s left of each brand, about how many days it will last, and what it’s worth. Products at or under their reorder level show as Low, first in the list and on the home page. Record a delivery (supplier, invoice, packs of each brand and the price per pack, filled in from the supplier’s prices; a different price can be saved as their new price) or a stock take (packs of each brand on the shelf, part packs too, next to what the app expects) from the Stock page. A wash with no amount, or one in another unit, is listed so it can be put right.',
+      },
+      {
+        area: 'Products',
+        text: 'Product page → Stock: what’s on the shelf, delivery by delivery in the order they’ll be used, what was used since the last stock take, a reorder level, and a stock take for just this product. Supplier pages list their deliveries, and one can be recorded there too.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Delivery in: staff record products arriving. Choose the supplier, tap in how many packs of each brand came (the brands that supplier sells first, the others under Other brands), check, add the delivery note number if there is one, and Save. It’s saved with today’s date and who took it in, at the supplier’s current prices, and the stock goes up straight away.',
+      },
     ],
   },
   {

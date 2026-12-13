@@ -113,6 +113,17 @@ export const processStepService = {
     return processStepService.update(id, { endedAt });
   },
 
+  // Steps started after a moment (ISO), for the stock: what washing used (James, 2026-12-13). One range on one field,
+  // so no extra index is needed.
+  async getSince(startedAfter: string): Promise<ProcessStep[]> {
+    try {
+      const snapshot = await getDocs(query(collection(db, 'process-steps'), where('startedAt', '>', startedAfter)));
+      return snapshot.docs.map((snap) => ({ ...snap.data(), id: snap.id }) as ProcessStep);
+    } catch (error) {
+      throw friendlyError('load what washing used', error);
+    }
+  },
+
   // Steps still running (not finished), newest first
   runningQuery: () => query(collection(db, 'process-steps'), where('endedAt', '==', null)),
 

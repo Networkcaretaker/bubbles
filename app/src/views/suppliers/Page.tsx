@@ -18,6 +18,7 @@ import { confirmDialog } from '../../stores/confirmStore';
 import { SupplierContactForm, SupplierDetailsForm, SupplierUsualForm } from './Form';
 import { useSectionEditing } from '../../hooks/useSectionEditing';
 import { PricesSection } from './PricesSection';
+import { DeliveriesSection } from './DeliveriesSection';
 
 type EditingSection = 'details' | 'contact' | 'usual';
 
@@ -175,6 +176,9 @@ export default function Page() {
 
       {/* What they charge, with the history */}
       <PricesSection supplier={supplier} />
+
+      {/* What came in from them */}
+      <DeliveriesSection supplier={supplier} />
 
       <NotesSection collection="suppliers" record={supplier} placeholder="e.g. Order by Wednesday for Friday delivery" />
 

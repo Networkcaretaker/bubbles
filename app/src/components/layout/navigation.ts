@@ -34,6 +34,7 @@ import {
   CalendarClock,
   UserRoundCog,
   Store,
+  Warehouse,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -67,6 +68,7 @@ export const navigation: NavGroup[] = [
       { name: 'Machines', href: '/machines', icon: Gauge, pinned: true },
       { name: 'Logistics', href: '/trips', icon: Route },
       { name: 'Outsourcing', href: '/outsourcing', icon: Truck },
+      { name: 'Stock', href: '/stock', icon: Warehouse },
     ],
   },
   {

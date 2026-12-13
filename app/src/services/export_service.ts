@@ -22,6 +22,8 @@ export const EXPORTABLE_COLLECTIONS = [
   'suppliers',
   'product-brands',
   'supplier-prices',
+  'stock-deliveries',
+  'stock-counts',
   'process-steps',
   'label-designs',
   'packages',
