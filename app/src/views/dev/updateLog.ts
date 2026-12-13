@@ -16,6 +16,22 @@ export const updates: UpdateDay[] = [
     date: '2026-12-13',
     items: [
       {
+        area: 'Stock',
+        text: 'Work → Stock: the search and filter panel now has a Type filter (detergent, softener, bleach…), next to the Stock filter.',
+      },
+      {
+        area: 'Client App',
+        text: 'Client App → Laundry Tracker (was “Where’s My Laundry?”) is now live. It lists the client’s active orders with their status, soonest due first. Opening an order shows its details (received, due, ready), a progress bar of its steps, and the items counted so far. Batches are not shown.',
+      },
+      {
+        area: 'Client App',
+        text: 'Client App → Client Jobs is now live. It lists the client’s jobs in three groups: Pending (new jobs waiting for their first order), With active orders and No active orders. New job adds one with just its name and type, saved as Pending; no order is made. A Pending job has a Delete job button; once it has an order it can’t be deleted. Opening a job lists all of its work orders, active first, then completed ones, newest first. Opening an order shows the same page as the Laundry Tracker for now; more details will be added later.',
+      },
+      {
+        area: 'Client App',
+        text: 'Client App dashboard: Client Jobs and Laundry Tracker now come first, above the sections still to come. Both are also in the menu (and the phone’s bottom bar), under Client Dashboard.',
+      },
+      {
         area: 'Machines',
         text: 'Machine page → Servicing: Done by now lists only In-house and vendors of type Machine service & repair. A record already done by another vendor keeps it.',
       },

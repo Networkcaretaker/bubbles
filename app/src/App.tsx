@@ -77,6 +77,11 @@ import StaffList from './views/staff/Main';
 import StaffPage from './views/staff/Page';
 import ClientPicker from './views/client-app/Picker';
 import ClientDashboard from './views/client-app/Dashboard';
+import ClientTracker from './views/client-app/Tracker';
+import ClientTrackerOrder from './views/client-app/TrackerOrder';
+import ClientAppJobs from './views/client-app/Jobs';
+import ClientNewJob from './views/client-app/NewJob';
+import ClientJobOrders from './views/client-app/JobOrders';
 import StaffPicker from './views/laundry-app/Picker';
 import StaffDashboard from './views/laundry-app/Dashboard';
 import MachineChoice from './views/laundry-app/Machines';
@@ -195,6 +200,12 @@ function App() {
               {/* Client app and Laundry app (Feature Phase 9): pick who, then the app's pages under their id */}
               <Route path="client-app" element={<ClientPicker />} />
               <Route path="client-app/:clientId" element={<ClientDashboard />} />
+              <Route path="client-app/:clientId/tracker" element={<ClientTracker />} />
+              <Route path="client-app/:clientId/tracker/:orderId" element={<ClientTrackerOrder />} />
+              <Route path="client-app/:clientId/jobs" element={<ClientAppJobs />} />
+              <Route path="client-app/:clientId/jobs/new" element={<ClientNewJob />} />
+              <Route path="client-app/:clientId/jobs/:jobId" element={<ClientJobOrders />} />
+              <Route path="client-app/:clientId/jobs/:jobId/orders/:orderId" element={<ClientTrackerOrder />} />
               <Route path="laundry-app" element={<StaffPicker />} />
               <Route path="laundry-app/:staffId" element={<StaffDashboard />} />
               {/* Records in the app's style (James, 2026-12-06): Clients → Client Jobs → Work Orders → Batches, each a step

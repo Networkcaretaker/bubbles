@@ -1,5 +1,5 @@
 import { matchPath } from 'react-router-dom';
-import { Briefcase, Building2, ClipboardList, Clock, LayoutDashboard, Layers, MessagesSquare, Package, PackageOpen, SearchCheck, Shirt, WashingMachine, Wind } from 'lucide-react';
+import { Briefcase, Building2, ClipboardList, Clock, LayoutDashboard, Layers, MapPin, MessagesSquare, Package, PackageOpen, SearchCheck, Shirt, WashingMachine, Wind } from 'lucide-react';
 import type { NavGroup, NavItem } from './navigation';
 
 // Laundry app and Client app (Feature Phase 9). Inside an app (/client-app/{clientId}…, /laundry-app/{staffId}…) the
@@ -24,6 +24,7 @@ export function appContext(pathname: string): AppContext | null {
   const client = matchPath({ path: '/client-app/:id', end: false }, pathname);
   if (client?.params.id) {
     const base = `/client-app/${client.params.id}`;
+    // Built so far (James, 2026-12-13): Client Jobs, then Laundry Tracker. None pinned, so all three are in the phone's bar
     return withItems({
       app: 'client',
       id: client.params.id,
@@ -35,7 +36,8 @@ export function appContext(pathname: string): AppContext | null {
         {
           items: [
             { name: 'Client Dashboard', href: base, icon: LayoutDashboard },
-            { name: 'Client Jobs', href: `${base}/jobs`, icon: Briefcase, soon: true },
+            { name: 'Client Jobs', href: `${base}/jobs`, icon: Briefcase },
+            { name: 'Laundry Tracker', href: `${base}/tracker`, icon: MapPin },
           ],
         },
       ],

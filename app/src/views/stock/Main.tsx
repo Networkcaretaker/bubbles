@@ -23,7 +23,8 @@ import { matchesSearch } from '../../lib/search';
 import { formatEuro } from '../../functions/catalog_functions';
 import { formatStock, leftByBrand } from '../../functions/stock_functions';
 import type { ProductStock } from '../../functions/stock_functions';
-import type { Product } from '../../types/product_interface';
+import type { Product, ProductType } from '../../types/product_interface';
+import { PRODUCT_TYPE_OPTIONS, productTypeLabel } from '../../functions/washing_functions';
 import type { ProductBrand } from '../../types/stock_interface';
 import Card from './Card';
 import { AddToListForm } from './AddToListForm';
@@ -53,8 +54,8 @@ export default function Main() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const { view, setView, views } = useListView('stock');
   const table = useTableColumns('stock');
-  const filters = useUrlFilters(['q', 'level']);
-  const { q: search, level } = filters.values;
+  const filters = useUrlFilters(['q', 'type', 'level']);
+  const { q: search, type, level } = filters.values;
 
   // Active products that have brands or stock, Low first
   const rows: Row[] = stock.products
@@ -66,8 +67,9 @@ export default function Main() {
   const brandNames = (productId: string) => stock.brands.filter((brand) => brand.productId === productId).flatMap((brand) => [brand.brand, brand.pack]);
   const listFilter = (row: Row) =>
     matchesSearch(search, row.product.name, ...brandNames(row.product.id)) &&
+    (!type || row.product.type === type) &&
     (!level || (level === 'low' ? Boolean(row.stock?.low) : level === 'counted' ? Boolean(row.stock?.tracked) : !row.stock?.tracked));
-  const summary = [search && `“${search}”`, level && LEVEL_OPTIONS.find((option) => option.value === level)?.label].filter((part): part is string => Boolean(part));
+  const summary = [search && `“${search}”`, type && productTypeLabel(type as ProductType), level && LEVEL_OPTIONS.find((option) => option.value === level)?.label].filter((part): part is string => Boolean(part));
   const empty = <EmptyState icon={Warehouse} title="No stock yet" message="Add brands on each product’s page, then record a stock take or a delivery." />;
   const columns = tableColumns(stock.brands);
   const busy = panel !== null || adding !== null;
@@ -118,6 +120,9 @@ export default function Main() {
         <FilterPanel onClear={filters.clear} canClear={filters.active} footer={view === 'table' && <ColumnPicker choices={table.choices(columns)} onToggle={table.toggle} />}>
           <FilterField label="Search" wide>
             <Input compact type="search" placeholder="Product, brand or pack…" value={search} onChange={(e) => filters.set('q', e.target.value)} autoFocus />
+          </FilterField>
+          <FilterField label="Type">
+            <Select compact placeholder="All" options={PRODUCT_TYPE_OPTIONS} value={type} onChange={(e) => filters.set('type', e.target.value)} />
           </FilterField>
           <FilterField label="Stock">
             <Select compact placeholder="All" options={LEVEL_OPTIONS} value={level} onChange={(e) => filters.set('level', e.target.value)} />
