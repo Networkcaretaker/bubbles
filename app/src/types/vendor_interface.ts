@@ -2,7 +2,7 @@ import type { Note } from './note_interface';
 import type { Address, CreatedBy, PricingUnit, Timestamp } from './shared_interface';
 
 // Fixed in code; add new types here when needed
-export type VendorType = 'carpet-cleaner' | 'dry-cleaner' | 'alterations-repair' | 'specialist-cleaner' | 'supplier' | 'machine-service' | 'other';
+export type VendorType = 'carpet-cleaner' | 'dry-cleaner' | 'alterations-repair' | 'specialist-cleaner' | 'machine-service' | 'other';
 
 export type VendorStatus = 'active' | 'inactive';
 
@@ -20,7 +20,8 @@ export interface VendorPrice {
   cost: number;
 }
 
-// A company we send work to, e.g. a carpet cleaner. Stored in 'vendors'.
+// A company we send work to, e.g. a carpet cleaner, or that services our machines. Stored in 'vendors'. Where we buy
+// products are suppliers ('suppliers'); until 2026-12-13 they were vendors of type Supplier.
 export interface Vendor {
   id: string;
   name: string;

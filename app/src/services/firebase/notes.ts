@@ -9,6 +9,7 @@ const RECORD_TYPES: Record<string, string> = {
   'client-jobs': 'client job',
   contacts: 'contact',
   vendors: 'vendor',
+  suppliers: 'supplier',
   equipment: 'equipment',
   machines: 'machine',
   products: 'product',

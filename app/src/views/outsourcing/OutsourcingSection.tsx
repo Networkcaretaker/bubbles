@@ -376,7 +376,7 @@ function RecordForm({ initial, batch, vendors, services, outsourced, onSubmit, o
       <Field label="Vendor" required error={error} hint={vendor?.turnaroundDays ? `Usually ${plural(vendor.turnaroundDays, 'day')}` : undefined}>
         <Select
           placeholder="Choose a vendor…"
-          options={vendors.filter((v) => (v.status !== 'inactive' && v.type !== 'supplier') || v.id === vendorId).map((v) => ({ value: v.id, label: v.name }))}
+          options={vendors.filter((v) => (v.status !== 'inactive' && v.type !== 'machine-service') || v.id === vendorId).map((v) => ({ value: v.id, label: v.name }))}
           value={vendorId}
           onChange={(e) => chooseVendor(e.target.value)}
         />

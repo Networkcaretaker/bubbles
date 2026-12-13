@@ -19,6 +19,7 @@ export const EXPORTABLE_COLLECTIONS = [
   'products',
   'wash-programs',
   'vendors',
+  'suppliers',
   'process-steps',
   'label-designs',
   'packages',

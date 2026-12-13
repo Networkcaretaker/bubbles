@@ -14,7 +14,6 @@ export const VENDOR_TYPE_OPTIONS: { value: VendorType; label: string }[] = [
   { value: 'dry-cleaner', label: 'Dry cleaner' },
   { value: 'alterations-repair', label: 'Alterations & repair' },
   { value: 'specialist-cleaner', label: 'Specialist cleaner' },
-  { value: 'supplier', label: 'Supplier' },
   { value: 'machine-service', label: 'Machine service & repair' },
   { value: 'other', label: 'Other' },
 ];

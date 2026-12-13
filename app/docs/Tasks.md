@@ -122,6 +122,19 @@ The workflow spec is [workflow.md](workflow.md).
   - [x] Run the migration, 2026-12-13 (a machine per equipment, same id; rename the fields; backup first). Dry run 2026-12-12:
         9 equipment, 59 process steps, 3 packing-queue batches
   - [x] Deploy the functions (Auto Run reads 'machines'), 2026-12-13
+- [ ] Products, Suppliers and Stock (James, 2026-12-13). Products are unbranded (e.g. Oxi Blanco Gel); the brands
+      we buy are stock of a product, and any brand counts towards it, so recipes and washing only see the product
+  - [x] 1. Products: no brand or supplier (code)
+  - [x] 1. Run the migration, 2026-12-13: brand / supplier text into a note on each product (backup first):
+        11 products, 10 notes
+  - [x] 2. Suppliers collection, separate from vendors: details, contact info (with website), contacts (supplierId),
+        Usually (how we buy: shop / they deliver; payment), notes. No arrangements / services / outsourcing. The vendor
+        type Supplier is gone; machine service vendors aren't offered for outsourcing
+  - [x] 2. Rules deployed ('suppliers') and migration run, 2026-12-13: Mercadona and Eroski moved (same id), no contacts
+  - [ ] 3. Branded items under a product (brand, pack size in the product's unit); supplier prices for them, with
+        a price history
+  - [ ] 4. Stock: kept per delivery (brand, date, supplier, price). Washing takes the product's amount from the
+        oldest delivery first, so staff never pick a brand. Stock takes, low-stock level per product
 
 ## Later
 - [ ] Delivery zone filter on Client Jobs, so a zone's Client Jobs count (Delivery zones table) can link to them

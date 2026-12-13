@@ -118,4 +118,13 @@ export const contactHooks = {
       enabled: Boolean(vendorId),
     });
   },
+
+  // Contacts linked to one supplier. Refreshes automatically after any contact change.
+  useForSupplier(supplierId: string | undefined) {
+    return useQuery({
+      queryKey: ['contacts', 'supplier', supplierId ?? ''],
+      queryFn: () => contactService.getForSupplier(supplierId as string),
+      enabled: Boolean(supplierId),
+    });
+  },
 };

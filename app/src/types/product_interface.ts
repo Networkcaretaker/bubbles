@@ -17,16 +17,15 @@ export interface ProductAmount {
   unit: ProductUnit;
 }
 
-// Something used in washing, e.g. "Bio detergent". Stored in 'products'.
-// Just a list for now; stock and reordering come later.
+// Something used in washing, e.g. "Oxi Blanco Gel", without a brand (James, 2026-12-13). Stored in 'products'.
+// Brands, suppliers and stock come with the inventory: any brand of a product counts towards it. Until 2026-12-13
+// products had brand and supplier text; it was moved into a note.
 export interface Product {
   id: string;
   name: string;
   type: ProductType;
   status: ProductStatus;
   unit?: ProductUnit; // Its usual unit, filled in when it's added to a recipe or a step (can be changed there)
-  brand: string;
-  supplier: string;
   notes: Note[];
   timestamp?: Timestamp;
   createdBy?: CreatedBy;

@@ -3,16 +3,18 @@ import type { FormEvent } from 'react';
 import type { Contact, ContactLinkKind } from '../../types/contact_interface';
 import type { Client } from '../../types/client_interface';
 import type { Vendor } from '../../types/vendor_interface';
+import type { Supplier } from '../../types/supplier_interface';
 import type { Address } from '../../types/shared_interface';
 import { Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
 import { AddressFields } from '../../components/forms/AddressFields';
-import { contactLink, contactLinkKind, contactRoleOptionsFor } from '../../functions/client_functions';
+import { contactLink, contactLinkId, contactLinkKind, contactRoleOptionsFor } from '../../functions/client_functions';
 import type { SectionFormProps } from '../../components/ui/Form';
 import { isValidEmail } from '../../functions/shared_functions';
 
 export interface ContactLinkValues {
   clientId: string | null;
   vendorId: string | null;
+  supplierId: string | null;
   role: Contact['role'];
 }
 
@@ -26,10 +28,13 @@ export interface ContactFormValues extends ContactLinkValues {
 const LINK_KIND_OPTIONS: { value: ContactLinkKind; label: string }[] = [
   { value: 'client', label: 'Client' },
   { value: 'vendor', label: 'Vendor' },
+  { value: 'supplier', label: 'Supplier' },
 ];
 
-// Linked to (none / client / vendor) → which one → role there. Used by both contact forms.
-function LinkFields({ kind, setKind, linkId, setLinkId, role, setRole, clients, vendors }: {
+const LINK_KIND_LABEL: Record<ContactLinkKind, string> = { client: 'Client', vendor: 'Vendor', supplier: 'Supplier' };
+
+// Linked to (none / client / vendor / supplier) → which one → role there. Used by both contact forms.
+function LinkFields({ kind, setKind, linkId, setLinkId, role, setRole, clients, vendors, suppliers }: {
   kind: ContactLinkKind | '';
   setKind: (kind: ContactLinkKind | '') => void;
   linkId: string;
@@ -38,8 +43,9 @@ function LinkFields({ kind, setKind, linkId, setLinkId, role, setRole, clients, 
   setRole: (role: string) => void;
   clients: Client[];
   vendors: Vendor[];
+  suppliers: Supplier[];
 }) {
-  const choices = kind === 'client' ? clients : kind === 'vendor' ? vendors : [];
+  const choices = kind === 'client' ? clients : kind === 'vendor' ? vendors : kind === 'supplier' ? suppliers : [];
   return (
     <>
       <FieldRow>
@@ -56,7 +62,7 @@ function LinkFields({ kind, setKind, linkId, setLinkId, role, setRole, clients, 
           />
         </Field>
         {kind && (
-          <Field label={kind === 'client' ? 'Client' : 'Vendor'}>
+          <Field label={LINK_KIND_LABEL[kind]}>
             <Select
               placeholder="Choose…"
               options={choices.map((choice) => ({ value: choice.id, label: choice.name }))}
@@ -77,9 +83,10 @@ function LinkFields({ kind, setKind, linkId, setLinkId, role, setRole, clients, 
 
 interface FormProps {
   initial?: Partial<Contact>;
-  clients?: Client[]; // With vendors: show "Linked to". Leave both out when the link is fixed.
+  clients?: Client[]; // With vendors and suppliers: show "Linked to". Leave them out when the link is fixed.
   vendors?: Vendor[];
-  fixedLink?: { kind: ContactLinkKind; id: string }; // Link to this client or vendor without asking (only the role)
+  suppliers?: Supplier[];
+  fixedLink?: { kind: ContactLinkKind; id: string }; // Link to this client, vendor or supplier without asking (only the role)
   onSubmit: (values: ContactFormValues) => Promise<void>;
   onCancel: () => void;
   submitLabel?: string;
@@ -87,13 +94,13 @@ interface FormProps {
 }
 
 // New contact
-export default function Form({ initial, clients, vendors, fixedLink, onSubmit, onCancel, submitLabel = 'Save', submitting = false }: FormProps) {
+export default function Form({ initial, clients, vendors, suppliers, fixedLink, onSubmit, onCancel, submitLabel = 'Save', submitting = false }: FormProps) {
   const [name, setName] = useState(initial?.name ?? '');
   const [email, setEmail] = useState(initial?.email ?? '');
   const [phone, setPhone] = useState(initial?.phone ?? '');
   const [address, setAddress] = useState<Address>(initial?.address ?? {});
   const [kind, setKind] = useState<ContactLinkKind | ''>(fixedLink?.kind ?? (initial ? (contactLinkKind(initial) ?? '') : ''));
-  const [linkId, setLinkId] = useState(fixedLink?.id ?? initial?.clientId ?? initial?.vendorId ?? '');
+  const [linkId, setLinkId] = useState(fixedLink?.id ?? (initial ? (contactLinkId(initial) ?? '') : ''));
   const [role, setRole] = useState<string>(initial?.role ?? '');
   const [errors, setErrors] = useState<{ name?: string; email?: string }>({});
 
@@ -135,7 +142,7 @@ export default function Form({ initial, clients, vendors, fixedLink, onSubmit, o
           <Select placeholder="Choose…" options={contactRoleOptionsFor(fixedLink.kind)} value={role} onChange={(e) => setRole(e.target.value)} />
         </Field>
       ) : (
-        (clients || vendors) && (
+        (clients || vendors || suppliers) && (
           <LinkFields
             kind={kind}
             setKind={setKind}
@@ -145,6 +152,7 @@ export default function Form({ initial, clients, vendors, fixedLink, onSubmit, o
             setRole={setRole}
             clients={clients ?? []}
             vendors={vendors ?? []}
+            suppliers={suppliers ?? []}
           />
         )
       )}
@@ -158,10 +166,10 @@ export default function Form({ initial, clients, vendors, fixedLink, onSubmit, o
 
 // ---------- Contact page section forms ----------
 
-// "Linked to" section: nobody, a client or a vendor, and the contact's role there
-export function ContactLinkForm({ initial, clients, vendors, onSubmit, onCancel, submitting }: SectionFormProps<ContactLinkValues> & { clients: Client[]; vendors: Vendor[] }) {
+// "Linked to" section: nobody, a client, a vendor or a supplier, and the contact's role there
+export function ContactLinkForm({ initial, clients, vendors, suppliers, onSubmit, onCancel, submitting }: SectionFormProps<ContactLinkValues> & { clients: Client[]; vendors: Vendor[]; suppliers: Supplier[] }) {
   const [kind, setKind] = useState<ContactLinkKind | ''>(contactLinkKind(initial) ?? '');
-  const [linkId, setLinkId] = useState(initial.clientId ?? initial.vendorId ?? '');
+  const [linkId, setLinkId] = useState(contactLinkId(initial) ?? '');
   const [role, setRole] = useState<string>(initial.role ?? '');
 
   const handleSubmit = async (event: FormEvent) => {
@@ -180,6 +188,7 @@ export function ContactLinkForm({ initial, clients, vendors, onSubmit, onCancel,
         setRole={setRole}
         clients={clients}
         vendors={vendors}
+        suppliers={suppliers}
       />
       <FormActions onCancel={onCancel} submitting={submitting} />
     </form>

@@ -88,16 +88,27 @@ export const VENDOR_CONTACT_ROLE_OPTIONS: { value: VendorContactRole; label: str
 ];
 
 // The role list that fits what the contact is linked to
-export const contactRoleOptionsFor = (kind: ContactLinkKind) => (kind === 'vendor' ? VENDOR_CONTACT_ROLE_OPTIONS : CONTACT_ROLE_OPTIONS);
+export const contactRoleOptionsFor = (kind: ContactLinkKind) => (kind === 'client' ? CONTACT_ROLE_OPTIONS : VENDOR_CONTACT_ROLE_OPTIONS);
 
 // What a contact is linked to, or null when it isn't linked
-export const contactLinkKind = (contact: Pick<Contact, 'clientId' | 'vendorId'>): ContactLinkKind | null =>
-  contact.clientId ? 'client' : contact.vendorId ? 'vendor' : null;
+export const contactLinkKind = (contact: Pick<Contact, 'clientId' | 'vendorId' | 'supplierId'>): ContactLinkKind | null =>
+  contact.clientId ? 'client' : contact.vendorId ? 'vendor' : contact.supplierId ? 'supplier' : null;
 
-// The fields that link a contact to one client or vendor (clearing the other), or to nothing
+// The id of whoever the contact is linked to, or null
+export const contactLinkId = (contact: Pick<Contact, 'clientId' | 'vendorId' | 'supplierId'>) =>
+  contact.clientId || contact.vendorId || contact.supplierId || null;
+
+// The page of whoever the contact is linked to, or undefined
+export function contactLinkPage(contact: Pick<Contact, 'clientId' | 'vendorId' | 'supplierId'>): string | undefined {
+  const kind = contactLinkKind(contact);
+  return kind ? `/${kind}s/${contactLinkId(contact)}` : undefined;
+}
+
+// The fields that link a contact to one client, vendor or supplier (clearing the others), or to nothing
 export const contactLink = (kind: ContactLinkKind | null, id: string | null, role: Contact['role']) => ({
   clientId: kind === 'client' ? id : null,
   vendorId: kind === 'vendor' ? id : null,
+  supplierId: kind === 'supplier' ? id : null,
   role: kind && id ? (role ?? 'other') : null,
 });
 

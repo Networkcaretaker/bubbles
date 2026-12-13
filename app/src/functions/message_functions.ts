@@ -8,6 +8,7 @@ import {
   FlaskConical,
   Gauge,
   Handshake,
+  Store,
   Layers,
   Layers2,
   Map as MapIcon,
@@ -86,6 +87,7 @@ export const LINK_SECTIONS: LinkSection[] = [
   { collection: 'wash-programs', name: 'Wash recipe', plural: 'Wash recipes', icon: Droplets, label: () => undefined },
   { collection: 'delivery-zones', name: 'Delivery zone', plural: 'Delivery zones', icon: MapIcon, label: () => undefined },
   { collection: 'vendors', name: 'Vendor', plural: 'Vendors', icon: Handshake, label: () => undefined },
+  { collection: 'suppliers', name: 'Supplier', plural: 'Suppliers', icon: Store, label: () => undefined },
 ];
 
 export const linkSection = (collection: string) => LINK_SECTIONS.find((section) => section.collection === collection);

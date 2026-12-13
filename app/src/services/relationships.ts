@@ -64,6 +64,7 @@ export const USED_BY: Record<string, UsageCheck[]> = {
     { collection: 'outsourcing', field: 'vendorId', label: 'outsourcing record' },
     { collection: 'machine-services', field: 'vendorId', label: 'machine service record' },
   ],
+  suppliers: [], // Their prices and deliveries come with the stock (James, 2026-12-13)
   products: [
     { collection: 'wash-programs', field: 'productIds', contains: true, label: 'wash recipe' },
     { collection: 'process-steps', field: 'productIds', contains: true, label: 'process step' },
@@ -78,5 +79,5 @@ export const USED_BY: Record<string, UsageCheck[]> = {
 
 // Not listed because deleting them is fine:
 // - contacts: nothing points at a contact
-// - Deleting a vendor unlinks its contacts (like clients), so contacts don't block it.
+// - Deleting a vendor or a supplier unlinks its contacts (like clients), so contacts don't block it.
 // Deleting a client also unlinks its contacts and deletes its client jobs (if no work orders use them).

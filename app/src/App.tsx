@@ -42,6 +42,8 @@ import DeliveryZones from './views/delivery-zones/Main';
 import DeliveryZonePage from './views/delivery-zones/Page';
 import Vendors from './views/vendors/Main';
 import VendorPage from './views/vendors/Page';
+import Suppliers from './views/suppliers/Main';
+import SupplierPage from './views/suppliers/Page';
 import WorkOrders from './views/work-orders/Main';
 import WorkOrderPage from './views/work-orders/Page';
 import Settings from './views/Settings';
@@ -165,6 +167,8 @@ function App() {
               <Route path="delivery-zones/:id" element={<DeliveryZonePage />} />
               <Route path="vendors" element={<Vendors />} />
               <Route path="vendors/:id" element={<VendorPage />} />
+              <Route path="suppliers" element={<Suppliers />} />
+              <Route path="suppliers/:id" element={<SupplierPage />} />
               <Route path="work-orders" element={<WorkOrders />} />
               <Route path="work-orders/:id" element={<WorkOrderPage />} />
               <Route path="machines" element={<Machines />} />

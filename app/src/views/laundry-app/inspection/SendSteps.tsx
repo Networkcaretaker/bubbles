@@ -85,7 +85,7 @@ export function SendSteps({ batch, order, clientJob, clientName, busy = false, o
   const available = vendor ? vendorServiceIds(vendor, services) : [];
   const chosenServices = serviceIds ?? outsourced.filter((id) => available.includes(id));
   const goingDay = now ? today : goingOutDate;
-  const shownVendors = vendors.filter((entry) => entry.status !== 'inactive' && entry.type !== 'supplier').sort((a, b) => Number(b.id === suggested) - Number(a.id === suggested) || a.name.localeCompare(b.name));
+  const shownVendors = vendors.filter((entry) => entry.status !== 'inactive' && entry.type !== 'machine-service').sort((a, b) => Number(b.id === suggested) - Number(a.id === suggested) || a.name.localeCompare(b.name));
   const shownServices = services.filter((service) => available.includes(service.id) && (service.status !== 'inactive' || chosenServices.includes(service.id)));
   const turnaround = turnaroundFor(vendor, chosenServices, serviceById);
   const items = itemCount(batch.itemLines ?? []);

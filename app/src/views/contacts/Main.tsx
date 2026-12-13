@@ -15,27 +15,30 @@ import { ViewSwitcher } from '../../components/ui/ListView';
 import { useListView } from '../../hooks/useListView';
 import { useUrlFilters } from '../../hooks/useUrlFilters';
 import { useTableColumns } from '../../hooks/useTableColumns';
-import { contactRoleLabel } from '../../functions/client_functions';
+import { contactLinkPage, contactRoleLabel } from '../../functions/client_functions';
 import { EmptyState } from '../../components/ui/States';
 import { Input, Select } from '../../components/ui/Form';
 import { matchesSearch } from '../../lib/search';
 import { clientHooks, contactHooks } from '../../hooks/clientHooks';
 import { vendorHooks } from '../../hooks/vendorHooks';
+import { supplierHooks } from '../../hooks/supplierHooks';
 import type { Contact } from '../../types/contact_interface';
 import { toast } from '../../stores/toastStore';
 import Card from './Card';
 import Form from './Form';
 import type { ContactFormValues } from './Form';
 
-// Special values for the "Linked to" filter; anything else is one client's or vendor's id
+// Special values for the "Linked to" filter; anything else is one client's, vendor's or supplier's id
 const NOT_LINKED = '__none';
 const ANY_CLIENT = '__clients';
 const ANY_VENDOR = '__vendors';
+const ANY_SUPPLIER = '__suppliers';
 
 export default function Main() {
   const contacts = contactHooks.useList();
   const { data: clients = [] } = clientHooks.useList();
   const { data: vendors = [] } = vendorHooks.useList();
+  const { data: suppliers = [] } = supplierHooks.useList();
   const createContact = contactHooks.useCreate();
 
   // Filters live in the address and stay applied when the panel closes; they show under the title
@@ -51,8 +54,15 @@ export default function Main() {
 
   const clientNames = useMemo(() => new Map(clients.map((client) => [client.id, client.name])), [clients]);
   const vendorNames = useMemo(() => new Map(vendors.map((vendor) => [vendor.id, vendor.name])), [vendors]);
+  const supplierNames = useMemo(() => new Map(suppliers.map((supplier) => [supplier.id, supplier.name])), [suppliers]);
   const linkedName = (contact: Contact) =>
-    contact.clientId ? clientNames.get(contact.clientId) : contact.vendorId ? vendorNames.get(contact.vendorId) : undefined;
+    contact.clientId
+      ? clientNames.get(contact.clientId)
+      : contact.vendorId
+        ? vendorNames.get(contact.vendorId)
+        : contact.supplierId
+          ? supplierNames.get(contact.supplierId)
+          : undefined;
 
   const linkLabel = (value: string) => {
     switch (value) {
@@ -62,8 +72,10 @@ export default function Main() {
         return 'Any client';
       case ANY_VENDOR:
         return 'Any vendor';
+      case ANY_SUPPLIER:
+        return 'Any supplier';
       default:
-        return clientNames.get(value) ?? vendorNames.get(value) ?? 'Linked';
+        return clientNames.get(value) ?? vendorNames.get(value) ?? supplierNames.get(value) ?? 'Linked';
     }
   };
   const summary = [search && `“${search}”`, linkFilter && linkLabel(linkFilter)].filter((part): part is string => Boolean(part));
@@ -83,13 +95,15 @@ export default function Main() {
       case '':
         return true;
       case NOT_LINKED:
-        return !contact.clientId && !contact.vendorId;
+        return !contact.clientId && !contact.vendorId && !contact.supplierId;
       case ANY_CLIENT:
         return Boolean(contact.clientId);
       case ANY_VENDOR:
         return Boolean(contact.vendorId);
+      case ANY_SUPPLIER:
+        return Boolean(contact.supplierId);
       default:
-        return contact.clientId === linkFilter || contact.vendorId === linkFilter;
+        return contact.clientId === linkFilter || contact.vendorId === linkFilter || contact.supplierId === linkFilter;
     }
   };
 
@@ -128,6 +142,7 @@ export default function Main() {
             <Form
               clients={clients}
               vendors={vendors}
+              suppliers={suppliers}
               onSubmit={handleAdd}
               onCancel={() => setAdding(false)}
               submitLabel="Add contact"
@@ -162,8 +177,10 @@ export default function Main() {
                 { value: NOT_LINKED, label: 'Not linked' },
                 { value: ANY_CLIENT, label: 'Any client' },
                 { value: ANY_VENDOR, label: 'Any vendor' },
+                { value: ANY_SUPPLIER, label: 'Any supplier' },
                 ...clients.map((client) => ({ value: client.id, label: `Client · ${client.name}` })),
                 ...vendors.map((vendor) => ({ value: vendor.id, label: `Vendor · ${vendor.name}` })),
+                ...suppliers.map((supplier) => ({ value: supplier.id, label: `Supplier · ${supplier.name}` })),
               ]}
               value={linkFilter}
               onChange={(e) => filters.set('linked', e.target.value)}
@@ -216,7 +233,7 @@ export default function Main() {
   );
 }
 
-// Table view (desktop only): a row opens the contact; the parent (linked client or vendor) is a link of its own
+// Table view (desktop only): a row opens the contact; the parent (linked client, vendor or supplier) is a link of its own
 function tableColumns(linkedName: (contact: Contact) => string | undefined): TableColumn<Contact>[] {
   return [
     {
@@ -236,7 +253,7 @@ function tableColumns(linkedName: (contact: Contact) => string | undefined): Tab
       sortValue: (contact) => linkedName(contact),
       render: (contact) => {
         const name = linkedName(contact);
-        const page = contact.clientId ? `/clients/${contact.clientId}` : contact.vendorId ? `/vendors/${contact.vendorId}` : undefined;
+        const page = contactLinkPage(contact);
         if (!name || !page) return <span className="text-muted-300">Not linked</span>;
         return (
           <Link to={page} className={`-mx-2 ${cellLinkClass}`}>

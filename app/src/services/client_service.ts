@@ -140,6 +140,7 @@ export const clientService = {
           phone: contactValues.phone.trim(),
           clientId: clientRef.id,
           vendorId: null,
+          supplierId: null,
           notes: [],
           ...stamps,
         };

@@ -8,7 +8,7 @@ import { Button } from '../../components/ui/Button';
 import { IconButton } from '../../components/ui/IconButton';
 import { Field, FieldRow, Select } from '../../components/ui/Form';
 import { ErrorState, Spinner } from '../../components/ui/States';
-import { contactLink, contactRoleLabel, contactRoleOptionsFor } from '../../functions/client_functions';
+import { contactLink, contactLinkKind, contactRoleLabel, contactRoleOptionsFor } from '../../functions/client_functions';
 import { contactHooks } from '../../hooks/clientHooks';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
@@ -19,14 +19,15 @@ type Mode = 'view' | 'manage' | 'link' | 'new';
 
 interface LinkedContactsSectionProps {
   kind: ContactLinkKind; // Whose page this is
-  owner: { id: string; name: string }; // The client or vendor
+  owner: { id: string; name: string }; // The client, vendor or supplier
 }
 
-// A client's or vendor's contacts. The link is stored on each contact (clientId or vendorId, plus role).
+// A client's, vendor's or supplier's contacts. The link is stored on each contact (clientId, vendorId or supplierId, plus role).
 export default function LinkedContactsSection({ kind, owner }: LinkedContactsSectionProps) {
   const forClient = contactHooks.useForClient(kind === 'client' ? owner.id : undefined);
   const forVendor = contactHooks.useForVendor(kind === 'vendor' ? owner.id : undefined);
-  const linked = kind === 'client' ? forClient : forVendor;
+  const forSupplier = contactHooks.useForSupplier(kind === 'supplier' ? owner.id : undefined);
+  const linked = kind === 'client' ? forClient : kind === 'vendor' ? forVendor : forSupplier;
   const { data: allContacts = [] } = contactHooks.useList();
   const updateContact = contactHooks.useUpdate();
   const createContact = contactHooks.useCreate();
@@ -37,7 +38,7 @@ export default function LinkedContactsSection({ kind, owner }: LinkedContactsSec
   const [pickRole, setPickRole] = useState<string>('primary');
 
   // Only contacts that aren't linked to anyone can be linked here
-  const unlinked = allContacts.filter((contact) => !contact.clientId && !contact.vendorId);
+  const unlinked = allContacts.filter((contact) => !contactLinkKind(contact));
   const contacts = linked.data ?? [];
 
   const changeRole = async (id: string, role: Contact['role']) => {
@@ -149,7 +150,7 @@ export default function LinkedContactsSection({ kind, owner }: LinkedContactsSec
         </div>
       )}
       {mode === 'manage' && unlinked.length === 0 && (
-        <p className="text-muted-300">Every contact is already linked to a client or vendor, so only "New contact" is available.</p>
+        <p className="text-muted-300">Every contact is already linked to a client, vendor or supplier, so only "New contact" is available.</p>
       )}
 
       {/* Link an existing, unlinked contact */}
@@ -179,7 +180,7 @@ export default function LinkedContactsSection({ kind, owner }: LinkedContactsSec
         </div>
       )}
 
-      {/* Create a new contact for this client or vendor */}
+      {/* Create a new contact for this client, vendor or supplier */}
       {mode === 'new' && (
         <div className="rounded-lg border border-accent-500/30 bg-brand-900/30 p-3">
           <ContactForm

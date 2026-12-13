@@ -1,6 +1,6 @@
 
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Building2, Contact as ContactIcon, Handshake, Mail, MapPin, Phone, Trash2 } from 'lucide-react';
+import { ArrowLeft, Building2, Contact as ContactIcon, Handshake, Mail, MapPin, Phone, Store, Trash2 } from 'lucide-react';
 import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { CardAction, CardActions, DetailRow, Panel, Section } from '../../components/ui/Card';
@@ -13,6 +13,7 @@ import { contactRoleLabel, whatsappNumber } from '../../functions/client_functio
 import { formatAddress } from '../../functions/shared_functions';
 import { clientHooks, contactHooks } from '../../hooks/clientHooks';
 import { vendorHooks } from '../../hooks/vendorHooks';
+import { supplierHooks } from '../../hooks/supplierHooks';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 import { ContactDetailsForm, ContactLinkForm } from './Form';
@@ -28,8 +29,10 @@ export default function Page() {
   const contact = contactQuery.data;
   const { data: client } = clientHooks.useOne(contact?.clientId ?? undefined);
   const { data: vendor } = vendorHooks.useOne(contact?.vendorId ?? undefined);
+  const { data: supplier } = supplierHooks.useOne(contact?.supplierId ?? undefined);
   const { data: clients = [] } = clientHooks.useList();
   const { data: vendors = [] } = vendorHooks.useList();
+  const { data: suppliers = [] } = supplierHooks.useList();
   const updateContact = contactHooks.useUpdate();
   const removeContact = contactHooks.useRemove();
   const { editing, setEditing, editButton } = useSectionEditing<EditingSection>();
@@ -80,12 +83,14 @@ export default function Page() {
   };
 
   const whatsapp = whatsappNumber(contact.phone);
-  // Whoever the contact is linked to (a client or a vendor), for the summary and the "Linked to" section
+  // Whoever the contact is linked to (a client, a vendor or a supplier), for the summary and the "Linked to" section
   const linkedTo = client
     ? { name: client.name, to: `/clients/${client.id}`, icon: Building2 }
     : vendor
       ? { name: vendor.name, to: `/vendors/${vendor.id}`, icon: Handshake }
-      : null;
+      : supplier
+        ? { name: supplier.name, to: `/suppliers/${supplier.id}`, icon: Store }
+        : null;
 
   return (
     <BasePage
@@ -119,13 +124,14 @@ export default function Page() {
         </div>
       </Panel>
 
-      {/* Linked to a client or vendor, and role */}
+      {/* Linked to a client, vendor or supplier, and role */}
       <Section title="Linked to" actions={editButton('link', 'Change link or role')}>
         {editing === 'link' ? (
           <ContactLinkForm
-            initial={{ clientId: contact.clientId ?? null, vendorId: contact.vendorId ?? null, role: contact.role ?? null }}
+            initial={{ clientId: contact.clientId ?? null, vendorId: contact.vendorId ?? null, supplierId: contact.supplierId ?? null, role: contact.role ?? null }}
             clients={clients}
             vendors={vendors}
+            suppliers={suppliers}
             onSubmit={(values) => save(values, 'Link and role saved')}
             onCancel={() => setEditing(null)}
             submitting={updateContact.isPending}
@@ -137,7 +143,7 @@ export default function Page() {
             {contact.role && <span className="text-muted-300">· {contactRoleLabel(contact.role)}</span>}
           </Link>
         ) : (
-          <p className="text-muted-300">Not linked to a client or vendor. Use the pencil to choose one.</p>
+          <p className="text-muted-300">Not linked to a client, vendor or supplier. Use the pencil to choose one.</p>
         )}
       </Section>
 

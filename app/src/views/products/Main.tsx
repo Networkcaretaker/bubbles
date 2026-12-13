@@ -20,7 +20,7 @@ import { DataList } from '../../components/ui/DataList';
 import { EmptyState } from '../../components/ui/States';
 import { Input, Select } from '../../components/ui/Form';
 import { matchesSearch } from '../../lib/search';
-import { DEFAULT_PRODUCT_UNIT, PRODUCT_TYPE_OPTIONS, productTypeLabel } from '../../functions/washing_functions';
+import { DEFAULT_PRODUCT_UNIT, PRODUCT_TYPE_OPTIONS, productTypeLabel, productUnitLabel } from '../../functions/washing_functions';
 import { STATUS_OPTIONS } from '../../functions/catalog_functions';
 import { productHooks } from '../../hooks/washingHooks';
 import { toast } from '../../stores/toastStore';
@@ -62,7 +62,7 @@ export default function Main() {
   ].filter((part): part is string => Boolean(part));
 
   const listFilter = (product: Product) =>
-    matchesSearch(search, product.name, product.brand, product.supplier, productTypeLabel(product.type)) &&
+    matchesSearch(search, product.name, productTypeLabel(product.type)) &&
     (!type || product.type === type) &&
     (!status || product.status === status);
   const empty = <EmptyState icon={FlaskConical} title="No products yet" message="Add a product with the + button at the top." />;
@@ -95,7 +95,7 @@ export default function Main() {
           <div className="space-y-3">
             <p className="text-lg font-bold text-white">New product</p>
             <ProductDetailsForm
-              initial={{ name: '', type: 'detergent', status: 'active', unit: DEFAULT_PRODUCT_UNIT, brand: '', supplier: '' }}
+              initial={{ name: '', type: 'detergent', status: 'active', unit: DEFAULT_PRODUCT_UNIT }}
               onSubmit={handleAdd}
               onCancel={() => setAdding(false)}
               submitLabel="Add product"
@@ -113,7 +113,7 @@ export default function Main() {
           footer={view === 'table' && <ColumnPicker choices={table.choices(columns)} onToggle={table.toggle} />}
         >
           <FilterField label="Search" wide>
-            <Input compact type="search" placeholder="Name, brand or supplier…" value={search} onChange={(e) => filters.set('q', e.target.value)} autoFocus />
+            <Input compact type="search" placeholder="Name or type…" value={search} onChange={(e) => filters.set('q', e.target.value)} autoFocus />
           </FilterField>
           <FilterField label="Type">
             <Select compact placeholder="All" options={PRODUCT_TYPE_OPTIONS} value={type} onChange={(e) => filters.set('type', e.target.value)} />
@@ -182,8 +182,7 @@ function tableColumns(): TableColumn<Product>[] {
       ),
     },
     { key: 'type', header: 'Type', sortValue: (product) => productTypeLabel(product.type), render: (product) => productTypeLabel(product.type) },
-    { key: 'brand', header: 'Brand', sortValue: (product) => product.brand, render: (product) => product.brand || <span className="text-muted-300">–</span> },
-    { key: 'supplier', header: 'Supplier', sortValue: (product) => product.supplier, render: (product) => product.supplier || <span className="text-muted-300">–</span> },
+    { key: 'unit', header: 'Unit', sortValue: (product) => product.unit ?? '', render: (product) => (product.unit ? productUnitLabel(product.unit) : <span className="text-muted-300">–</span>) },
     {
       key: 'status',
       header: 'Status',

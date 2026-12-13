@@ -83,8 +83,6 @@ export default function Page() {
     type: product.type,
     status: product.status,
     unit: product.unit ?? DEFAULT_PRODUCT_UNIT,
-    brand: product.brand ?? '',
-    supplier: product.supplier ?? '',
   };
 
   // Copy: a new product with these details (editable). Notes stay with the original.
@@ -142,7 +140,7 @@ export default function Page() {
           <div className="min-w-0 flex-1">
             <p className="truncate text-lg font-bold text-white">{product.name}</p>
             <p className="truncate text-xs font-medium text-accent-300">
-              {[productTypeLabel(product.type), product.brand].filter(Boolean).join(' · ')}
+              {productTypeLabel(product.type)}
             </p>
           </div>
           <Badge tone={active ? 'success' : 'muted'}>{active ? 'Active' : 'Inactive'}</Badge>
@@ -168,12 +166,6 @@ export default function Page() {
             </p>
             <p>
               <span className="text-muted-300">Usual unit:</span> {product.unit ? productUnitLabel(product.unit) : <NotSet />}
-            </p>
-            <p>
-              <span className="text-muted-300">Brand:</span> {product.brand || <NotSet />}
-            </p>
-            <p>
-              <span className="text-muted-300">Supplier:</span> {product.supplier || <NotSet />}
             </p>
           </>
         )}

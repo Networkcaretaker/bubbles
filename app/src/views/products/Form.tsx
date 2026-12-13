@@ -5,15 +5,13 @@ import { Field, FieldRow, FormActions, Input, Select } from '../../components/ui
 import { PRODUCT_TYPE_OPTIONS, PRODUCT_UNIT_OPTIONS } from '../../functions/washing_functions';
 import { STATUS_OPTIONS } from '../../functions/catalog_functions';
 
-// ---------- Details: name, type, status, usual unit, brand, supplier (also used to add and copy a product) ----------
+// ---------- Details: name, type, status, usual unit (also used to add and copy a product). No brand: see Product ----------
 
 export interface ProductDetailsValues {
   name: string;
   type: ProductType;
   status: ProductStatus;
   unit: ProductUnit;
-  brand: string;
-  supplier: string;
 }
 
 interface ProductDetailsFormProps {
@@ -31,15 +29,15 @@ export function ProductDetailsForm({ initial, onSubmit, onCancel, submitLabel = 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (!values.name.trim()) {
-      setNameError('Enter a name, e.g. Bio detergent');
+      setNameError('Enter a name, e.g. Oxi Blanco Gel');
       return;
     }
-    await onSubmit({ ...values, name: values.name.trim(), brand: values.brand.trim(), supplier: values.supplier.trim() });
+    await onSubmit({ ...values, name: values.name.trim() });
   };
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-3">
-      <Field label="Name" required error={nameError}>
+      <Field label="Name" required error={nameError} hint="What it is, without the brand. Brands come with the stock">
         <Input value={values.name} onChange={(e) => setValues({ ...values, name: e.target.value })} aria-invalid={Boolean(nameError)} />
       </Field>
       <FieldRow>
@@ -53,14 +51,6 @@ export function ProductDetailsForm({ initial, onSubmit, onCancel, submitLabel = 
       <Field label="Usual unit" hint="Filled in when it's added to a wash recipe or a step; can be changed there">
         <Select options={PRODUCT_UNIT_OPTIONS} value={values.unit} onChange={(e) => setValues({ ...values, unit: e.target.value as ProductUnit })} />
       </Field>
-      <FieldRow>
-        <Field label="Brand">
-          <Input value={values.brand} onChange={(e) => setValues({ ...values, brand: e.target.value })} />
-        </Field>
-        <Field label="Supplier">
-          <Input value={values.supplier} onChange={(e) => setValues({ ...values, supplier: e.target.value })} />
-        </Field>
-      </FieldRow>
       <FormActions onCancel={onCancel} submitting={submitting} submitLabel={submitLabel} />
     </form>
   );

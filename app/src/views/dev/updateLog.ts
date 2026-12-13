@@ -19,6 +19,14 @@ export const updates: UpdateDay[] = [
         area: 'Machines',
         text: 'Machine page → Servicing: Done by now lists only In-house and vendors of type Machine service & repair. A record already done by another vendor keeps it.',
       },
+      {
+        area: 'Products',
+        text: 'Products are now what we use, without a brand, e.g. Oxi Blanco Gel: Brand and Supplier have gone from a product’s details, the Products list and its search. The brand and supplier each product had are kept in a note on it. Brands, suppliers and stock come next: any brand we buy of a product will count towards that product’s stock, so wash recipes only need the product.',
+      },
+      {
+        area: 'Setup',
+        text: 'New Setup → Suppliers, under Vendors: where we buy products, from a supermarket to a company that delivers. A supplier has its details and NIF, phone, email, website and address, its contacts (the people there, e.g. a sales rep), how we usually buy (we go to the shop, or they deliver) and pay, and notes. Mercadona and Eroski, which were vendors of type Supplier, moved across; that vendor type is gone, so Vendors are only who we send work to or who services the machines. Contacts can now be linked to a supplier too. Their prices come with the stock.',
+      },
     ],
   },
   {
