@@ -22,6 +22,7 @@ import { Input, Select } from '../../components/ui/Form';
 import { matchesSearch } from '../../lib/search';
 import { DEFAULT_PRODUCT_UNIT, PRODUCT_TYPE_OPTIONS, productTypeLabel, productUnitLabel } from '../../functions/washing_functions';
 import { STATUS_OPTIONS } from '../../functions/catalog_functions';
+import { productBrandHooks } from '../../hooks/stockHooks';
 import { productHooks } from '../../hooks/washingHooks';
 import { toast } from '../../stores/toastStore';
 import Card from './Card';
@@ -31,6 +32,9 @@ import type { ProductDetailsValues } from './Form';
 export default function Main() {
   const navigate = useNavigate();
   const products = productHooks.useList();
+  const { data: brands = [] } = productBrandHooks.useList();
+  // Each product's brand names, for searching (e.g. Bosque Verde) and the Brands column
+  const brandsOf = (productId: string) => brands.filter((brand) => brand.productId === productId).map((brand) => brand.brand);
   const createProduct = productHooks.useCreate();
 
   const [adding, setAdding] = useState(false);
@@ -62,12 +66,12 @@ export default function Main() {
   ].filter((part): part is string => Boolean(part));
 
   const listFilter = (product: Product) =>
-    matchesSearch(search, product.name, productTypeLabel(product.type)) &&
+    matchesSearch(search, product.name, productTypeLabel(product.type), ...brandsOf(product.id)) &&
     (!type || product.type === type) &&
     (!status || product.status === status);
   const empty = <EmptyState icon={FlaskConical} title="No products yet" message="Add a product with the + button at the top." />;
   const noMatchMessage = 'No products match your search or filters.';
-  const columns = tableColumns();
+  const columns = tableColumns(brandsOf);
 
   return (
     <Page
@@ -113,7 +117,7 @@ export default function Main() {
           footer={view === 'table' && <ColumnPicker choices={table.choices(columns)} onToggle={table.toggle} />}
         >
           <FilterField label="Search" wide>
-            <Input compact type="search" placeholder="Name or type…" value={search} onChange={(e) => filters.set('q', e.target.value)} autoFocus />
+            <Input compact type="search" placeholder="Name, type or brand…" value={search} onChange={(e) => filters.set('q', e.target.value)} autoFocus />
           </FilterField>
           <FilterField label="Type">
             <Select compact placeholder="All" options={PRODUCT_TYPE_OPTIONS} value={type} onChange={(e) => filters.set('type', e.target.value)} />
@@ -156,6 +160,7 @@ export default function Main() {
             ) : (
               <Card
                 product={product}
+                brands={brandsOf(product.id)}
                 expanded={expandedId === product.id}
                 onToggle={() => setExpandedId((current) => (current === product.id ? null : product.id))}
               />
@@ -168,7 +173,7 @@ export default function Main() {
 }
 
 // Table view (desktop only): a row opens the product
-function tableColumns(): TableColumn<Product>[] {
+function tableColumns(brandsOf: (productId: string) => string[]): TableColumn<Product>[] {
   return [
     {
       key: 'name',
@@ -182,6 +187,12 @@ function tableColumns(): TableColumn<Product>[] {
       ),
     },
     { key: 'type', header: 'Type', sortValue: (product) => productTypeLabel(product.type), render: (product) => productTypeLabel(product.type) },
+    {
+      key: 'brands',
+      header: 'Brands',
+      sortValue: (product) => brandsOf(product.id).length,
+      render: (product) => [...new Set(brandsOf(product.id))].join(', ') || <span className="text-muted-300">–</span>,
+    },
     { key: 'unit', header: 'Unit', sortValue: (product) => product.unit ?? '', render: (product) => (product.unit ? productUnitLabel(product.unit) : <span className="text-muted-300">–</span>) },
     {
       key: 'status',

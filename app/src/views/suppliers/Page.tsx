@@ -17,10 +17,11 @@ import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 import { SupplierContactForm, SupplierDetailsForm, SupplierUsualForm } from './Form';
 import { useSectionEditing } from '../../hooks/useSectionEditing';
+import { PricesSection } from './PricesSection';
 
 type EditingSection = 'details' | 'contact' | 'usual';
 
-// A supplier: where we buy products (James, 2026-12-13). Its prices come with the stock.
+// A supplier: where we buy products (James, 2026-12-13), with its prices for brands of our products.
 export default function Page() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -171,6 +172,9 @@ export default function Page() {
           </>
         )}
       </Section>
+
+      {/* What they charge, with the history */}
+      <PricesSection supplier={supplier} />
 
       <NotesSection collection="suppliers" record={supplier} placeholder="e.g. Order by Wednesday for Friday delivery" />
 

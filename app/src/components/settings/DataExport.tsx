@@ -24,6 +24,8 @@ const LABELS: Record<string, string> = {
   'wash-programs': 'Wash Recipes',
   vendors: 'Vendors',
   suppliers: 'Suppliers',
+  'product-brands': 'Product Brands',
+  'supplier-prices': 'Supplier Prices',
   'process-steps': 'Process Steps',
   'label-designs': 'Label Designs',
   logos: 'Logos',

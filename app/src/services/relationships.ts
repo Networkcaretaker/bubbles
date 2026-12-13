@@ -64,8 +64,14 @@ export const USED_BY: Record<string, UsageCheck[]> = {
     { collection: 'outsourcing', field: 'vendorId', label: 'outsourcing record' },
     { collection: 'machine-services', field: 'vendorId', label: 'machine service record' },
   ],
-  suppliers: [], // Their prices and deliveries come with the stock (James, 2026-12-13)
+  suppliers: [
+    { collection: 'supplier-prices', field: 'supplierId', label: 'price' },
+  ],
+  'product-brands': [
+    { collection: 'supplier-prices', field: 'brandId', label: 'supplier price' },
+  ],
   products: [
+    { collection: 'product-brands', field: 'productId', label: 'brand' },
     { collection: 'wash-programs', field: 'productIds', contains: true, label: 'wash recipe' },
     { collection: 'process-steps', field: 'productIds', contains: true, label: 'process step' },
   ],

@@ -131,8 +131,11 @@ The workflow spec is [workflow.md](workflow.md).
         Usually (how we buy: shop / they deliver; payment), notes. No arrangements / services / outsourcing. The vendor
         type Supplier is gone; machine service vendors aren't offered for outsourcing
   - [x] 2. Rules deployed ('suppliers') and migration run, 2026-12-13: Mercadona and Eroski moved (same id), no contacts
-  - [ ] 3. Branded items under a product (brand, pack size in the product's unit); supplier prices for them, with
-        a price history
+  - [x] 3. Brands on a product's page ('product-brands': brand, pack, amount in a pack in the product's unit, barcode,
+        status) with each supplier's current price, cost per L / kg / capsule, Cheapest. Supplier → Prices
+        ('supplier-prices', a record per price so the old ones are the history): current price per brand, change from
+        the last, history, new price, fix / delete a mistake. Products list: Brands column, search by brand.
+        Rules deployed 2026-12-13. Brands to be entered by hand (the old brand text is in each product's notes)
   - [ ] 4. Stock: kept per delivery (brand, date, supplier, price). Washing takes the product's amount from the
         oldest delivery first, so staff never pick a brand. Stock takes, low-stock level per product
 

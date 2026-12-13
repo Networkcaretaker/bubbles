@@ -27,6 +27,14 @@ export const updates: UpdateDay[] = [
         area: 'Setup',
         text: 'New Setup → Suppliers, under Vendors: where we buy products, from a supermarket to a company that delivers. A supplier has its details and NIF, phone, email, website and address, its contacts (the people there, e.g. a sales rep), how we usually buy (we go to the shop, or they deliver) and pay, and notes. Mercadona and Eroski, which were vendors of type Supplier, moved across; that vendor type is gone, so Vendors are only who we send work to or who services the machines. Contacts can now be linked to a supplier too. Their prices come with the stock.',
       },
+      {
+        area: 'Products',
+        text: 'Product page → Brands: the brands and packs we buy of a product, e.g. Oxi Blanco Gel → Bosque Verde 5 L bottle, with how much is in one pack (5000 ml), an optional barcode, and Inactive for ones we no longer buy. Under each brand is every supplier’s current price, what it comes to per litre, kilo or capsule, and which is the cheapest, so brands and suppliers can be compared. A price can be added from here too. The Products list shows each product’s brands and can be searched by brand.',
+      },
+      {
+        area: 'Setup',
+        text: 'Supplier page → Prices: what the supplier charges for one pack of each brand, without IVA, and from which day. Each shows the cost per litre, kilo or capsule and the change from their last price. A new price doesn’t overwrite the old one: History lists every price they’ve charged, for comparing over time. A price entered by mistake can be fixed or deleted there.',
+      },
     ],
   },
   {

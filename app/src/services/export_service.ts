@@ -20,6 +20,8 @@ export const EXPORTABLE_COLLECTIONS = [
   'wash-programs',
   'vendors',
   'suppliers',
+  'product-brands',
+  'supplier-prices',
   'process-steps',
   'label-designs',
   'packages',
