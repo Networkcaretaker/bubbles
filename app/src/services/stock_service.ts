@@ -1,9 +1,9 @@
 import { orderBy } from 'firebase/firestore';
-import { AppError, createCrudService } from './firebase/crud';
+import { AppError, createCrudService, listWhere } from './firebase/crud';
 import type { NewRecord, RecordChanges } from './firebase/crud';
 import { assertNotInUse } from './firebase/usage';
 import { USED_BY } from './relationships';
-import type { ProductBrand, StockCount, StockDelivery, SupplierPrice } from '../types/stock_interface';
+import type { OrderLine, ProductBrand, StockCount, StockDelivery, StockOrder, StockOrderMethod, SupplierPrice } from '../types/stock_interface';
 import { lineIds } from '../functions/stock_functions';
 
 // Brands and packs of products (James, 2026-12-13)
@@ -65,5 +65,30 @@ export const stockCountService = {
   create: (data: Omit<NewRecord<StockCount>, 'brandIds'>) => {
     if (!data.productIds.length) throw new AppError('Count at least one product.', 'invalid-argument');
     return countBase.create({ ...data, brandIds: [...new Set(data.lines.map((line) => line.brandId))] });
+  },
+};
+
+// Shopping lists (James, 2026-12-13): one open list per supplier, which becomes the order
+const orderBase = createCrudService<StockOrder>('stock-orders', { label: 'shopping list', sort: [orderBy('timestamp.createdAt', 'desc')] });
+
+const withLineIds = <T extends Partial<StockOrder>>(data: T): T => (data.lines ? { ...data, ...lineIds(data.lines) } : data);
+
+export const stockOrderService = {
+  ...orderBase,
+  update: (id: string, changes: RecordChanges<StockOrder>) => orderBase.update(id, withLineIds(changes)),
+
+  // Adds packs to the supplier's open list (or starts one, collected or delivered as the supplier usually is). The
+  // same pack already on it gets the packs added.
+  async addToList(supplierId: string, line: OrderLine, method: StockOrderMethod): Promise<StockOrder> {
+    if (!(line.packs > 0)) throw new AppError('Choose at least one pack.', 'invalid-argument');
+    const open = (await listWhere<StockOrder>('stock-orders', 'supplierId', supplierId, 'load the shopping list')).find((order) => order.status === 'list');
+    if (!open) {
+      return orderBase.create(withLineIds({ supplierId, status: 'list', method, lines: [line], productIds: [], brandIds: [], orderedAt: null, receivedAt: null, deliveryId: null, note: '' }));
+    }
+    const existing = open.lines.find((entry) => entry.brandId === line.brandId);
+    const lines = existing
+      ? open.lines.map((entry) => (entry === existing ? { ...entry, packs: entry.packs + line.packs, pricePerPack: line.pricePerPack ?? entry.pricePerPack } : entry))
+      : [...open.lines, line];
+    return orderBase.update(open.id, withLineIds({ lines }));
   },
 };

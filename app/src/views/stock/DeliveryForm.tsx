@@ -1,17 +1,17 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { ListChecks, Plus, Trash2 } from 'lucide-react';
 import { Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
 import { Button } from '../../components/ui/Button';
 import { IconButton } from '../../components/ui/IconButton';
-import { deliveryHooks, productBrandHooks, supplierPriceHooks } from '../../hooks/stockHooks';
+import { deliveryHooks, productBrandHooks, stockOrderHooks, supplierPriceHooks } from '../../hooks/stockHooks';
 import { productHooks } from '../../hooks/washingHooks';
 import { supplierHooks } from '../../hooks/supplierHooks';
 import { todayString } from '../../functions/quote_functions';
 import { formatEuro } from '../../functions/catalog_functions';
-import { brandLabel, currentPrices, lineIds } from '../../functions/stock_functions';
+import { brandLabel, currentPrices, lineIds, stockOrderStatusLabel } from '../../functions/stock_functions';
 import { toast } from '../../stores/toastStore';
-import type { DeliveryLine } from '../../types/stock_interface';
+import type { DeliveryLine, StockOrder } from '../../types/stock_interface';
 
 interface Row {
   brandId: string;
@@ -25,31 +25,48 @@ const emptyRow = (): Row => ({ brandId: '', packs: '1', price: '', savePrice: tr
 // Record a delivery (James, 2026-12-13): the supplier, the day, their invoice, and a line per brand with the packs and
 // the price per pack (filled in from the supplier's current price). A price that differs can be saved as their new
 // price, which adds to the price history.
-export function DeliveryForm({ supplierId: fixedSupplier, onDone }: { supplierId?: string; onDone: () => void }) {
+// The brands are the ones the chosen supplier sells (all of them when it has no prices yet; James 2026-12-13).
+// From a shopping list: opened from it (order), or with Fill in from the shopping list once the supplier is chosen;
+// its lines are filled in, and saving deletes the list (the delivery is the record).
+export function DeliveryForm({ supplierId: givenSupplier, order, onDone }: { supplierId?: string; order?: StockOrder; onDone: () => void }) {
+  const fixedSupplier = order?.supplierId ?? givenSupplier;
   const { data: suppliers = [] } = supplierHooks.useList();
   const { data: brands = [] } = productBrandHooks.useList();
   const { data: products = [] } = productHooks.useList();
   const { data: allPrices = [] } = supplierPriceHooks.useList();
   const createDelivery = deliveryHooks.useCreate();
   const createPrice = supplierPriceHooks.useCreate();
+  const removeOrder = stockOrderHooks.useRemove();
+  const { data: orders = [] } = stockOrderHooks.useList();
 
   const [supplierId, setSupplierId] = useState(fixedSupplier ?? '');
   const [date, setDate] = useState(todayString());
   const [reference, setReference] = useState('');
   const [note, setNote] = useState('');
-  const [rows, setRows] = useState<Row[]>([emptyRow()]);
+  const rowsFrom = (list: StockOrder): Row[] =>
+    list.lines.map((line) => ({ brandId: line.brandId, packs: String(line.packs), price: line.pricePerPack !== null ? String(line.pricePerPack) : '', savePrice: true }));
+  const [rows, setRows] = useState<Row[]>(order?.lines.length ? rowsFrom(order) : [emptyRow()]);
+  const [linkedId, setLinkedId] = useState<string | null>(order?.id ?? null); // The shopping list this delivery fills
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const current = currentPrices(allPrices.filter((price) => price.supplierId === supplierId));
   const currentPrice = (brandId: string) => current.find((price) => price.brandId === brandId)?.price;
   const productName = (id: string) => products.find((product) => product.id === id)?.name ?? 'Deleted product';
-  // This supplier's priced brands first, then the rest
-  const brandOptions = brands
-    .filter((brand) => brand.status !== 'inactive')
-    .map((brand) => ({ value: brand.id, label: `${productName(brand.productId)} — ${brandLabel(brand)}`, priced: currentPrice(brand.id) !== undefined }))
-    .sort((a, b) => Number(b.priced) - Number(a.priced) || a.label.localeCompare(b.label))
-    .map(({ value, label, priced }) => ({ value, label: priced ? label : `${label} (no price)` }));
+  // The brands this supplier sells; all of them when it has no prices yet. A brand already on a row stays offered.
+  const active = brands.filter((brand) => brand.status !== 'inactive');
+  const sold = active.filter((brand) => currentPrice(brand.id) !== undefined);
+  const offered = sold.length ? sold : active;
+  const label = (brand: (typeof brands)[number]) => `${productName(brand.productId)} — ${brandLabel(brand)}${currentPrice(brand.id) === undefined ? ' (no price)' : ''}`;
+  const brandOptionsFor = (brandId: string) =>
+    (offered.some((brand) => brand.id === brandId) ? offered : [...offered, ...brands.filter((brand) => brand.id === brandId)])
+      .map((brand) => ({ value: brand.id, label: label(brand) }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  // The supplier's open shopping list (ordered first), and the one this delivery fills, if any
+  const linked = orders.find((entry) => entry.id === linkedId);
+  const openList = orders
+    .filter((entry) => entry.supplierId === supplierId && entry.status !== 'received' && entry.lines.length > 0)
+    .sort((a, b) => Number(b.status === 'ordered') - Number(a.status === 'ordered'))[0];
 
   const setRow = (index: number, changes: Partial<Row>) => setRows((all) => all.map((row, i) => (i === index ? { ...row, ...changes } : row)));
   const chooseBrand = (index: number, brandId: string) => {
@@ -57,6 +74,7 @@ export function DeliveryForm({ supplierId: fixedSupplier, onDone }: { supplierId
     setRow(index, { brandId, price: price !== undefined ? String(price) : '' });
   };
   const chooseSupplier = (id: string) => {
+    if (id !== supplierId) setLinkedId(null);
     setSupplierId(id);
     // Refill the prices from the new supplier
     const prices = currentPrices(allPrices.filter((price) => price.supplierId === id));
@@ -82,6 +100,7 @@ export function DeliveryForm({ supplierId: fixedSupplier, onDone }: { supplierId
     setSaving(true);
     try {
       await createDelivery.mutateAsync({ date, supplierId, reference: reference.trim(), note: note.trim(), lines, ...lineIds(lines), receivedBy: null });
+      if (linkedId) await removeOrder.mutateAsync(linkedId); // The list is done: the delivery is the record (James, 2026-12-13)
       // New prices: lines whose price differs from the supplier's current one, when ticked
       const newPrices = lines.filter((line, index) => line.pricePerPack !== null && line.pricePerPack !== currentPrice(line.brandId) && used[index].savePrice);
       for (const line of newPrices) {
@@ -120,6 +139,29 @@ export function DeliveryForm({ supplierId: fixedSupplier, onDone }: { supplierId
           <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </Field>
       </FieldRow>
+      {linked ? (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-success-400/60 bg-success-500/10 p-3">
+          <ListChecks className="h-4 w-4 shrink-0 text-success-300" />
+          <p className="min-w-0 flex-1 text-sm text-white">Filled in from the shopping list ({stockOrderStatusLabel(linked).toLowerCase()}). Change anything that’s different; saving takes the list away.</p>
+          {!order && (
+            <Button variant="secondary" onClick={() => setLinkedId(null)}>
+              Don’t use the list
+            </Button>
+          )}
+        </div>
+      ) : (
+        openList && (
+          <Button
+            icon={ListChecks}
+            onClick={() => {
+              setRows(rowsFrom(openList));
+              setLinkedId(openList.id);
+            }}
+          >
+            Fill in from the shopping list ({openList.lines.length === 1 ? '1 item' : `${openList.lines.length} items`}, {stockOrderStatusLabel(openList).toLowerCase()})
+          </Button>
+        )
+      )}
       <Field label="Invoice or delivery note">
         <Input value={reference} onChange={(e) => setReference(e.target.value)} />
       </Field>
@@ -134,7 +176,7 @@ export function DeliveryForm({ supplierId: fixedSupplier, onDone }: { supplierId
               <div className="flex items-end gap-2">
                 <div className="min-w-0 flex-1">
                   <Field label={`Brand ${index + 1}`}>
-                    <Select placeholder="Choose…" options={brandOptions} value={row.brandId} onChange={(e) => chooseBrand(index, e.target.value)} />
+                    <Select placeholder={supplierId ? 'Choose…' : 'Choose the supplier first'} disabled={!supplierId} options={brandOptionsFor(row.brandId)} value={row.brandId} onChange={(e) => chooseBrand(index, e.target.value)} />
                   </Field>
                 </div>
                 {rows.length > 1 && <IconButton icon={Trash2} label="Remove this brand" onClick={() => setRows((all) => all.filter((_, i) => i !== index))} />}

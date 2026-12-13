@@ -82,3 +82,40 @@ export interface StockCount {
   createdBy?: CreatedBy;
   updatedBy?: CreatedBy;
 }
+
+// ---------- Shopping list (James, 2026-12-13) ----------
+
+// On the list (still being put together, anyone can add), Ordered (the admin app has ordered it, or it's ready to be
+// bought at the shop), Received (it came in or was bought: recorded as a delivery)
+export type StockOrderStatus = 'list' | 'ordered' | 'received';
+
+// The laundry collects it (e.g. from the supermarket), or the supplier delivers
+export type StockOrderMethod = 'collect' | 'delivered';
+
+// One pack on the list: how many, and the supplier's price when it was added (null when they have none)
+export interface OrderLine {
+  brandId: string;
+  productId: string;
+  packs: number;
+  pricePerPack: number | null;
+  addedBy?: { staffId: string; name: string } | null; // Laundry app: who asked for it
+}
+
+// The shopping list for one supplier: one open list ('list') per supplier, which becomes the order. Stored in
+// 'stock-orders'. Receiving it records a delivery (deliveryId).
+export interface StockOrder {
+  id: string;
+  supplierId: string;
+  status: StockOrderStatus;
+  method: StockOrderMethod;
+  lines: OrderLine[];
+  productIds: string[]; // From the lines, kept up to date automatically so they can be searched
+  brandIds: string[];
+  orderedAt: string | null; // ISO
+  receivedAt: string | null; // ISO
+  deliveryId: string | null;
+  note: string;
+  timestamp?: Timestamp;
+  createdBy?: CreatedBy;
+  updatedBy?: CreatedBy;
+}

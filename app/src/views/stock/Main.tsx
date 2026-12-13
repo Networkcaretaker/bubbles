@@ -1,180 +1,213 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ClipboardCheck, PackagePlus, Trash2, Warehouse } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { ClipboardCheck, Menu, PackagePlus, Search, ShoppingCart, Warehouse } from 'lucide-react';
 import { Page } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
-import { Panel, Section } from '../../components/ui/Card';
-import { Badge } from '../../components/ui/Badge';
-import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
-import { deliveryHooks, stockCountHooks, useStock } from '../../hooks/stockHooks';
-import { supplierHooks } from '../../hooks/supplierHooks';
+import { MenuButton } from '../../components/ui/MenuButton';
+import { Panel, Tile } from '../../components/ui/Card';
+import { Avatar, Badge } from '../../components/ui/Badge';
+import { FilterSummary } from '../../components/ui/FilterSummary';
+import { FilterField, FilterPanel } from '../../components/ui/FilterPanel';
+import { ColumnPicker } from '../../components/ui/ColumnPicker';
+import { DataTable } from '../../components/ui/DataTable';
+import type { TableColumn } from '../../components/ui/DataTable';
+import { DataList } from '../../components/ui/DataList';
+import { ViewSwitcher } from '../../components/ui/ListView';
+import { EmptyState } from '../../components/ui/States';
+import { Input, Select } from '../../components/ui/Form';
+import { useListView } from '../../hooks/useListView';
+import { useTableColumns } from '../../hooks/useTableColumns';
+import { useUrlFilters } from '../../hooks/useUrlFilters';
+import { useStock } from '../../hooks/stockHooks';
+import { matchesSearch } from '../../lib/search';
 import { formatEuro } from '../../functions/catalog_functions';
-import { formatDay } from '../../functions/shared_functions';
-import { formatStock, leftByBrand, localDate } from '../../functions/stock_functions';
-import { confirmDialog } from '../../stores/confirmStore';
-import { toast } from '../../stores/toastStore';
-import type { StockCount, StockDelivery } from '../../types/stock_interface';
-import { DeliveryForm } from './DeliveryForm';
-import { StockTakeForm } from './StockTakeForm';
+import { formatStock, leftByBrand } from '../../functions/stock_functions';
+import type { ProductStock } from '../../functions/stock_functions';
+import type { Product } from '../../types/product_interface';
+import type { ProductBrand } from '../../types/stock_interface';
+import Card from './Card';
+import { AddToListForm } from './AddToListForm';
+import { StockTakes } from './StockTakes';
 
-// Stock (James, 2026-12-13): each product's stock, worked out from the last stock take, the deliveries since and what
-// washing used since, oldest delivery first. Record a delivery or a stock take here; recent ones are listed below.
+interface Row {
+  id: string;
+  product: Product;
+  stock: ProductStock | undefined;
+}
+
+const LEVEL_OPTIONS = [
+  { value: 'low', label: 'Low' },
+  { value: 'counted', label: 'Counted' },
+  { value: 'not-counted', label: 'Not counted yet' },
+];
+
+// Stock (James, 2026-12-13): the products and their stock, worked out from the last stock take, the deliveries since
+// and what washing used since (oldest delivery first). Low first. The card adds a product to a shopping list. The
+// menu opens the shopping list and the deliveries (recorded there), and shows the stock take with the recent ones.
 export default function Main() {
+  const navigate = useNavigate();
   const stock = useStock();
-  const { data: suppliers = [] } = supplierHooks.useList();
-  const removeDelivery = deliveryHooks.useRemove();
-  const removeCount = stockCountHooks.useRemove();
-  const [open, setOpen] = useState<'delivery' | 'count' | null>(null);
+  const [panel, setPanel] = useState<'count' | null>(null);
+  const [adding, setAdding] = useState<Product | null>(null); // Being added to a shopping list
+  const [showFilter, setShowFilter] = useState(false);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const { view, setView, views } = useListView('stock');
+  const table = useTableColumns('stock');
+  const filters = useUrlFilters(['q', 'level']);
+  const { q: search, level } = filters.values;
 
-  const supplierName = (id: string) => suppliers.find((supplier) => supplier.id === id)?.name ?? 'Deleted supplier';
-  const productName = (id: string) => stock.products.find((product) => product.id === id)?.name ?? 'Deleted product';
-  const brandName = (id: string) => stock.brands.find((brand) => brand.id === id)?.brand ?? 'Deleted brand';
-
-  // Products that have brands or stock, Low first
-  const rows = stock.products
-    .filter((product) => stock.brands.some((brand) => brand.productId === product.id) || stock.byProduct.get(product.id)?.tracked)
-    .map((product) => ({ product, stock: stock.byProduct.get(product.id) }))
+  // Active products that have brands or stock, Low first
+  const rows: Row[] = stock.products
+    .filter((product) => product.status !== 'inactive' && (stock.brands.some((brand) => brand.productId === product.id) || stock.byProduct.get(product.id)?.tracked))
+    .map((product) => ({ id: product.id, product, stock: stock.byProduct.get(product.id) }))
     .sort((a, b) => Number(Boolean(b.stock?.low)) - Number(Boolean(a.stock?.low)) || a.product.name.localeCompare(b.product.name));
+  const query = { data: rows, isLoading: stock.isLoading, error: stock.error, refetch: stock.refetch };
 
-  const deleteDelivery = async (delivery: StockDelivery) => {
-    const confirmed = await confirmDialog({ title: `Delete the delivery from ${supplierName(delivery.supplierId)} of ${formatDay(delivery.date)}?`, message: 'Its stock comes off again. Prices saved from it are kept.', confirmLabel: 'Delete', danger: true });
-    if (!confirmed) return;
-    try {
-      await removeDelivery.mutateAsync(delivery.id);
-    } catch {
-      return;
-    }
-    toast.success('Delivery deleted');
-  };
-
-  const deleteCount = async (count: StockCount) => {
-    const confirmed = await confirmDialog({ title: `Delete the stock take of ${formatDay(localDate(count.countedAt))}?`, message: 'The stock of the products it counted goes back to the stock take before it (or their first delivery).', confirmLabel: 'Delete', danger: true });
-    if (!confirmed) return;
-    try {
-      await removeCount.mutateAsync(count.id);
-    } catch {
-      return;
-    }
-    toast.success('Stock take deleted');
-  };
-
-  const deliveryTotal = (delivery: StockDelivery) => delivery.lines.reduce((sum, line) => sum + (line.pricePerPack ?? 0) * line.packs, 0);
+  const brandNames = (productId: string) => stock.brands.filter((brand) => brand.productId === productId).flatMap((brand) => [brand.brand, brand.pack]);
+  const listFilter = (row: Row) =>
+    matchesSearch(search, row.product.name, ...brandNames(row.product.id)) &&
+    (!level || (level === 'low' ? Boolean(row.stock?.low) : level === 'counted' ? Boolean(row.stock?.tracked) : !row.stock?.tracked));
+  const summary = [search && `“${search}”`, level && LEVEL_OPTIONS.find((option) => option.value === level)?.label].filter((part): part is string => Boolean(part));
+  const empty = <EmptyState icon={Warehouse} title="No stock yet" message="Add brands on each product’s page, then record a stock take or a delivery." />;
+  const columns = tableColumns(stock.brands);
+  const busy = panel !== null || adding !== null;
 
   return (
     <Page
       title="Stock"
       icon={Warehouse}
+      subtitle={!busy && <FilterSummary parts={summary} onOpen={() => setShowFilter(true)} onClear={filters.clear} />}
       actions={
         <>
-          <IconButton icon={PackagePlus} label="Record a delivery" active={open === 'delivery'} onClick={() => setOpen(open === 'delivery' ? null : 'delivery')} />
-          <IconButton icon={ClipboardCheck} label="Stock take" active={open === 'count'} onClick={() => setOpen(open === 'count' ? null : 'count')} />
+          <MenuButton
+            icon={Menu}
+            label="Shopping list, deliveries and stock take"
+            menuLabel="Stock"
+            options={[
+              { key: 'list', label: 'Shopping list', icon: ShoppingCart, onSelect: () => navigate('/stock/shopping-list') },
+              { key: 'deliveries', label: 'Deliveries', icon: PackagePlus, onSelect: () => navigate('/stock/deliveries') },
+              {
+                key: 'count',
+                label: 'Stock take',
+                icon: ClipboardCheck,
+                onSelect: () => {
+                  setPanel('count');
+                  setAdding(null);
+                },
+              },
+            ]}
+            active={panel === 'count'}
+          />
+          {!busy && <ViewSwitcher view={view} views={views} onChange={setView} />}
+          {!busy && <IconButton icon={Search} label="Search and filter" active={showFilter} dot={filters.active && !showFilter} onClick={() => setShowFilter(!showFilter)} />}
         </>
       }
     >
-      {open === 'delivery' && (
+      {panel === 'count' && <StockTakes onClose={() => setPanel(null)} />}
+
+      {adding && (
         <Panel>
           <div className="space-y-3">
-            <p className="text-lg font-bold text-white">Record a delivery</p>
-            <DeliveryForm onDone={() => setOpen(null)} />
-          </div>
-        </Panel>
-      )}
-      {open === 'count' && (
-        <Panel>
-          <div className="space-y-3">
-            <p className="text-lg font-bold text-white">Stock take</p>
-            <StockTakeForm onDone={() => setOpen(null)} />
+            <p className="text-lg font-bold text-white">Add {adding.name} to the shopping list</p>
+            <AddToListForm product={adding} onDone={() => setAdding(null)} />
           </div>
         </Panel>
       )}
 
-      {stock.isLoading && <LoadingState />}
-      {stock.error && <ErrorState message={stock.error.message} onRetry={stock.refetch} />}
-      {!stock.isLoading && !stock.error && rows.length === 0 && (
-        <EmptyState icon={Warehouse} title="No stock yet" message="Add brands on each product’s page, then record a stock take or a delivery." />
+      {!busy && showFilter && (
+        <FilterPanel onClear={filters.clear} canClear={filters.active} footer={view === 'table' && <ColumnPicker choices={table.choices(columns)} onToggle={table.toggle} />}>
+          <FilterField label="Search" wide>
+            <Input compact type="search" placeholder="Product, brand or pack…" value={search} onChange={(e) => filters.set('q', e.target.value)} autoFocus />
+          </FilterField>
+          <FilterField label="Stock">
+            <Select compact placeholder="All" options={LEVEL_OPTIONS} value={level} onChange={(e) => filters.set('level', e.target.value)} />
+          </FilterField>
+        </FilterPanel>
       )}
 
-      {!stock.isLoading && !stock.error && rows.length > 0 && (
-        <Section title="Products">
-          {rows.map(({ product, stock: productStock }) => (
-            <Link key={product.id} to={`/products/${product.id}`} className="block space-y-0.5 border-l-2 border-accent-400 pl-3 hover:text-accent-300">
-              <p className="flex flex-wrap items-center gap-2">
-                <span className="font-bold text-white">{product.name}</span>
-                {productStock?.tracked ? (
-                  <span className={productStock.total < 0 ? 'text-danger-300' : 'text-accent-100'}>{formatStock(productStock.total, productStock.unit)}</span>
-                ) : (
-                  <span className="text-muted-300">Not counted yet</span>
-                )}
-                {productStock?.low && <Badge tone="warning">Low</Badge>}
-              </p>
-              {productStock?.tracked && (
-                <p className="text-xs text-accent-200">
-                  {[
-                    leftByBrand(productStock, stock.brands)
-                      .map((entry) => `${entry.name} ${formatStock(entry.left, productStock.unit)}`)
-                      .join(' · '),
-                    productStock.daysLeft !== null && `about ${productStock.daysLeft} days left`,
-                    productStock.value !== null && productStock.value > 0 && `worth ${formatEuro(productStock.value)}`,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </p>
-              )}
-              {productStock && productStock.total < 0 && <p className="text-xs text-danger-300">More used than recorded: time for a stock take.</p>}
-              {productStock && productStock.skipped.length > 0 && (
-                <p className="text-xs text-warning-300">
-                  {productStock.skipped.length === 1 ? '1 wash' : `${productStock.skipped.length} washes`} with no amount or another unit: not counted
-                </p>
-              )}
-            </Link>
-          ))}
-        </Section>
+      {!busy && view === 'table' && (
+        <DataTable
+          query={query}
+          getKey={(row) => row.id}
+          columns={table.visible(columns)}
+          rowLink={(row) => `/products/${row.product.id}`}
+          filter={listFilter}
+          empty={empty}
+          noMatchMessage="No products match your search or filters."
+        />
       )}
 
-      <Section title="Deliveries">
-        {stock.deliveries.length === 0 ? (
-          <p className="text-muted-300">No deliveries yet. Record one with the box button at the top.</p>
-        ) : (
-          stock.deliveries.slice(0, 20).map((delivery) => (
-            <div key={delivery.id} className="flex items-start gap-2 border-l-2 border-accent-400 pl-3">
-              <div className="min-w-0 flex-1">
-                <p className="font-bold text-white">
-                  {formatDay(delivery.date)} ·{' '}
-                  <Link to={`/suppliers/${delivery.supplierId}`} className="hover:text-accent-300">
-                    {supplierName(delivery.supplierId)}
-                  </Link>
-                  {delivery.reference && <span className="font-normal text-muted-300"> · {delivery.reference}</span>}
-                </p>
-                <p className="text-xs text-accent-200">{delivery.lines.map((line) => `${productName(line.productId)} — ${brandName(line.brandId)} × ${line.packs}`).join(' · ')}</p>
-                <p className="text-xs text-muted-300">
-                  {[deliveryTotal(delivery) > 0 && `${formatEuro(deliveryTotal(delivery))} without IVA`, delivery.receivedBy && `Taken in by ${delivery.receivedBy.name}`, delivery.note].filter(Boolean).join(' · ')}
-                </p>
-              </div>
-              <IconButton icon={Trash2} label="Delete this delivery" onClick={() => deleteDelivery(delivery)} disabled={removeDelivery.isPending} />
-            </div>
-          ))
-        )}
-      </Section>
-
-      <Section title="Stock takes">
-        {stock.counts.length === 0 ? (
-          <p className="text-muted-300">No stock takes yet. The first one is the opening stock.</p>
-        ) : (
-          stock.counts.slice(0, 10).map((count) => (
-            <div key={count.id} className="flex items-start gap-2 border-l-2 border-accent-400 pl-3">
-              <div className="min-w-0 flex-1">
-                <p className="font-bold text-white">
-                  {formatDay(localDate(count.countedAt))} {new Date(count.countedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
-                  {count.createdBy && <span className="font-normal text-muted-300"> · {count.createdBy.name}</span>}
-                </p>
-                <p className="text-xs text-accent-200">{count.productIds.map(productName).join(' · ')}</p>
-                {count.note && <p className="text-xs text-accent-100">{count.note}</p>}
-              </div>
-              <IconButton icon={Trash2} label="Delete this stock take" onClick={() => deleteCount(count)} disabled={removeCount.isPending} />
-            </div>
-          ))
-        )}
-      </Section>
+      {!busy && view !== 'table' && (
+        <DataList
+          query={query}
+          getKey={(row) => row.id}
+          layout={view === 'tiles' ? 'tiles' : 'list'}
+          filter={listFilter}
+          empty={empty}
+          noMatchMessage="No products match your search or filters."
+          renderItem={(row) =>
+            view === 'tiles' ? (
+              <Tile
+                to={`/products/${row.product.id}`}
+                title={row.product.name}
+                subtitle={row.stock?.tracked ? formatStock(row.stock.total, row.stock.unit) : 'Not counted yet'}
+                avatar={<Avatar name={row.product.name} />}
+                badge={row.stock?.low ? <Badge tone="warning">Low</Badge> : undefined}
+              />
+            ) : (
+              <Card
+                product={row.product}
+                stock={row.stock}
+                brands={stock.brands}
+                expanded={expandedId === row.id}
+                onToggle={() => setExpandedId((current) => (current === row.id ? null : row.id))}
+                onAddToList={() => {
+                  setAdding(row.product);
+                  setPanel(null);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              />
+            )
+          }
+        />
+      )}
     </Page>
   );
+}
+
+// Table view (desktop only): a row opens the product
+function tableColumns(brands: ProductBrand[]): TableColumn<Row>[] {
+  const dash = <span className="text-muted-300">–</span>;
+  return [
+    {
+      key: 'name',
+      header: 'Product',
+      sortValue: (row) => row.product.name,
+      render: (row) => (
+        <div className="flex items-center gap-2">
+          <Avatar name={row.product.name} size="sm" />
+          <span className="font-medium text-white">{row.product.name}</span>
+        </div>
+      ),
+    },
+    {
+      key: 'stock',
+      header: 'Stock',
+      sortValue: (row) => (row.stock?.tracked ? row.stock.total : -Infinity),
+      render: (row) => (row.stock?.tracked ? <span className={row.stock.total < 0 ? 'text-danger-300' : ''}>{formatStock(row.stock.total, row.stock.unit)}</span> : <span className="text-muted-300">Not counted</span>),
+    },
+    {
+      key: 'packs',
+      header: 'On the shelf',
+      render: (row) => (row.stock?.tracked ? leftByBrand(row.stock, brands).map((entry) => `${entry.name} ${formatStock(entry.left, row.stock?.unit ?? 'ml')}`).join(' · ') || dash : dash),
+    },
+    { key: 'days', header: 'Days left', sortValue: (row) => row.stock?.daysLeft ?? Infinity, render: (row) => (row.stock?.daysLeft != null ? `about ${row.stock.daysLeft}` : dash) },
+    { key: 'value', header: 'Value', sortValue: (row) => row.stock?.value ?? 0, render: (row) => (row.stock?.value ? formatEuro(row.stock.value) : dash) },
+    {
+      key: 'reorder',
+      header: 'Reorder at',
+      render: (row) => (row.product.reorderLevel != null ? formatStock(row.product.reorderLevel, row.product.unit ?? 'ml') : dash),
+    },
+    { key: 'level', header: 'Status', sortValue: (row) => Number(Boolean(row.stock?.low)), render: (row) => (row.stock?.low ? <Badge tone="warning">Low</Badge> : dash) },
+  ];
 }

@@ -44,6 +44,30 @@ export const updates: UpdateDay[] = [
         text: 'Product page → Stock: what’s on the shelf, delivery by delivery in the order they’ll be used, what was used since the last stock take, a reorder level, and a stock take for just this product. Supplier pages list their deliveries, and one can be recorded there too.',
       },
       {
+        area: 'Products',
+        text: 'Product page → Brands: each brand now shows the pack first, e.g. Ariel Pods Floral Fresh (19 capsules), with the brand name under it. When two or more prices are equally the cheapest (per litre, kilo or capsule), all of them are marked Cheapest. Stock lists name the pack as well as the brand, e.g. White & Color Detergent Capsules (Bosque Verde), as a product can have several packs of one brand. Copying a product now copies its brands too (not their prices or stock).',
+      },
+      {
+        area: 'Stock',
+        text: 'Shopping list: each supplier has a list of what to buy, which becomes the order. On the Stock page, the cart next to a product adds it: choose the pack and the supplier (with their prices, cheapest first) and how many, suggested to get back over the reorder level. The Shopping list section below shows each supplier’s list with its prices and total, whether we collect it or they deliver, and who asked for what. Mark it as ordered (or ready to collect), then Received (or Bought) opens the delivery already filled in from the list, so the stock goes up in one step and the list is cleared (the delivery is the record).',
+      },
+      {
+        area: 'Stock',
+        text: 'Work → Stock is now a list of products like the other pages (cards, tiles or table, with search and a filter for Low, counted or not counted yet), Low first. Each card shows what’s left of each pack, the days left and value, and has a cart button to add the product to a shopping list. The menu button at the top opens the Shopping list and Deliveries (record a delivery there) on their own pages, and the Stock take with the recent stock takes. Adding to a shopping list now starts with the supplier (only those that sell the product, cheapest first), then the packs that supplier sells, in the admin app and the laundry app: whoever goes shopping can build the list for the one shop they’re going to.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Delivery in: once the supplier is chosen, if they have a shopping list there’s a Fill in from the shopping list button. It fills in the packs from the list (anything different can still be changed), and saving the delivery clears that list (the delivery is the record). Don’t use the list unlinks it again. Step 2 now only shows the packs that supplier sells (all packs when they have no prices yet), with no Other brands section.',
+      },
+      {
+        area: 'Stock',
+        text: 'Stock → Deliveries → Record a delivery: the brand lists only show what the chosen supplier sells (all brands when they have no prices yet), and are ready once the supplier is chosen. If that supplier has a shopping list, Fill in from the shopping list fills in the brands, packs and prices from it; anything different can still be changed, and saving the delivery clears the list.',
+      },
+      {
+        area: 'Apps',
+        text: 'Laundry app → Inventory (replaces the Delivery in tile, which is now inside it): every product’s stock, Low first. Tap a product to see what’s on the shelf of each pack and what’s already on the shopping list, and to add it to the list: choose the pack (the cheapest marked), the supplier (with prices) and how many. The Shopping list screen shows each supplier’s list; the admin app does the ordering, and once ordered, Received or Bought puts it in stock with Delivery in, already filled in, and clears the list.',
+      },
+      {
         area: 'Apps',
         text: 'Laundry app → Delivery in: staff record products arriving. Choose the supplier, tap in how many packs of each brand came (the brands that supplier sells first, the others under Other brands), check, add the delivery note number if there is one, and Save. It’s saved with today’s date and who took it in, at the supplier’s current prices, and the stock goes up straight away.',
       },

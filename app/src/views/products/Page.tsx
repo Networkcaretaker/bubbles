@@ -8,6 +8,7 @@ import { Avatar, Badge } from '../../components/ui/Badge';
 import { ErrorState, LoadingState, NotSet } from '../../components/ui/States';
 import { RecordSection } from '../../components/ui/RecordSection';
 import { BrandsSection } from './BrandsSection';
+import { productBrandHooks } from '../../hooks/stockHooks';
 import { StockSection } from './StockSection';
 import { NotesSection } from '../../components/notes/NotesSection';
 import type { Product } from '../../types/product_interface';
@@ -30,6 +31,8 @@ export default function Page() {
   const updateProduct = productHooks.useUpdate();
   const removeProduct = productHooks.useRemove();
   const createProduct = productHooks.useCreate();
+  const { data: allBrands = [] } = productBrandHooks.useList();
+  const createBrand = productBrandHooks.useCreate();
   const { editing, setEditing, editButton } = useSectionEditing<EditingSection>();
   const [copying, setCopying] = useState(false);
 
@@ -88,6 +91,7 @@ export default function Page() {
   };
 
   // Copy: a new product with these details (editable). Notes stay with the original.
+  const brandsToCopy = allBrands.filter((brand) => brand.productId === product.id);
   const handleCopy = async (details: ProductDetailsValues) => {
     let created;
     try {
@@ -95,7 +99,17 @@ export default function Page() {
     } catch {
       return; // The error message is shown automatically; keep the form open
     }
-    toast.success(`${details.name} created from ${product.name}`);
+    // Its brands come too (James, 2026-12-13), not their prices or stock
+    let copied = 0;
+    for (const brand of brandsToCopy) {
+      try {
+        await createBrand.mutateAsync({ productId: created.id, brand: brand.brand, pack: brand.pack, packSize: brand.packSize, unit: brand.unit, barcode: brand.barcode, status: brand.status });
+        copied += 1;
+      } catch {
+        // The error message is shown automatically; carry on with the others
+      }
+    }
+    toast.success(`${details.name} created from ${product.name}${copied ? ` with ${copied === 1 ? 'its brand' : `${copied} brands`}` : ''}`);
     setCopying(false);
     setEditing(null);
     navigate(`/products/${created.id}`);
@@ -107,13 +121,13 @@ export default function Page() {
         <Panel>
           <div className="space-y-3">
             <p className="text-lg font-bold text-white">New product</p>
-            <p className="text-xs text-accent-200">Copies the details below from {product.name}. Notes aren't copied.</p>
+            <p className="text-xs text-accent-200">Copies the details below from {product.name}{brandsToCopy.length ? `, and its ${brandsToCopy.length === 1 ? 'brand' : `${brandsToCopy.length} brands`}` : ''}. Notes, prices and stock aren't copied.</p>
             <ProductDetailsForm
               initial={{ ...detailsInitial, name: `${product.name} (copy)` }}
               onSubmit={handleCopy}
               onCancel={() => setCopying(false)}
               submitLabel="Create copy"
-              submitting={createProduct.isPending}
+              submitting={createProduct.isPending || createBrand.isPending}
             />
           </div>
         </Panel>

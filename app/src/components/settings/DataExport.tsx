@@ -28,6 +28,7 @@ const LABELS: Record<string, string> = {
   'supplier-prices': 'Supplier Prices',
   'stock-deliveries': 'Stock Deliveries',
   'stock-counts': 'Stock Takes',
+  'stock-orders': 'Shopping Lists',
   'process-steps': 'Process Steps',
   'label-designs': 'Label Designs',
   logos: 'Logos',

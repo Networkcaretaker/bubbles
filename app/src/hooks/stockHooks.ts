@@ -1,17 +1,30 @@
 import { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createCrudHooks } from './createCrudHooks';
 import { productHooks } from './washingHooks';
-import { deliveryService, productBrandService, stockCountService, supplierPriceService } from '../services/stock_service';
+import { deliveryService, productBrandService, stockCountService, stockOrderService, supplierPriceService } from '../services/stock_service';
 import { processStepService } from '../services/process_step_service';
 import { productStock, stockStart } from '../functions/stock_functions';
 import type { ProductStock } from '../functions/stock_functions';
+import type { OrderLine, StockOrderMethod } from '../types/stock_interface';
 
 // Brands and packs of products, and what suppliers charge for them (James, 2026-12-13). Small lists, loaded whole.
 export const productBrandHooks = createCrudHooks('product-brands', productBrandService);
 export const supplierPriceHooks = createCrudHooks('supplier-prices', supplierPriceService);
 export const deliveryHooks = createCrudHooks('stock-deliveries', deliveryService);
 export const stockCountHooks = createCrudHooks('stock-counts', stockCountService);
+
+// Shopping lists (James, 2026-12-13)
+export const stockOrderHooks = {
+  ...createCrudHooks('stock-orders', stockOrderService),
+  useAddToList() {
+    const queryClient = useQueryClient();
+    return useMutation({
+      mutationFn: ({ supplierId, line, method }: { supplierId: string; line: OrderLine; method: StockOrderMethod }) => stockOrderService.addToList(supplierId, line, method),
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: ['stock-orders'] }),
+    });
+  },
+};
 
 // Every product's stock, worked out from the stock takes, deliveries and what washing used (functions/stock_functions).
 // Loads the process steps since the earliest start, under 'process-steps' so it refreshes when washing changes.

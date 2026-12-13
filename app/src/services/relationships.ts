@@ -67,11 +67,13 @@ export const USED_BY: Record<string, UsageCheck[]> = {
   suppliers: [
     { collection: 'supplier-prices', field: 'supplierId', label: 'price' },
     { collection: 'stock-deliveries', field: 'supplierId', label: 'delivery' },
+    { collection: 'stock-orders', field: 'supplierId', label: 'shopping list' },
   ],
   'product-brands': [
     { collection: 'supplier-prices', field: 'brandId', label: 'supplier price' },
     { collection: 'stock-deliveries', field: 'brandIds', contains: true, label: 'delivery' },
     { collection: 'stock-counts', field: 'brandIds', contains: true, label: 'stock take' },
+    { collection: 'stock-orders', field: 'brandIds', contains: true, label: 'shopping list' },
   ],
   products: [
     { collection: 'product-brands', field: 'productId', label: 'brand' },

@@ -1,6 +1,6 @@
 import type { Product, ProductUnit } from '../types/product_interface';
 import type { ProcessStep } from '../types/process_step_interface';
-import type { ProductBrand, StockCount, StockDelivery, SupplierPrice } from '../types/stock_interface';
+import type { ProductBrand, StockCount, StockDelivery, StockOrder, StockOrderMethod, SupplierPrice } from '../types/stock_interface';
 import { formatEuro } from './catalog_functions';
 import { formatAmount } from './washing_functions';
 
@@ -219,11 +219,15 @@ export function productStock(
   };
 }
 
-// What's left of each brand: "Bosque Verde 3.5 L · Eroski 20 L"
+// What's left of each brand and pack: "5 L bottle (Bosque Verde) 3.5 L · 2 L bottle (Eroski) 20 L"
 export function leftByBrand(stock: ProductStock, brands: ProductBrand[]): { brandId: string; name: string; left: number }[] {
   const totals = new Map<string, number>();
   stock.lots.filter((lot) => lot.left > 0).forEach((lot) => totals.set(lot.brandId, (totals.get(lot.brandId) ?? 0) + lot.left));
-  return [...totals].map(([brandId, left]) => ({ brandId, name: brands.find((brand) => brand.id === brandId)?.brand ?? 'Deleted brand', left }));
+  return [...totals].map(([brandId, left]) => {
+    const brand = brands.find((entry) => entry.id === brandId);
+    // The pack, then its brand: a product can have several packs of one brand
+    return { brandId, name: brand ? (brand.pack ? `${brand.pack} (${brand.brand})` : brand.brand) : 'Deleted brand', left };
+  });
 }
 
 // Delivery and stock take lines: keep the id lists in step
@@ -231,3 +235,53 @@ export const lineIds = (lines: { productId: string; brandId: string }[]) => ({
   productIds: [...new Set(lines.map((line) => line.productId))],
   brandIds: [...new Set(lines.map((line) => line.brandId))],
 });
+
+// ---------- Shopping list (James, 2026-12-13) ----------
+
+export const STOCK_ORDER_METHOD_OPTIONS: { value: StockOrderMethod; label: string }[] = [
+  { value: 'collect', label: 'We collect' },
+  { value: 'delivered', label: 'They deliver' },
+];
+export const stockOrderMethodLabel = (method: StockOrderMethod) => (method === 'collect' ? 'We collect' : 'They deliver');
+
+// "On the list", "Ordered" (or "To collect" when we collect), "Received" (or "Bought")
+export function stockOrderStatusLabel(order: Pick<StockOrder, 'status' | 'method'>): string {
+  if (order.status === 'list') return 'On the list';
+  if (order.status === 'ordered') return order.method === 'collect' ? 'To collect' : 'Ordered';
+  return order.method === 'collect' ? 'Bought' : 'Received';
+}
+
+// The list's cost, from the prices on its lines (lines without a price are left out)
+export const orderTotal = (order: Pick<StockOrder, 'lines'>) => order.lines.reduce((sum, line) => sum + (line.pricePerPack ?? 0) * line.packs, 0);
+
+// Packs to get a product back over its reorder level (at least 1)
+export function suggestedPacks(stock: ProductStock | undefined, reorderLevel: number | null | undefined, packSize: number): number {
+  if (!stock?.tracked || reorderLevel == null || !(packSize > 0)) return 1;
+  return Math.max(1, Math.floor((reorderLevel - stock.total) / packSize) + 1);
+}
+
+// Adding to a shopping list, supplier first (James, 2026-12-13: whoever shops may only go to one shop, so the list
+// is built from what that shop sells). The suppliers with a current price for one of the product's packs, with
+// their best price per unit, cheapest first. Empty when none has a price yet (then any supplier can be chosen).
+export function suppliersSelling(packs: ProductBrand[], prices: SupplierPrice[]): { supplierId: string; perUnit: number }[] {
+  const best = new Map<string, number>();
+  for (const price of currentPrices(prices)) {
+    const pack = packs.find((entry) => entry.id === price.brandId);
+    if (!pack || !(pack.packSize > 0)) continue;
+    const perUnit = price.price / pack.packSize;
+    if (perUnit < (best.get(price.supplierId) ?? Infinity)) best.set(price.supplierId, perUnit);
+  }
+  return [...best].map(([supplierId, perUnit]) => ({ supplierId, perUnit })).sort((a, b) => a.perUnit - b.perUnit);
+}
+
+// The packs a supplier sells, with their price, cheapest per unit first. A supplier with no prices for the product
+// gets all of its packs, without a price.
+export function packsFromSupplier(packs: ProductBrand[], prices: SupplierPrice[], supplierId: string): { pack: ProductBrand; price: number | null }[] {
+  const theirs = currentPrices(prices).filter((price) => price.supplierId === supplierId);
+  const priced = packs
+    .map((pack) => ({ pack, price: theirs.find((price) => price.brandId === pack.id)?.price ?? null }))
+    .filter((entry) => entry.price !== null);
+  if (!priced.length) return packs.map((pack) => ({ pack, price: null }));
+  const perUnit = (entry: { pack: ProductBrand; price: number | null }) => (entry.pack.packSize > 0 ? (entry.price as number) / entry.pack.packSize : Infinity);
+  return priced.sort((a, b) => perUnit(a) - perUnit(b));
+}

@@ -1,5 +1,5 @@
 import { useParams } from 'react-router-dom';
-import { Briefcase, Building2, ClipboardList, Clock, Droplets, MessagesSquare, Gauge, Handshake, LayoutDashboard, Layers, Package, PackageOpen, PackagePlus, Receipt, SearchCheck, Shirt, Tag, Truck, WashingMachine, Wind } from 'lucide-react';
+import { Briefcase, Building2, ClipboardList, Clock, Droplets, MessagesSquare, Gauge, Handshake, LayoutDashboard, Layers, Package, PackageOpen, Receipt, SearchCheck, Shirt, Tag, Truck, Warehouse, WashingMachine, Wind } from 'lucide-react';
 import { AppPage, TouchCard, TouchGrid } from '../../components/apps/Touch';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { Badge } from '../../components/ui/Badge';
@@ -74,7 +74,7 @@ export default function StaffDashboard() {
             <TouchCard to={`${base}/machines`} title="Machines" subtitle="Washers and dryers" icon={Gauge} disabled={locked} />
             <TouchCard title="Logistics" subtitle="Collections and deliveries" icon={Truck} soon />
             <TouchCard to={`${base}/batches?status=at-vendor`} title="Outsourcing" subtitle="Batches out with vendors" icon={Handshake} disabled={locked} />
-            <TouchCard to={`${base}/stock-delivery`} title="Delivery in" subtitle="Products arriving from a supplier" icon={PackagePlus} disabled={locked} />
+            <TouchCard to={`${base}/inventory`} title="Inventory" subtitle="Stock, shopping list and deliveries" icon={Warehouse} disabled={locked} />
             <TouchCard title="Labels" subtitle="Print labels" icon={Tag} soon />
             <TouchCard title="Billing" subtitle="Charges and invoices" icon={Receipt} soon />
           </TouchGrid>

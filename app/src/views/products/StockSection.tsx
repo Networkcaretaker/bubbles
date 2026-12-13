@@ -99,7 +99,10 @@ export function StockSection({ product }: { product: Product }) {
             .filter((lot) => lot.left > 0)
             .map((lot, index) => (
               <p key={`${lot.recordId}-${lot.brandId}-${index}`} className="flex flex-wrap gap-x-2 text-xs">
-                <span className="font-bold text-white">{brandOf(lot.brandId)?.brand ?? 'Deleted brand'}</span>
+                {/* The pack, then its brand (James, 2026-12-13): a product can have several packs of one brand */}
+                <span className="font-bold text-white">
+                  {brandOf(lot.brandId) ? `${brandOf(lot.brandId)?.pack || 'Pack'} (${brandOf(lot.brandId)?.brand})` : 'Deleted brand'}
+                </span>
                 <span className="text-accent-100">
                   {formatStock(lot.left, mine.unit)} of {formatStock(lot.amount, mine.unit)}
                 </span>

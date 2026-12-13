@@ -12,8 +12,8 @@ import { supplierHooks } from '../../hooks/supplierHooks';
 import { STATUS_OPTIONS } from '../../functions/catalog_functions';
 import { formatEuro } from '../../functions/catalog_functions';
 import { formatDay } from '../../functions/shared_functions';
-import { DEFAULT_PRODUCT_UNIT, PRODUCT_UNIT_OPTIONS, productUnitLabel } from '../../functions/washing_functions';
-import { costPerUnit, currentPrices, packLabel } from '../../functions/stock_functions';
+import { DEFAULT_PRODUCT_UNIT, PRODUCT_UNIT_OPTIONS, formatAmount, productUnitLabel } from '../../functions/washing_functions';
+import { costPerUnit, currentPrices } from '../../functions/stock_functions';
 import { confirmDialog } from '../../stores/confirmStore';
 import { toast } from '../../stores/toastStore';
 import type { Product, ProductStatus, ProductUnit } from '../../types/product_interface';
@@ -25,7 +25,7 @@ type BrandValues = Pick<ProductBrand, 'brand' | 'pack' | 'packSize' | 'unit' | '
 type Editing = { kind: 'new' } | { kind: 'brand'; id: string } | { kind: 'price'; brandId: string } | null;
 
 // The brands and packs of a product we buy (James, 2026-12-13), each with every supplier's current price and what that
-// comes to per litre, kilo or capsule. The cheapest is marked. Any brand counts towards the product's stock.
+// comes to per litre, kilo or capsule. The cheapest are marked. Any brand counts towards the product's stock.
 export function BrandsSection({ product }: { product: Product }) {
   const brandsQuery = productBrandHooks.useList();
   const { data: allPrices = [] } = supplierPriceHooks.useList();
@@ -40,16 +40,18 @@ export function BrandsSection({ product }: { product: Product }) {
   const prices = currentPrices(allPrices.filter((price) => price.productId === product.id));
   const supplierName = (id: string) => suppliers.find((supplier) => supplier.id === id)?.name ?? 'Deleted supplier';
   const perUnit = (price: number, brand: ProductBrand) => (brand.packSize > 0 ? price / brand.packSize : Infinity);
-  // The cheapest current price per ml, g or capsule, over the active brands
+  // The cheapest current prices per ml, g or capsule, over the active brands: all of them when they tie as shown
+  // (e.g. two packs both €0.19 per capsule, James 2026-12-13). Not marked when every price is the cheapest.
   const activeBrandIds = new Set(brands.filter((brand) => brand.status !== 'inactive').map((brand) => brand.id));
-  const cheapest = prices
+  const compared = prices
     .filter((price) => activeBrandIds.has(price.brandId))
-    .reduce<{ id: string; cost: number } | null>((best, price) => {
+    .map((price) => {
       const brand = brands.find((entry) => entry.id === price.brandId);
-      const cost = brand ? perUnit(price.price, brand) : Infinity;
-      return !best || cost < best.cost ? { id: price.id, cost } : best;
-    }, null);
-  const showCheapest = prices.filter((price) => activeBrandIds.has(price.brandId)).length > 1;
+      return { id: price.id, cost: brand ? perUnit(price.price, brand) : Infinity, shown: brand ? costPerUnit(price.price, brand.packSize, brand.unit) : '' };
+    });
+  const lowest = compared.reduce<(typeof compared)[number] | null>((best, entry) => (!best || entry.cost < best.cost ? entry : best), null);
+  const cheapestIds = new Set(lowest && lowest.cost < Infinity ? compared.filter((entry) => entry.cost === lowest.cost || entry.shown === lowest.shown).map((entry) => entry.id) : []);
+  const showCheapest = cheapestIds.size > 0 && cheapestIds.size < compared.length;
 
   const saveBrand = async (values: BrandValues) => {
     try {
@@ -109,10 +111,12 @@ export function BrandsSection({ product }: { product: Product }) {
           <div key={brand.id} className="space-y-1 border-l-2 border-accent-400 pl-3">
             <div className="flex items-start gap-2">
               <div className="min-w-0 flex-1">
+                {/* The pack first, in white, with how much is in it (James, 2026-12-13); the brand under it */}
                 <p className="font-bold text-white">
-                  {brand.brand} {brand.status === 'inactive' && <Badge tone="muted">Inactive</Badge>}
+                  {brand.pack || 'Pack'} <span className="font-normal text-accent-200">({formatAmount(brand.packSize, brand.unit)})</span>{' '}
+                  {brand.status === 'inactive' && <Badge tone="muted">Inactive</Badge>}
                 </p>
-                <p className="text-xs text-accent-200">{[packLabel(brand), brand.barcode && `Barcode ${brand.barcode}`].filter(Boolean).join(' · ')}</p>
+                <p className="text-xs text-accent-200">{[brand.brand, brand.barcode && `Barcode ${brand.barcode}`].filter(Boolean).join(' · ')}</p>
               </div>
               <IconButton icon={Euro} label={`Add a price for ${brand.brand}`} active={editing?.kind === 'price' && editing.brandId === brand.id} onClick={() => setEditing(editing?.kind === 'price' && editing.brandId === brand.id ? null : { kind: 'price', brandId: brand.id })} />
               <IconButton icon={Pencil} label="Change" onClick={() => setEditing({ kind: 'brand', id: brand.id })} />
@@ -133,7 +137,7 @@ export function BrandsSection({ product }: { product: Product }) {
                   <span className="text-white">{formatEuro(price.price)}</span>
                   <span className="text-accent-200">{costPerUnit(price.price, brand.packSize, brand.unit)}</span>
                   <span className="text-muted-300">from {formatDay(price.date)}</span>
-                  {showCheapest && cheapest?.id === price.id && <Badge tone="success">Cheapest</Badge>}
+                  {showCheapest && cheapestIds.has(price.id) && <Badge tone="success">Cheapest</Badge>}
                 </p>
               ))}
           </div>

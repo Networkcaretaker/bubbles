@@ -145,6 +145,22 @@ The workflow spec is [workflow.md](workflow.md).
         data). Laundry app: Delivery in wizard (supplier → packs per brand → check → save; prices from the supplier's
         current price; receivedBy). Rules deployed 2026-12-13. Not yet: editing a delivery or stock take (delete and
         record again)
+  - [x] 5. Shopping list and laundry app Inventory (James, 2026-12-13): 'stock-orders', one open list per supplier (On
+        the list → Ordered / To collect → Received / Bought), collected or delivered (from the supplier's How we buy).
+        Admin: Stock page cart per product (pack, supplier, packs suggested to get over the reorder level), Shopping
+        list section (edit packs, take off, Mark as ordered / Ready to collect, Back to the list, Received / Bought →
+        the delivery form filled from the list, delete, recently received). Laundry app: Inventory tile (replaces
+        Delivery in) → products Low first → product (on the shelf, on the list, Add to shopping list: pack with
+        Cheapest → supplier with prices → packs) → Shopping list (prices shown, take off while on the list,
+        Received / Bought → Delivery in filled from the list). Staff add, the admin app orders. Rules deployed.
+        Later: staff permissions may limit laundry app features (James)
+  - [x] Stock page reworked (James, 2026-12-13): products only, card / tiles / table, search and Stock filter; card
+        cart → add to list; menu → Stock → Shopping list (/stock/shopping-list), Deliveries (/stock/deliveries, record
+        there), Stock take (panel with recent stock takes). Add to list is supplier first (only suppliers selling it,
+        cheapest first; any supplier when none has a price), then that supplier's packs (admin and laundry app)
+  - [x] Delivery in (laundry app): Fill in from the shopping list once the supplier is chosen; step 2 shows only that
+        supplier's packs (no Other brands). A delivery made from a list deletes the list (admin and laundry app), so
+        Recently received is gone
   - [ ] Later (James, 2026-12-13): the cost of the products in each wash, per batch and work order, from the delivery
         prices; with Feature Phase 3 (Time tracking) for the total cost of a job
 

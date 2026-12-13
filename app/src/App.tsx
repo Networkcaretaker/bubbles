@@ -45,7 +45,12 @@ import VendorPage from './views/vendors/Page';
 import Suppliers from './views/suppliers/Main';
 import SupplierPage from './views/suppliers/Page';
 import Stock from './views/stock/Main';
+import StockShoppingList from './views/stock/ShoppingListPage';
+import StockDeliveries from './views/stock/Deliveries';
 import StockDelivery from './views/laundry-app/stock/Delivery';
+import Inventory from './views/laundry-app/stock/Inventory';
+import InventoryProduct from './views/laundry-app/stock/InventoryProduct';
+import InventoryShoppingList from './views/laundry-app/stock/ShoppingList';
 import WorkOrders from './views/work-orders/Main';
 import WorkOrderPage from './views/work-orders/Page';
 import Settings from './views/Settings';
@@ -172,6 +177,8 @@ function App() {
               <Route path="suppliers" element={<Suppliers />} />
               <Route path="suppliers/:id" element={<SupplierPage />} />
               <Route path="stock" element={<Stock />} />
+              <Route path="stock/shopping-list" element={<StockShoppingList />} />
+              <Route path="stock/deliveries" element={<StockDeliveries />} />
               <Route path="work-orders" element={<WorkOrders />} />
               <Route path="work-orders/:id" element={<WorkOrderPage />} />
               <Route path="machines" element={<Machines />} />
@@ -208,6 +215,9 @@ function App() {
               <Route path="laundry-app/:staffId/batches" element={<AppBatches />} />
               <Route path="laundry-app/:staffId/machines" element={<MachineChoice />} />
               <Route path="laundry-app/:staffId/stock-delivery" element={<StockDelivery />} />
+              <Route path="laundry-app/:staffId/inventory" element={<Inventory />} />
+              <Route path="laundry-app/:staffId/inventory/shopping-list" element={<InventoryShoppingList />} />
+              <Route path="laundry-app/:staffId/inventory/:productId" element={<InventoryProduct />} />
               <Route path="laundry-app/:staffId/timeclock" element={<LaundryTimeclock />} />
               <Route path="laundry-app/:staffId/messages" element={<AppMessages />} />
               <Route path="laundry-app/:staffId/messages/new" element={<NewAppConversation />} />
