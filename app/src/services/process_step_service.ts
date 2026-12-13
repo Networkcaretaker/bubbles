@@ -23,9 +23,9 @@ const idsFor = (step: Pick<ProcessStep, 'batches' | 'products'>) => ({
 });
 
 // Throws a clear message when a step can't be saved as it is
-function validate(step: Pick<ProcessStep, 'type' | 'equipmentIds' | 'batches' | 'startedAt' | 'endedAt'>) {
+function validate(step: Pick<ProcessStep, 'type' | 'machineIds' | 'batches' | 'startedAt' | 'endedAt'>) {
   if (step.batches.length === 0) throw new AppError('Choose at least one batch.', 'invalid');
-  if (stepNeedsEquipment(step.type) && step.equipmentIds.length === 0) {
+  if (stepNeedsEquipment(step.type) && step.machineIds.length === 0) {
     throw new AppError(`Choose the ${step.type === 'iron' ? 'iron' : 'machine'} used for the ${stepTypeLabel(step.type).toLowerCase()}.`, 'invalid');
   }
   if (!step.startedAt) throw new AppError('Enter when it started.', 'invalid');

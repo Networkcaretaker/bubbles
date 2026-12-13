@@ -43,7 +43,13 @@ export const USED_BY: Record<string, UsageCheck[]> = {
     { collection: 'outsourcing', field: 'batchId', label: 'outsourcing record' },
   ],
   equipment: [
-    { collection: 'process-steps', field: 'equipmentIds', contains: true, label: 'process step' },
+    { collection: 'machines', field: 'equipmentId', label: 'machine' },
+  ],
+  // A machine's history (James, 2026-12-12): its process steps, a batch queued for it, its service records
+  machines: [
+    { collection: 'process-steps', field: 'machineIds', contains: true, label: 'process step' },
+    { collection: 'batches', field: 'queue.machineId', label: 'queued batch', labelPlural: 'queued batches' },
+    { collection: 'machine-services', field: 'machineId', label: 'service record' },
   ],
   'delivery-zones': [
     { collection: 'client-jobs', field: 'deliveryZoneId', label: 'client job' },
@@ -56,6 +62,7 @@ export const USED_BY: Record<string, UsageCheck[]> = {
   vendors: [
     { collection: 'services', field: 'defaultVendorId', label: 'service' },
     { collection: 'outsourcing', field: 'vendorId', label: 'outsourcing record' },
+    { collection: 'machine-services', field: 'vendorId', label: 'machine service record' },
   ],
   products: [
     { collection: 'wash-programs', field: 'productIds', contains: true, label: 'wash recipe' },

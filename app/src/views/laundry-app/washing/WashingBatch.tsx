@@ -9,7 +9,7 @@ import { batchHooks } from '../../../hooks/batchHooks';
 import { staffHooks } from '../../../hooks/staffHooks';
 import { workOrderHooks } from '../../../hooks/workOrderHooks';
 import { clientHooks, clientJobHooks } from '../../../hooks/clientHooks';
-import { equipmentHooks } from '../../../hooks/equipmentHooks';
+import { machineHooks } from '../../../hooks/machineHooks';
 import { BATCH_STATUS_TONES, batchLabel, batchStatusLabel, batchSummary, itemCount } from '../../../functions/batch_functions';
 import { plural } from '../../../functions/shared_functions';
 import { workOrderNumber } from '../../../functions/work_order_functions';
@@ -37,7 +37,7 @@ export default function WashingBatch() {
   const { data: order } = workOrderHooks.useOne(batch?.workOrderId);
   const { data: job } = clientJobHooks.useOne(batch?.clientJobId);
   const { data: client } = clientHooks.useOne(batch?.clientId);
-  const { data: equipment = [] } = equipmentHooks.useList();
+  const { data: equipment = [] } = machineHooks.useInfoList();
   const splitOff = batchHooks.useSplitOff();
   const addToQueue = batchHooks.useAddToQueue();
   const [step, setStep] = useState<'choose' | 'split' | 'queue' | 'issue'>('choose');
@@ -72,7 +72,7 @@ export default function WashingBatch() {
     } catch {
       return; // The error message is shown automatically; stay on the last step
     }
-    toast.success(`${name} queued for ${equipment.find((machine) => machine.id === values.equipmentId)?.name ?? 'the machine'}`);
+    toast.success(`${name} queued for ${equipment.find((machine) => machine.id === values.machineId)?.name ?? 'the machine'}`);
     navigate(counted, { replace: true });
   };
 
@@ -102,7 +102,7 @@ export default function WashingBatch() {
           title={`${name} is at ${batchStatusLabel(batch.status)}`}
           message={
             batch.status === 'wash-queue' && batch.queue
-              ? `Queued for ${equipment.find((machine) => machine.id === batch.queue?.equipmentId)?.name ?? 'a machine'}.`
+              ? `Queued for ${equipment.find((machine) => machine.id === batch.queue?.machineId)?.name ?? 'a machine'}.`
               : 'Only Counted batches can be split or queued here.'
           }
         />

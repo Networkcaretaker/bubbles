@@ -16,6 +16,18 @@ export const updates: UpdateDay[] = [
     date: '2026-12-12',
     items: [
       {
+        area: 'Machines',
+        text: 'Machines are now their own records, separate from Setup → Equipment. A machine has its own name (e.g. Washer 3), its equipment, its status (Available or Out of service), its queue and Auto Run, its notes and a new Servicing section. Its type, capacity and programs come from its equipment, so several machines can share one equipment setup without copying anything. Add a machine with + on the Machines page, or from an equipment’s page. The existing equipment became machines with the same names, so all washing, drying and ironing history still shows against the right machine.',
+      },
+      {
+        area: 'Machines',
+        text: 'Machine page → Servicing: record each service visit, repair or inspection, with the date, who did it (a vendor, or in-house), what was done, the cost without IVA, their invoice or reference, and when the next service is due. The page shows the next due date, and says when it’s overdue. Vendors have a new type, Machine service & repair, which is listed first.',
+      },
+      {
+        area: 'Setup',
+        text: 'Setup → Equipment now holds the kinds of machine and their setup (type, make, model, capacity and programs). Status and notes have moved to each machine. An equipment’s page lists the machines that use it, and equipment used by a machine can’t be deleted.',
+      },
+      {
         area: 'Apps',
         text: 'Laundry app → Inspection: a new Add a batch set button, next to Add a batch, both when starting a new order and when continuing one. Choose the set (one at a time), then say which bags each of its batches came from, one page per batch. Tap any number of bags, e.g. a master cabin in two; a bag already given to another batch says which. When the set has as many batches as the order has bags, batch 1 starts on bag 1, batch 2 on bag 2 and so on, so only the differences need changing. Then check and add: each batch starts at Sorting with its items already counted. When starting a new order they join the list and are saved with the others at Create.',
       },

@@ -112,8 +112,16 @@ The workflow spec is [workflow.md](workflow.md).
   - [x] Work order → Batches: Add from a batch set (all its batches, items counted with their usual services)
   - [x] Laundry app → Inspection (new and continue): Add a batch set → set → bags per batch (one bag each
         pre-chosen when the counts match) → check; items counted (shared useAddBatches)
-- [ ] Machines collection (James, 2026-12-11, next): a proper Machines collection, each machine linked to an
-      equipment item. Plan the existing data first (process steps, queues, Auto Run and notes use equipment IDs)
+- [ ] Machines collection (James, 2026-12-11/12): 'machines' (name, equipmentId, status, Auto Run, notes) and
+      'machine-services' (servicing: date, kind, vendor, what, cost, reference, next due, note). Equipment keeps type,
+      make, model, capacity, programs. Steps use machineIds, queued batches queue.machineId
+  - [x] Code: types, services, hooks, Machines list (+ Add machine), machine page (details, equipment, programs,
+        queue, Servicing, notes, delete), Equipment pages (machines using it), laundry app stages, welcome page,
+        Auto Run function, vendor type Machine service & repair
+  - [x] Deploy the Firestore rules (adds 'machines', 'machine-services'), 2026-12-13
+  - [x] Run the migration, 2026-12-13 (a machine per equipment, same id; rename the fields; backup first). Dry run 2026-12-12:
+        9 equipment, 59 process steps, 3 packing-queue batches
+  - [x] Deploy the functions (Auto Run reads 'machines'), 2026-12-13
 
 ## Later
 - [ ] Delivery zone filter on Client Jobs, so a zone's Client Jobs count (Delivery zones table) can link to them

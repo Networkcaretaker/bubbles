@@ -109,7 +109,7 @@ export const batchService = {
   // Puts a batch in a machine's queue (James, 2026-12-07): Wash queue (or Dry queue), with the machine, program,
   // recipe, products and loads; the batch's loads follow. Starting the step later uses these and clears them.
   async addToQueue(batchId: string, queue: Omit<BatchQueue, 'queuedAt' | 'queuedBy'>): Promise<Batch> {
-    if (!queue.equipmentId && queue.kind !== 'pack') throw new AppError('Choose the machine.', 'invalid');
+    if (!queue.machineId && queue.kind !== 'pack') throw new AppError('Choose the machine.', 'invalid');
     if (!Number.isInteger(queue.loads) || queue.loads < 1) throw new AppError('Loads must be a whole number, 1 or more.', 'invalid');
     const queuedBy = await currentUserStamp();
     return batchService.update(batchId, {
@@ -127,7 +127,7 @@ export const batchService = {
     const place = (batch: Pick<Batch, 'queue'>, position: number) =>
       batch.queue
         ? { 'queue.position': position }
-        : { queue: { kind: 'pack', equipmentId: '', machineProgram: '', washProgramId: null, products: [], loads: 1, queuedAt: new Date().toISOString(), position, from: null } };
+        : { queue: { kind: 'pack', machineId: '', machineProgram: '', washProgramId: null, products: [], loads: 1, queuedAt: new Date().toISOString(), position, from: null } };
     try {
       const write = writeBatch(db);
       const now = new Date().toISOString();
@@ -141,11 +141,11 @@ export const batchService = {
 
   // Moves a queued batch to another machine, at the end of its queue (James, 2026-12-08). The cycle is the machine's
   // own, so it's kept only when the new machine has a program of that name.
-  async moveQueue(batchId: string, move: Pick<BatchQueue, 'equipmentId' | 'machineProgram' | 'washProgramId' | 'products'>): Promise<void> {
+  async moveQueue(batchId: string, move: Pick<BatchQueue, 'machineId' | 'machineProgram' | 'washProgramId' | 'products'>): Promise<void> {
     try {
       const write = writeBatch(db);
       write.update(doc(db, 'batches', batchId), {
-        'queue.equipmentId': move.equipmentId,
+        'queue.machineId': move.machineId,
         'queue.machineProgram': move.machineProgram,
         'queue.washProgramId': move.washProgramId,
         'queue.products': move.products,

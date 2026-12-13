@@ -26,7 +26,8 @@ export interface StepOperator {
 export interface ProcessStep {
   id: string;
   type: ProcessStepType;
-  equipmentIds: string[]; // One or more (e.g. a roller iron and a hand iron); none for hang drying
+  machineIds: string[]; // One or more machines (e.g. a roller iron and a hand iron); none for hang drying. Was
+  // equipmentIds before 2026-12-12 (the machines kept the equipment's ids)
   machineProgram: string; // The machine's own program, by name ("Cotton 60"), or ''
   washProgramId?: string | null; // Our recipe, for wash steps
   products: StepProduct[];

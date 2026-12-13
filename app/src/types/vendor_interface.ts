@@ -2,7 +2,7 @@ import type { Note } from './note_interface';
 import type { Address, CreatedBy, PricingUnit, Timestamp } from './shared_interface';
 
 // Fixed in code; add new types here when needed
-export type VendorType = 'carpet-cleaner' | 'dry-cleaner' | 'alterations-repair' | 'specialist-cleaner' | 'supplier' | 'other';
+export type VendorType = 'carpet-cleaner' | 'dry-cleaner' | 'alterations-repair' | 'specialist-cleaner' | 'supplier' | 'machine-service' | 'other';
 
 export type VendorStatus = 'active' | 'inactive';
 

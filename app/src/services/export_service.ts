@@ -14,6 +14,8 @@ export const EXPORTABLE_COLLECTIONS = [
   'invoices',
   'templates',
   'equipment',
+  'machines',
+  'machine-services',
   'products',
   'wash-programs',
   'vendors',

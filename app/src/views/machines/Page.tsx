@@ -1,34 +1,45 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Check, Clock, Gauge, Pin, Settings2 } from 'lucide-react';
+import { ArrowLeft, Check, Clock, Gauge, Pin, Settings2, Trash2 } from 'lucide-react';
 import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { Button } from '../../components/ui/Button';
 import { DetailRow, Panel, Section } from '../../components/ui/Card';
-import { Avatar } from '../../components/ui/Badge';
+import { Avatar, Badge } from '../../components/ui/Badge';
+import { RecordSection } from '../../components/ui/RecordSection';
 import { ErrorState, LoadingState, NotSet } from '../../components/ui/States';
 import { NotesSection } from '../../components/notes/NotesSection';
-import { equipmentHooks } from '../../hooks/equipmentHooks';
+import { machineHooks } from '../../hooks/machineHooks';
 import { processStepHooks } from '../../hooks/processStepHooks';
 import { useNow } from '../../hooks/useNow';
-import { equipmentStatusLabel, equipmentTypeLabel, formatCapacity, formatProgramSettings, makeAndModel, pinnedFirst, programLabel, typeHasCapacity } from '../../functions/equipment_functions';
-import { formatTimeLeft, machineStatus, runningByEquipment, stepTypeLabel } from '../../functions/process_step_functions';
+import { equipmentTypeLabel, formatCapacity, formatProgramSettings, makeAndModel, pinnedFirst, programLabel, typeHasCapacity } from '../../functions/equipment_functions';
+import { formatTimeLeft, machineStatus, runningByMachine, stepTypeLabel } from '../../functions/process_step_functions';
 import { confirmDialog } from '../../stores/confirmStore';
 import { toast } from '../../stores/toastStore';
 import { MachineBadge } from './MachineBadge';
 import { QueueSection } from './QueueSection';
+import { ServicingSection } from './ServicingSection';
+import { MachineDetailsForm } from './Form';
+import type { MachineDetailsValues } from './Form';
+import { equipmentHooks } from '../../hooks/equipmentHooks';
+import { useSectionEditing } from '../../hooks/useSectionEditing';
+import { machineStatusLabel } from '../../functions/machine_functions';
 
-// Machines → a machine (James, 2026-12-11): what it's doing (Finish), its queue, and its details and programs to read.
-// The details and programs are set up (and changed) in Setup → Equipment; the machine's notes live here. For now each
-// machine is one equipment record (same id); later several machines may share one equipment setup.
+// Machines → a machine (James, 2026-12-11; its own record from 2026-12-12): what it's doing (Finish), its queue, its
+// details (name, equipment, status), what it gets from its equipment (type, capacity, programs: changed in
+// Setup → Equipment), its servicing and notes.
 export default function MachinePage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const machineQuery = equipmentHooks.useOne(id);
+  const machineQuery = machineHooks.useInfo(id);
   const machine = machineQuery.data;
   const { data: runningSteps } = processStepHooks.useRunning();
   const finishStep = processStepHooks.useFinish();
-  const setAutoRun = equipmentHooks.useSetAutoRun();
+  const setAutoRun = machineHooks.useSetAutoRun();
   const now = useNow();
+  const updateMachine = machineHooks.useUpdate();
+  const removeMachine = machineHooks.useRemove();
+  const { data: allEquipment = [] } = equipmentHooks.useList();
+  const { editing, setEditing, editButton } = useSectionEditing<'details'>();
 
   const backButton = <IconButton icon={ArrowLeft} label="Back to machines" onClick={() => navigate('/machines')} />;
 
@@ -47,10 +58,39 @@ export default function MachinePage() {
     );
   }
 
-  const status = machineStatus(machine, runningByEquipment(runningSteps ?? []), now);
+  const status = machineStatus(machine, runningByMachine(runningSteps ?? []), now);
   const step = status.step;
   const model = makeAndModel(machine);
   const capacity = formatCapacity(machine);
+
+  const saveDetails = async (values: MachineDetailsValues) => {
+    try {
+      // Out of service stops Auto Run
+      if (values.status === 'out-of-service' && machine.autoRun) await setAutoRun.mutateAsync({ id: machine.id, autoRun: null, reason: 'Out of service' });
+      await updateMachine.mutateAsync({ id: machine.id, changes: values });
+    } catch {
+      return; // The error message is shown automatically; keep the form open
+    }
+    toast.success('Machine saved');
+    setEditing(null);
+  };
+
+  const handleDelete = async () => {
+    const confirmed = await confirmDialog({
+      title: `Delete ${machine.name}?`,
+      message: 'This can’t be undone. A machine with process steps, a queue or service records can’t be deleted: set it to Out of service instead.',
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (!confirmed) return;
+    try {
+      await removeMachine.mutateAsync(machine.id);
+    } catch {
+      return;
+    }
+    toast.success(`${machine.name} deleted`);
+    navigate('/machines');
+  };
 
   // Finishing a machine on Auto Run also stops Auto Run, as in the Laundry app
   const finish = async () => {
@@ -78,7 +118,8 @@ export default function MachinePage() {
       icon={Gauge}
       actions={
         <>
-          <IconButton icon={Settings2} label="Set up in Equipment" onClick={() => navigate(`/equipment/${machine.id}`)} />
+          <IconButton icon={Settings2} label="Open its equipment" onClick={() => navigate(`/equipment/${machine.equipmentId}`)} disabled={!machine.equipmentName} />
+          <IconButton icon={Trash2} label="Delete machine" onClick={handleDelete} disabled={removeMachine.isPending} />
           {backButton}
         </>
       }
@@ -109,13 +150,42 @@ export default function MachinePage() {
       {/* Washers, dryers and irons: their queue */}
       <QueueSection machine={machine} />
 
-      {/* Details, to read: changed in Setup → Equipment */}
-      <Section title="Details">
+      {/* The machine's own details */}
+      <Section title="Details" actions={editButton('details', 'Edit machine')}>
+        {editing === 'details' ? (
+          <MachineDetailsForm
+            initial={{ name: machine.name, equipmentId: machine.equipmentId, status: machine.status }}
+            equipment={allEquipment}
+            onSubmit={saveDetails}
+            onCancel={() => setEditing(null)}
+            submitting={updateMachine.isPending || setAutoRun.isPending}
+          />
+        ) : (
+          <>
+            <p>
+              <span className="text-muted-300">Name:</span> {machine.name}
+            </p>
+            <p>
+              <span className="text-muted-300">Status:</span> {machineStatusLabel(machine.status)}
+            </p>
+            <p>
+              <span className="text-muted-300">Equipment:</span>{' '}
+              {machine.equipmentName ? (
+                <Link to={`/equipment/${machine.equipmentId}`} className="text-accent-300 hover:text-white">
+                  {machine.equipmentName}
+                </Link>
+              ) : (
+                <Badge tone="danger">Missing: choose its equipment</Badge>
+              )}
+            </p>
+          </>
+        )}
+      </Section>
+
+      {/* From its equipment, to read: changed in Setup → Equipment */}
+      <Section title="Equipment">
         <p>
           <span className="text-muted-300">Type:</span> {equipmentTypeLabel(machine.type)}
-        </p>
-        <p>
-          <span className="text-muted-300">Status:</span> {equipmentStatusLabel(machine.status)}
         </p>
         <p>
           <span className="text-muted-300">Make and model:</span> {model || <NotSet />}
@@ -127,7 +197,7 @@ export default function MachinePage() {
         )}
         <p className="text-muted-300">
           Details and programs are set up in{' '}
-          <Link to={`/equipment/${machine.id}`} className="text-accent-300 hover:text-white">
+          <Link to={`/equipment/${machine.equipmentId}`} className="text-accent-300 hover:text-white">
             Setup → Equipment
           </Link>
           .
@@ -148,8 +218,13 @@ export default function MachinePage() {
         )}
       </Section>
 
+      {/* Service visits and repairs (James, 2026-12-12) */}
+      <ServicingSection machine={machine} />
+
       {/* Notes: the machine's (James, 2026-12-11: here, not on the equipment) */}
-      <NotesSection collection="equipment" record={machine} placeholder="e.g. Door seal worn, close gently" />
+      <NotesSection collection="machines" record={machine} placeholder="e.g. Door seal worn, close gently" />
+
+      <RecordSection timestamp={machine.timestamp} createdBy={machine.createdBy} updatedBy={machine.updatedBy} />
     </BasePage>
   );
 }

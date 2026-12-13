@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Pin, Plus, Trash2 } from 'lucide-react';
-import type { EquipmentProgram, EquipmentStatus, EquipmentType, HeatLevel } from '../../types/equipment_interface';
+import type { EquipmentProgram, EquipmentType, HeatLevel } from '../../types/equipment_interface';
 import { Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
 import { Button } from '../../components/ui/Button';
 import { IconButton } from '../../components/ui/IconButton';
 import {
-  EQUIPMENT_STATUS_OPTIONS,
   EQUIPMENT_TYPE_OPTIONS,
   HEAT_LEVEL_OPTIONS,
   MAX_PINNED_PROGRAMS,
@@ -17,12 +16,11 @@ import {
 import { numberToText, toPositiveNumber, toPositiveWholeNumber } from '../../functions/shared_functions';
 import type { SectionFormProps } from '../../components/ui/Form';
 
-// ---------- Details: name, type, status, make, model, capacity (also used to add equipment) ----------
+// ---------- Details: name, type, make, model, capacity (also used to add equipment) ----------
 
 export interface EquipmentDetailsValues {
   name: string;
   type: EquipmentType;
-  status: EquipmentStatus;
   make: string;
   model: string;
   capacityLoads: number | null;
@@ -61,25 +59,12 @@ export function EquipmentDetailsForm({ initial, onSubmit, onCancel, submitLabel 
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-3">
-      <Field label="Name or number" required error={errors.name}>
+      <Field label="Name" required error={errors.name} hint="The kind of machine, e.g. Electrolux 18 kg washer. Each machine has its own name">
         <Input value={values.name} onChange={(e) => setValues({ ...values, name: e.target.value })} aria-invalid={Boolean(errors.name)} />
       </Field>
-      <FieldRow>
-        <Field label="Type">
-          <Select
-            options={EQUIPMENT_TYPE_OPTIONS}
-            value={values.type}
-            onChange={(e) => setValues({ ...values, type: e.target.value as EquipmentType })}
-          />
-        </Field>
-        <Field label="Status" hint="'In use' will show automatically once process steps are recorded">
-          <Select
-            options={EQUIPMENT_STATUS_OPTIONS}
-            value={values.status}
-            onChange={(e) => setValues({ ...values, status: e.target.value as EquipmentStatus })}
-          />
-        </Field>
-      </FieldRow>
+      <Field label="Type">
+        <Select options={EQUIPMENT_TYPE_OPTIONS} value={values.type} onChange={(e) => setValues({ ...values, type: e.target.value as EquipmentType })} />
+      </Field>
       <FieldRow>
         <Field label="Make">
           <Input value={values.make} onChange={(e) => setValues({ ...values, make: e.target.value })} />

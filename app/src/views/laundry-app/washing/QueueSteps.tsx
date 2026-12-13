@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ArrowRight, Ban, Check, ChevronDown, ChevronUp, FlaskConical, ListPlus, Pin, Timer, WashingMachine } from 'lucide-react';
 import { AppPage, TouchButton, TouchCard, TouchCounter, TouchGrid } from '../../../components/apps/Touch';
-import { equipmentHooks } from '../../../hooks/equipmentHooks';
+import { machineHooks } from '../../../hooks/machineHooks';
 import { productHooks, washProgramHooks } from '../../../hooks/washingHooks';
 import { batchHooks } from '../../../hooks/batchHooks';
 import { itemHooks } from '../../../hooks/catalogHooks';
@@ -46,7 +46,7 @@ export function QueueSteps({ batch, kind = 'wash', busy = false, onSubmit, onCan
 }) {
   const dry = kind !== 'wash'; // No recipe or products
   const STEPS = kind === 'iron' ? IRON_STEPS : kind === 'dry' ? DRY_STEPS : WASH_STEPS;
-  const { data: equipment = [] } = equipmentHooks.useList();
+  const { data: equipment = [] } = machineHooks.useInfoList();
   const { data: recipes = [] } = washProgramHooks.useList();
   const { data: products = [] } = productHooks.useList();
   const { data: items = [] } = itemHooks.useList();
@@ -62,20 +62,20 @@ export function QueueSteps({ batch, kind = 'wash', busy = false, onSubmit, onCan
     .sort((a, b) => Number(b.id === suggestedRecipe?.id) - Number(a.id === suggestedRecipe?.id) || a.name.localeCompare(b.name));
 
   const [step, setStep] = useState<Step>('machine');
-  const [equipmentId, setEquipmentId] = useState('');
+  const [machineId, setMachineId] = useState('');
   const [machineProgram, setMachineProgram] = useState<string | null>(null);
   const [loads, setLoads] = useState(batch.loads && batch.loads > 0 ? batch.loads : 1);
   const [recipeId, setRecipeId] = useState<string | null>(null); // null = not chosen yet; '' = no recipe
   const [edited, setEdited] = useState<ProductAmount[] | null>(null); // null = the recipe × loads
   const [allPrograms, setAllPrograms] = useState(false); // Pinned programs only, until "Show other programs"
 
-  const machine = washers.find((entry) => entry.id === equipmentId);
+  const machine = washers.find((entry) => entry.id === machineId);
   const recipe = recipes.find((entry) => entry.id === recipeId);
   const amounts = edited ?? amountsForLoads(recipe?.products ?? [], loads);
   const position = STEPS.indexOf(step);
   const back = () => (position === 0 ? onCancel() : setStep(STEPS[position - 1]));
   const next = () => setStep(STEPS[position + 1]);
-  const queueOf = (id: string) => queued.filter((entry) => entry.queue?.equipmentId === id && entry.id !== batch.id);
+  const queueOf = (id: string) => queued.filter((entry) => entry.queue?.machineId === id && entry.id !== batch.id);
   const productName = (id: string) => productById.get(id)?.name ?? 'Deleted product';
 
   const page = (heading: string, children: ReactNode) => (
@@ -109,13 +109,13 @@ export function QueueSteps({ batch, kind = 'wash', busy = false, onSubmit, onCan
                   .filter(Boolean)
                   .join(' · ')}
                 icon={WashingMachine}
-                badge={equipmentId === entry.id ? tick : undefined}
+                badge={machineId === entry.id ? tick : undefined}
                 onClick={() => {
-                  if (entry.id !== equipmentId) {
+                  if (entry.id !== machineId) {
                     setMachineProgram(null); // Programs are the machine's own
                     setAllPrograms(false);
                   }
-                  setEquipmentId(entry.id);
+                  setMachineId(entry.id);
                   setStep('cycle');
                 }}
               />
@@ -282,9 +282,9 @@ export function QueueSteps({ batch, kind = 'wash', busy = false, onSubmit, onCan
       <TouchButton
         icon={ListPlus}
         wide
-        disabled={busy || !equipmentId}
+        disabled={busy || !machineId}
         onClick={() =>
-          onSubmit(dry ? { kind, equipmentId, machineProgram: machineProgram ?? '', washProgramId: null, products: [], loads } : { kind, equipmentId, machineProgram: machineProgram ?? '', washProgramId: recipe?.id ?? null, products: used, loads })
+          onSubmit(dry ? { kind, machineId, machineProgram: machineProgram ?? '', washProgramId: null, products: [], loads } : { kind, machineId, machineProgram: machineProgram ?? '', washProgramId: recipe?.id ?? null, products: used, loads })
         }
       >
         {busy ? 'Saving…' : `Add to ${machine?.name ?? 'the'} queue`}

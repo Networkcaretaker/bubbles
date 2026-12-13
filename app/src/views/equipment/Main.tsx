@@ -17,17 +17,14 @@ import { useUrlFilters } from '../../hooks/useUrlFilters';
 import { labelFrom } from '../../functions/shared_functions';
 import type { Equipment } from '../../types/equipment_interface';
 import { formatCapacity, makeAndModel } from '../../functions/equipment_functions';
-import type { MachineStatus } from '../../functions/process_step_functions';
-import { MachineBadge } from '../machines/MachineBadge';
+import { Badge } from '../../components/ui/Badge';
 import { DataList } from '../../components/ui/DataList';
 import { EmptyState } from '../../components/ui/States';
 import { Input, Select } from '../../components/ui/Form';
 import { matchesSearch } from '../../lib/search';
-import { EQUIPMENT_STATUS_OPTIONS, EQUIPMENT_TYPE_OPTIONS, equipmentTypeLabel } from '../../functions/equipment_functions';
+import { EQUIPMENT_TYPE_OPTIONS, equipmentTypeLabel } from '../../functions/equipment_functions';
 import { equipmentHooks } from '../../hooks/equipmentHooks';
-import { processStepHooks } from '../../hooks/processStepHooks';
-import { useNow } from '../../hooks/useNow';
-import { machineStatus, runningByEquipment } from '../../functions/process_step_functions';
+import { machineHooks } from '../../hooks/machineHooks';
 import { toast } from '../../stores/toastStore';
 import Card from './Card';
 import { EquipmentDetailsForm } from './Form';
@@ -37,10 +34,13 @@ export default function Main() {
   const navigate = useNavigate();
   const equipment = equipmentHooks.useList();
   const createEquipment = equipmentHooks.useCreate();
-  // Live: which machines are running right now
-  const { data: runningSteps } = processStepHooks.useRunning();
-  const running = useMemo(() => runningByEquipment(runningSteps ?? []), [runningSteps]);
-  const now = useNow();
+  // How many machines use each (James, 2026-12-12: the machines are in Machines, each linked to its equipment)
+  const { data: machines } = machineHooks.useList();
+  const machineCount = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const machine of machines ?? []) counts.set(machine.equipmentId, (counts.get(machine.equipmentId) ?? 0) + 1);
+    return counts;
+  }, [machines]);
 
   const [adding, setAdding] = useState(false);
   const [showFilter, setShowFilter] = useState(false);
@@ -50,14 +50,14 @@ export default function Main() {
   const table = useTableColumns('equipment');
 
   // Filters live in the address and stay applied when the panel closes; they show under the title
-  const filters = useUrlFilters(['q', 'type', 'status']);
-  const { q: search, type, status } = filters.values;
+  const filters = useUrlFilters(['q', 'type']);
+  const { q: search, type } = filters.values;
 
-  // New equipment starts with its details; programs and notes are added on its page
+  // New equipment starts with its details; programs are added on its page
   const handleAdd = async (details: EquipmentDetailsValues) => {
     let created;
     try {
-      created = await createEquipment.mutateAsync({ ...details, programs: [], notes: [] });
+      created = await createEquipment.mutateAsync({ ...details, programs: [] });
     } catch {
       return; // The error message is shown automatically; keep the form open
     }
@@ -68,7 +68,6 @@ export default function Main() {
   const summary = [
     search && `“${search}”`,
     type && labelFrom<string>(EQUIPMENT_TYPE_OPTIONS, type),
-    status && labelFrom<string>(EQUIPMENT_STATUS_OPTIONS, status),
   ].filter((part): part is string => Boolean(part));
 
   const listFilter = (machine: Equipment) =>
@@ -80,11 +79,14 @@ export default function Main() {
       equipmentTypeLabel(machine.type),
       ...machine.programs.flatMap((program) => [program.name, program.cycle ?? '']),
     ) &&
-    (!type || machine.type === type) &&
-    (!status || machine.status === status);
-  const empty = <EmptyState icon={Wrench} title="No equipment yet" message="Add a machine with the + button at the top." />;
+    (!type || machine.type === type);
+  const empty = <EmptyState icon={Wrench} title="No equipment yet" message="Add a kind of machine and its programs with the + button at the top." />;
   const noMatchMessage = 'No equipment matches your search or filters.';
-  const columns = (tableColumns((machine) => machineStatus(machine, running, now)));
+  const columns = tableColumns((entry) => machineCount.get(entry.id) ?? 0);
+  const usedBy = (entry: Equipment) => {
+    const count = machineCount.get(entry.id) ?? 0;
+    return <Badge tone={count ? 'brand' : 'muted'}>{count ? `${count} ${count === 1 ? 'machine' : 'machines'}` : 'No machines'}</Badge>;
+  };
 
   return (
     <Page
@@ -112,7 +114,7 @@ export default function Main() {
           <div className="space-y-3">
             <p className="text-lg font-bold text-white">New equipment</p>
             <EquipmentDetailsForm
-              initial={{ name: '', type: 'washer', status: 'available', make: '', model: '', capacityLoads: null, capacityKg: null }}
+              initial={{ name: '', type: 'washer', make: '', model: '', capacityLoads: null, capacityKg: null }}
               onSubmit={handleAdd}
               onCancel={() => setAdding(false)}
               submitLabel="Add equipment"
@@ -134,9 +136,6 @@ export default function Main() {
           </FilterField>
           <FilterField label="Type">
             <Select compact placeholder="All" options={EQUIPMENT_TYPE_OPTIONS} value={type} onChange={(e) => filters.set('type', e.target.value)} />
-          </FilterField>
-          <FilterField label="Status">
-            <Select compact placeholder="All" options={EQUIPMENT_STATUS_OPTIONS} value={status} onChange={(e) => filters.set('status', e.target.value)} />
           </FilterField>
         </FilterPanel>
       )}
@@ -168,12 +167,12 @@ export default function Main() {
                 title={machine.name}
                 subtitle={equipmentTypeLabel(machine.type)}
                 avatar={<Avatar name={machine.name} />}
-                badge={<MachineBadge status={machineStatus(machine, running, now)} />}
+                badge={usedBy(machine)}
               />
             ) : (
               <Card
                 equipment={machine}
-                status={machineStatus(machine, running, now)}
+                badge={usedBy(machine)}
                 expanded={expandedId === machine.id}
                 onToggle={() => setExpandedId((current) => (current === machine.id ? null : machine.id))}
               />
@@ -185,8 +184,8 @@ export default function Main() {
   );
 }
 
-// Table view (desktop only): a row opens the machine. Status is live: free, running or out of service.
-function tableColumns(status: (machine: Equipment) => MachineStatus): TableColumn<Equipment>[] {
+// Table view (desktop only): a row opens the equipment
+function tableColumns(machinesUsing: (entry: Equipment) => number): TableColumn<Equipment>[] {
   return [
     {
       key: 'name',
@@ -209,6 +208,6 @@ function tableColumns(status: (machine: Equipment) => MachineStatus): TableColum
       sortValue: (machine) => machine.programs.length,
       render: (machine) => <CountCell count={machine.programs.length} />,
     },
-    { key: 'status', header: 'Status', render: (machine) => <MachineBadge status={status(machine)} /> },
+    { key: 'machines', header: 'Machines', className: 'text-center', sortValue: (entry) => machinesUsing(entry), render: (entry) => <CountCell count={machinesUsing(entry)} /> },
   ];
 }

@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import type { Batch, BatchQueue } from '../../types/batch_interface';
 import { Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
 import { AmountRows } from '../products/AmountRows';
-import { equipmentHooks } from '../../hooks/equipmentHooks';
+import { machineHooks } from '../../hooks/machineHooks';
 import { productHooks, washProgramHooks } from '../../hooks/washingHooks';
 import { batchHooks } from '../../hooks/batchHooks';
 import { itemHooks } from '../../hooks/catalogHooks';
@@ -39,7 +39,7 @@ export function QueueForm({
   onCancel: () => void;
   submitting?: boolean;
 }) {
-  const { data: equipment = [] } = equipmentHooks.useList();
+  const { data: equipment = [] } = machineHooks.useInfoList();
   const { data: recipes = [] } = washProgramHooks.useList();
   const { data: products = [] } = productHooks.useList();
   const { data: items = [] } = itemHooks.useList();
@@ -57,7 +57,7 @@ export function QueueForm({
     .sort((a, b) => a.name.localeCompare(b.name));
   const suggested = kind === 'wash' ? suggestRecipe(mainCategory(batch.itemLines ?? [], itemById), recipes, clientJob) : undefined;
 
-  const [equipmentId, setEquipmentId] = useState('');
+  const [machineId, setMachineId] = useState('');
   const [machineProgram, setMachineProgram] = useState('');
   const [loadsText, setLoadsText] = useState(String(batch.loads && batch.loads > 0 ? batch.loads : 1));
   const [recipeChoice, setRecipeChoice] = useState<string | null>(null); // null = the suggested one; '' = no recipe
@@ -65,7 +65,7 @@ export function QueueForm({
   const [productsEdited, setProductsEdited] = useState(false);
   const [error, setError] = useState<string>();
 
-  const machine = machines.find((entry) => entry.id === equipmentId);
+  const machine = machines.find((entry) => entry.id === machineId);
   const recipeId = recipeChoice ?? suggested?.id ?? '';
   const recipe = recipes.find((entry) => entry.id === recipeId);
   const loads = toPositiveWholeNumber(loadsText) ?? 1;
@@ -100,7 +100,7 @@ export function QueueForm({
     setError(undefined);
     await onSubmit({
       kind,
-      equipmentId: machine.id,
+      machineId: machine.id,
       machineProgram,
       washProgramId: kind === 'wash' ? (recipe?.id ?? null) : null,
       products: kind === 'wash' ? checked.entries.filter((entry) => (entry.amount ?? 0) > 0) : [],
@@ -121,9 +121,9 @@ export function QueueForm({
           <Select
             placeholder={`Choose a ${MACHINE_WORD[kind]}…`}
             options={machineOptions}
-            value={equipmentId}
+            value={machineId}
             onChange={(e) => {
-              setEquipmentId(e.target.value);
+              setMachineId(e.target.value);
               setMachineProgram(''); // Programs are the machine's own
             }}
           />

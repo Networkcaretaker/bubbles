@@ -3,14 +3,14 @@ import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowRightLeft, ArrowUp, CircleStop, Play, Repeat, Undo2 } from 'lucide-react';
 import type { Batch, BatchQueue } from '../../types/batch_interface';
-import type { Equipment } from '../../types/equipment_interface';
+import type { MachineInfo } from '../../types/machine_interface';
 import type { ProcessStep } from '../../types/process_step_interface';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { IconButton } from '../../components/ui/IconButton';
 import { Field, FieldRow, FormActions, Select } from '../../components/ui/Form';
 import { batchHooks } from '../../hooks/batchHooks';
-import { equipmentHooks } from '../../hooks/equipmentHooks';
+import { machineHooks } from '../../hooks/machineHooks';
 import { processStepHooks } from '../../hooks/processStepHooks';
 import { washProgramHooks } from '../../hooks/washingHooks';
 import { useCurrentUserRef } from '../../hooks/userHooks';
@@ -39,9 +39,9 @@ type MoveValues = Pick<BatchQueue, 'machineProgram' | 'washProgramId' | 'product
 // on / off. The same code as the Laundry app saves it all, so both show the same queue.
 // `machines` are all the machines of this kind (to move to); `batches` the active batches; `step` what's running.
 export function QueuePanel({ machine, kind, machines, batches, step, describe }: {
-  machine: Equipment;
+  machine: MachineInfo;
   kind: Kind;
-  machines: Equipment[];
+  machines: MachineInfo[];
   batches: Batch[];
   step: ProcessStep | undefined;
   describe: (batch: Batch) => string; // "WO-0165 · Babiana · 2 loads · Cotton 60"
@@ -53,7 +53,7 @@ export function QueuePanel({ machine, kind, machines, batches, step, describe }:
   const swap = batchHooks.useSwapQueue();
   const move = batchHooks.useMoveQueue();
   const unqueue = batchHooks.useRemoveFromQueue();
-  const setAutoRun = equipmentHooks.useSetAutoRun();
+  const setAutoRun = machineHooks.useSetAutoRun();
   const [moving, setMoving] = useState<Batch | null>(null);
 
   const queue = machineQueue(batches, machine.id, kind);
@@ -72,7 +72,7 @@ export function QueuePanel({ machine, kind, machines, batches, step, describe }:
     try {
       await startStep.mutateAsync({
         type: words.step,
-        equipmentIds: [machine.id],
+        machineIds: [machine.id],
         machineProgram: queued.machineProgram,
         washProgramId: kind === 'wash' ? queued.washProgramId : null,
         products: kind === 'wash' ? queued.products : [],
@@ -142,9 +142,9 @@ export function QueuePanel({ machine, kind, machines, batches, step, describe }:
     toast.success(`${label} is back in ${words.back}`);
   };
 
-  const moveTo = async (batch: Batch, target: Equipment, values: MoveValues) => {
+  const moveTo = async (batch: Batch, target: MachineInfo, values: MoveValues) => {
     try {
-      await move.mutateAsync({ batchId: batch.id, move: { equipmentId: target.id, ...values } });
+      await move.mutateAsync({ batchId: batch.id, move: { machineId: target.id, ...values } });
     } catch {
       return;
     }
@@ -232,10 +232,10 @@ export function QueuePanel({ machine, kind, machines, batches, step, describe }:
 function MoveForm({ batch, kind, machines, queued, busy, onMove, onCancel }: {
   batch: Batch;
   kind: Kind;
-  machines: Equipment[];
+  machines: MachineInfo[];
   queued: (id: string) => number;
   busy: boolean;
-  onMove: (target: Equipment, values: MoveValues) => void;
+  onMove: (target: MachineInfo, values: MoveValues) => void;
   onCancel: () => void;
 }) {
   const { data: recipes = [] } = washProgramHooks.useList();

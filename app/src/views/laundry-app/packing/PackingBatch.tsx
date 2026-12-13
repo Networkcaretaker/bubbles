@@ -72,7 +72,7 @@ export default function PackingBatch() {
     try {
       await addToQueue.mutateAsync({
         batchId: batch.id,
-        queue: { kind: 'pack', equipmentId: '', machineProgram: '', washProgramId: null, products: [], loads: batch.loads && batch.loads > 0 ? batch.loads : 1, from: batch.status },
+        queue: { kind: 'pack', machineId: '', machineProgram: '', washProgramId: null, products: [], loads: batch.loads && batch.loads > 0 ? batch.loads : 1, from: batch.status },
       });
     } catch {
       return; // The error message is shown automatically

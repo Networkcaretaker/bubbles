@@ -1,6 +1,7 @@
 import type { ProcessStep, ProcessStepType } from '../types/process_step_interface';
 import type { BatchItemLine, BatchStatus } from '../types/batch_interface';
-import type { Equipment, EquipmentType } from '../types/equipment_interface';
+import type { EquipmentType } from '../types/equipment_interface';
+import type { MachineInfo } from '../types/machine_interface';
 import type { CatalogItem, ItemCategory } from '../types/item_interface';
 import type { WashProgram } from '../types/wash_program_interface';
 import type { ClientJob } from '../types/client_job_interface';
@@ -81,15 +82,15 @@ export interface MachineStatus {
   minutesLeft?: number | null; // Until the expected end; below 0 = overrunning; null = no expected end
 }
 
-// Running steps by the equipment they use (a step on a roller and a hand iron marks both)
-export function runningByEquipment(running: ProcessStep[]): Map<string, ProcessStep> {
+// Running steps by the machines they use (a step on a roller and a hand iron marks both)
+export function runningByMachine(running: ProcessStep[]): Map<string, ProcessStep> {
   const map = new Map<string, ProcessStep>();
-  for (const step of running) for (const id of step.equipmentIds) if (!map.has(id)) map.set(id, step);
+  for (const step of running) for (const id of step.machineIds) if (!map.has(id)) map.set(id, step);
   return map;
 }
 
 // Out of service, running (with time left), or free
-export function machineStatus(machine: Pick<Equipment, 'id' | 'status'>, running: Map<string, ProcessStep>, now = new Date()): MachineStatus {
+export function machineStatus(machine: Pick<MachineInfo, 'id' | 'status'>, running: Map<string, ProcessStep>, now = new Date()): MachineStatus {
   const step = running.get(machine.id);
   if (step) {
     const minutesLeft = step.expectedEndAt ? (new Date(step.expectedEndAt).getTime() - now.getTime()) / 60_000 : null;
@@ -112,13 +113,13 @@ export function formatTimeLeft(status: MachineStatus, now = new Date()): string 
 
 // The smallest free, in-service machine of the right kind that holds the loads; if none is big enough, the biggest
 // free one. Machines without a capacity count as fitting. Undefined when nothing is free.
-export function suggestMachine<T extends Pick<Equipment, 'id' | 'type' | 'status' | 'capacityLoads'>>(
-  equipment: T[],
+export function suggestMachine<T extends Pick<MachineInfo, 'id' | 'type' | 'status' | 'capacityLoads'>>(
+  machines: T[],
   type: ProcessStepType,
   running: Map<string, ProcessStep>,
   loads: number,
 ): T | undefined {
-  const free = equipment.filter((m) => STEP_EQUIPMENT_TYPES[type].includes(m.type) && m.status !== 'out-of-service' && !running.has(m.id));
+  const free = machines.filter((m) => STEP_EQUIPMENT_TYPES[type].includes(m.type) && m.status !== 'out-of-service' && !running.has(m.id));
   const size = (m: T) => m.capacityLoads ?? Number.POSITIVE_INFINITY;
   const fitting = free.filter((m) => size(m) >= loads).sort((a, b) => size(a) - size(b));
   if (fitting.length) return fitting[0];
@@ -150,10 +151,10 @@ export function suggestRecipe<T extends Pick<WashProgram, 'id' | 'status' | 'def
 }
 
 // The machine program used most recently with this recipe on this machine ('' when never)
-export function lastProgramFor(steps: Pick<ProcessStep, 'equipmentIds' | 'machineProgram' | 'startedAt'>[], equipmentId: string): string {
+export function lastProgramFor(steps: Pick<ProcessStep, 'machineIds' | 'machineProgram' | 'startedAt'>[], machineId: string): string {
   return (
     [...steps]
-      .filter((step) => step.equipmentIds.includes(equipmentId) && step.machineProgram)
+      .filter((step) => step.machineIds.includes(machineId) && step.machineProgram)
       .sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0]?.machineProgram ?? ''
   );
 }

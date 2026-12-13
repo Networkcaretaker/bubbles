@@ -1,24 +1,24 @@
 import { useMemo } from 'react';
-import type { Equipment } from '../../types/equipment_interface';
+import type { MachineInfo } from '../../types/machine_interface';
 import type { Batch } from '../../types/batch_interface';
 import { Section } from '../../components/ui/Card';
-import { equipmentHooks } from '../../hooks/equipmentHooks';
+import { machineHooks } from '../../hooks/machineHooks';
 import { batchHooks } from '../../hooks/batchHooks';
 import { processStepHooks } from '../../hooks/processStepHooks';
 import { clientHooks, clientJobHooks } from '../../hooks/clientHooks';
 import { workOrderHooks } from '../../hooks/workOrderHooks';
 import { queueKindOf } from '../../functions/equipment_functions';
 import { itemCount, machineQueue } from '../../functions/batch_functions';
-import { runningByEquipment } from '../../functions/process_step_functions';
+import { runningByMachine } from '../../functions/process_step_functions';
 import { plural } from '../../functions/shared_functions';
 import { workOrderName, workOrderNumber } from '../../functions/work_order_functions';
 import { QueuePanel } from './QueuePanel';
 
 // A washer's, dryer's or iron's queue on its own page (Setup → Equipment → a machine, James 2026-12-11): the same
 // panel as on the Machines page. Nothing for other equipment.
-export function QueueSection({ machine }: { machine: Equipment }) {
+export function QueueSection({ machine }: { machine: MachineInfo }) {
   const kind = queueKindOf(machine.type);
-  const { data: equipment = [] } = equipmentHooks.useList();
+  const { data: equipment = [] } = machineHooks.useInfoList();
   const { data: batches = [] } = batchHooks.useActive();
   const { data: running = [] } = processStepHooks.useRunning();
   const { data: orders = [] } = workOrderHooks.useActive();
@@ -28,7 +28,7 @@ export function QueueSection({ machine }: { machine: Equipment }) {
   const orderById = useMemo(() => new Map(orders.map((order) => [order.id, order])), [orders]);
   const clientNames = useMemo(() => new Map(clients.map((client) => [client.id, client.name])), [clients]);
   const jobById = useMemo(() => new Map(jobs.map((job) => [job.id, job])), [jobs]);
-  const step = useMemo(() => runningByEquipment(running).get(machine.id), [running, machine.id]);
+  const step = useMemo(() => runningByMachine(running).get(machine.id), [running, machine.id]);
 
   if (!kind) return null;
   // "WO-0165 · Babiana · 2 loads · Cotton 60"

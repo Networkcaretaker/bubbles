@@ -5,7 +5,7 @@ import type { LucideIcon } from 'lucide-react';
 import { AppPage, TouchButton, TouchCard } from '../../../components/apps/Touch';
 import { Badge } from '../../../components/ui/Badge';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/ui/States';
-import { equipmentHooks } from '../../../hooks/equipmentHooks';
+import { machineHooks } from '../../../hooks/machineHooks';
 import { productHooks, washProgramHooks } from '../../../hooks/washingHooks';
 import { batchHooks } from '../../../hooks/batchHooks';
 import { processStepHooks } from '../../../hooks/processStepHooks';
@@ -13,7 +13,7 @@ import { staffHooks } from '../../../hooks/staffHooks';
 import { workOrderHooks } from '../../../hooks/workOrderHooks';
 import { clientHooks, clientJobHooks } from '../../../hooks/clientHooks';
 import { batchLabel, itemCount, machineQueue } from '../../../functions/batch_functions';
-import { expectedEnd, formatStepTime, runningByEquipment } from '../../../functions/process_step_functions';
+import { expectedEnd, formatStepTime, runningByMachine } from '../../../functions/process_step_functions';
 import { formatProgramSettings, pinnedPrograms, programLabel } from '../../../functions/equipment_functions';
 import { amountsForLoads } from '../../../functions/washing_functions';
 import { plural } from '../../../functions/shared_functions';
@@ -21,7 +21,7 @@ import { workOrderName, workOrderNumber } from '../../../functions/work_order_fu
 import { confirmDialog } from '../../../stores/confirmStore';
 import { toast } from '../../../stores/toastStore';
 import type { Batch, BatchQueue } from '../../../types/batch_interface';
-import type { Equipment } from '../../../types/equipment_interface';
+import type { MachineInfo } from '../../../types/machine_interface';
 import type { ProcessStep } from '../../../types/process_step_interface';
 import { SquareButton } from '../inspection/Parts';
 
@@ -48,7 +48,7 @@ export default function WashingMachines({ kind = 'wash' }: { kind?: Kind }) {
   const { staffId } = useParams<{ staffId: string }>();
   const washing = `/laundry-app/${staffId}/${words.section}`;
   const { data: member } = staffHooks.useOneNamed(staffId);
-  const { data: equipment = [], isLoading, error, refetch } = equipmentHooks.useList();
+  const { data: equipment = [], isLoading, error, refetch } = machineHooks.useInfoList();
   const active = batchHooks.useActive();
   const { data: running = [] } = processStepHooks.useRunning();
   const { data: orders = [] } = workOrderHooks.useActive();
@@ -59,15 +59,15 @@ export default function WashingMachines({ kind = 'wash' }: { kind?: Kind }) {
   const swap = batchHooks.useSwapQueue();
   const move = batchHooks.useMoveQueue();
   const unqueue = batchHooks.useRemoveFromQueue();
-  const setAutoRun = equipmentHooks.useSetAutoRun();
-  const [moving, setMoving] = useState<{ batch: Batch; from: Equipment } | null>(null);
+  const setAutoRun = machineHooks.useSetAutoRun();
+  const [moving, setMoving] = useState<{ batch: Batch; from: MachineInfo } | null>(null);
 
   const batches = useMemo(() => active.data ?? [], [active.data]);
   const batchById = useMemo(() => new Map(batches.map((batch) => [batch.id, batch])), [batches]);
   const orderById = useMemo(() => new Map(orders.map((order) => [order.id, order])), [orders]);
   const clientNames = useMemo(() => new Map(clients.map((client) => [client.id, client.name])), [clients]);
   const jobById = useMemo(() => new Map(jobs.map((job) => [job.id, job])), [jobs]);
-  const runningOn = useMemo(() => runningByEquipment(running), [running]);
+  const runningOn = useMemo(() => runningByMachine(running), [running]);
 
   // Auto Run changes things on the server: follow when a wash starts or finishes, and check the machines every 30 s
   // while any is on Auto Run (it stops itself when the queue is empty)
@@ -102,7 +102,7 @@ export default function WashingMachines({ kind = 'wash' }: { kind?: Kind }) {
       .join(' · ');
   };
 
-  const start = async (machine: Equipment, batch: Batch): Promise<boolean> => {
+  const start = async (machine: MachineInfo, batch: Batch): Promise<boolean> => {
     const queue = batch.queue;
     if (!queue || !member) return false;
     const startedAt = new Date().toISOString();
@@ -110,7 +110,7 @@ export default function WashingMachines({ kind = 'wash' }: { kind?: Kind }) {
     try {
       await startStep.mutateAsync({
         type: words.step,
-        equipmentIds: [machine.id],
+        machineIds: [machine.id],
         machineProgram: queue.machineProgram,
         washProgramId: kind === 'wash' ? queue.washProgramId : null,
         products: kind === 'wash' ? queue.products : [],
@@ -129,7 +129,7 @@ export default function WashingMachines({ kind = 'wash' }: { kind?: Kind }) {
   };
 
   // Auto Run on: start the top batch now if the machine is free, then the server carries on
-  const autoRunOn = async (machine: Equipment, step: ProcessStep | undefined, next: Batch | undefined) => {
+  const autoRunOn = async (machine: MachineInfo, step: ProcessStep | undefined, next: Batch | undefined) => {
     if (!member) return;
     if (step && !step.expectedEndAt) {
       toast.error(`The ${words.step} in ${machine.name} has no end time, so Auto Run can’t tell when it’s done. Finish it first.`);
@@ -152,7 +152,7 @@ export default function WashingMachines({ kind = 'wash' }: { kind?: Kind }) {
     toast.success(`Auto Run on for ${machine.name}`);
   };
 
-  const autoRunOff = async (machine: Equipment, reason = `Stopped by ${member?.name ?? 'staff'}`) => {
+  const autoRunOff = async (machine: MachineInfo, reason = `Stopped by ${member?.name ?? 'staff'}`) => {
     try {
       await setAutoRun.mutateAsync({ id: machine.id, autoRun: null, reason });
     } catch {
@@ -161,7 +161,7 @@ export default function WashingMachines({ kind = 'wash' }: { kind?: Kind }) {
     return true;
   };
 
-  const finish = async (machine: Equipment, step: ProcessStep) => {
+  const finish = async (machine: MachineInfo, step: ProcessStep) => {
     const names = step.batches.map((entry) => (batchById.get(entry.batchId) ? batchLabel(batchById.get(entry.batchId) as Batch) : 'a batch')).join(', ');
     const confirmed = await confirmDialog({
       title: `${machine.name}: finished?`,
@@ -186,10 +186,10 @@ export default function WashingMachines({ kind = 'wash' }: { kind?: Kind }) {
     }
   };
 
-  const moveTo = async (target: Equipment, values: MoveValues) => {
+  const moveTo = async (target: MachineInfo, values: MoveValues) => {
     if (!moving) return;
     try {
-      await move.mutateAsync({ batchId: moving.batch.id, move: { equipmentId: target.id, ...values } });
+      await move.mutateAsync({ batchId: moving.batch.id, move: { machineId: target.id, ...values } });
     } catch {
       return;
     }
@@ -365,17 +365,17 @@ function MoveDialog({ label, queue, machines, queued, kind, busy, onMove, onTake
   label: string;
   kind: Kind;
   queue: BatchQueue | null;
-  machines: Equipment[];
+  machines: MachineInfo[];
   queued: (id: string) => number;
   busy: boolean;
-  onMove: (machine: Equipment, values: MoveValues) => void;
+  onMove: (machine: MachineInfo, values: MoveValues) => void;
   onTakeOut: () => void;
   onClose: () => void;
 }) {
   const { data: recipes = [] } = washProgramHooks.useList();
   const { data: products = [] } = productHooks.useList();
   const [step, setStep] = useState<MoveStep>('machine');
-  const [target, setTarget] = useState<Equipment | null>(null);
+  const [target, setTarget] = useState<MachineInfo | null>(null);
   const [machineProgram, setMachineProgram] = useState('');
   const [allPrograms, setAllPrograms] = useState(false); // Pinned programs only, until "Show other programs"
 

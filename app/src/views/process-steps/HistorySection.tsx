@@ -17,7 +17,7 @@ import { packageHooks } from '../../hooks/packageHooks';
 import { useCompletePacking } from '../../hooks/useCompletePacking';
 import { formatProductAmount } from '../../functions/washing_functions';
 import { processStepHooks } from '../../hooks/processStepHooks';
-import { equipmentHooks } from '../../hooks/equipmentHooks';
+import { machineHooks } from '../../hooks/machineHooks';
 import { productHooks, washProgramHooks } from '../../hooks/washingHooks';
 import { batchHooks } from '../../hooks/batchHooks';
 import { toast } from '../../stores/toastStore';
@@ -48,7 +48,7 @@ export default function HistorySection({ batch }: { batch: Batch }) {
   const updateStep = processStepHooks.useUpdate();
   const finishStep = processStepHooks.useFinish();
   const removeStep = processStepHooks.useRemove();
-  const { data: equipment = [] } = equipmentHooks.useList();
+  const { data: equipment = [] } = machineHooks.useInfoList();
   const { data: washPrograms = [] } = washProgramHooks.useList();
   const { data: products = [] } = productHooks.useList();
   const { data: batches = [] } = batchHooks.useList();
@@ -114,7 +114,7 @@ export default function HistorySection({ batch }: { batch: Batch }) {
     try {
       await addToQueue.mutateAsync({
         batchId: batch.id,
-        queue: { kind: 'pack', equipmentId: '', machineProgram: '', washProgramId: null, products: [], loads: batch.loads && batch.loads > 0 ? batch.loads : 1, from: batch.status },
+        queue: { kind: 'pack', machineId: '', machineProgram: '', washProgramId: null, products: [], loads: batch.loads && batch.loads > 0 ? batch.loads : 1, from: batch.status },
       });
     } catch {
       return; // The error message is shown automatically
@@ -151,7 +151,7 @@ export default function HistorySection({ batch }: { batch: Batch }) {
     } catch {
       return; // The error message is shown automatically; keep the form open
     }
-    toast.success(`${batchLabel(batch)} queued for ${equipmentNames.get(values.equipmentId) ?? 'the machine'}`);
+    toast.success(`${batchLabel(batch)} queued for ${equipmentNames.get(values.machineId) ?? 'the machine'}`);
     setQueueing(false);
   };
   const dried = loadsDried(batch.id, steps, batch.loads);
@@ -165,7 +165,7 @@ export default function HistorySection({ batch }: { batch: Batch }) {
       if (!allOfIt) target = await splitOff.mutateAsync({ sourceId: batch.id, moves, reason: 'hang-drying', name: 'Hang drying' });
       await startStep.mutateAsync({
         type: 'hang-dry',
-        equipmentIds: [],
+        machineIds: [],
         machineProgram: '',
         washProgramId: null,
         products: [],
@@ -250,7 +250,7 @@ export default function HistorySection({ batch }: { batch: Batch }) {
           {/* Running now: finish it */}
           {runningSteps.map((step) => {
             const Icon = STEP_ICONS[step.type];
-            const machines = step.equipmentIds.map((id) => equipmentNames.get(id) ?? 'Deleted equipment').join(' + ');
+            const machines = step.machineIds.map((id) => equipmentNames.get(id) ?? 'Deleted equipment').join(' + ');
             return (
               <div key={step.id} className="space-y-1 border-l-2 border-warning-400 pl-3">
                 <p className="flex flex-wrap items-center gap-2">
@@ -324,7 +324,7 @@ export default function HistorySection({ batch }: { batch: Batch }) {
                 <Droplets className="h-4 w-4 shrink-0 text-accent-300" aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate font-bold">
                   {queue.kind === 'iron' ? 'Iron' : queue.kind === 'dry' ? 'Dry' : 'Wash'} queue:{' '}
-                  {equipmentNames.get(queue.equipmentId) ?? 'Deleted machine'}
+                  {equipmentNames.get(queue.machineId) ?? 'Deleted machine'}
                 </span>
                 <Badge tone="accent">Queued</Badge>
               </div>
@@ -422,7 +422,7 @@ export default function HistorySection({ batch }: { batch: Batch }) {
         {steps.map((step) => {
           const Icon = STEP_ICONS[step.type];
           const running = isRunning(step);
-          const machines = step.equipmentIds.map((id) => equipmentNames.get(id) ?? 'Deleted equipment').join(' + ');
+          const machines = step.machineIds.map((id) => equipmentNames.get(id) ?? 'Deleted equipment').join(' + ');
           const program = [machines, step.machineProgram, step.washProgramId ? programNames.get(step.washProgramId) : ''].filter(Boolean).join(' · ');
           const usedProducts = step.products.map((p) => formatProductAmount(p, productNames)).join(', ');
           const others = step.batches.filter((entry) => entry.batchId !== batch.id);

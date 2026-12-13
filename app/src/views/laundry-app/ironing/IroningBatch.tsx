@@ -9,7 +9,7 @@ import { batchHooks } from '../../../hooks/batchHooks';
 import { staffHooks } from '../../../hooks/staffHooks';
 import { workOrderHooks } from '../../../hooks/workOrderHooks';
 import { clientHooks, clientJobHooks } from '../../../hooks/clientHooks';
-import { equipmentHooks } from '../../../hooks/equipmentHooks';
+import { machineHooks } from '../../../hooks/machineHooks';
 import { serviceHooks } from '../../../hooks/catalogHooks';
 import { BATCH_STATUS_TONES, batchLabel, batchStatusLabel, batchSummary, driedStatus, itemCount, needsIroning } from '../../../functions/batch_functions';
 import { plural } from '../../../functions/shared_functions';
@@ -40,7 +40,7 @@ export default function IroningBatch() {
   const { data: order } = workOrderHooks.useOne(batch?.workOrderId);
   const { data: job } = clientJobHooks.useOne(batch?.clientJobId);
   const { data: client } = clientHooks.useOne(batch?.clientId);
-  const { data: equipment = [] } = equipmentHooks.useList();
+  const { data: equipment = [] } = machineHooks.useInfoList();
   const { data: services = [] } = serviceHooks.useList();
   const splitOff = batchHooks.useSplitOff();
   const addToQueue = batchHooks.useAddToQueue();
@@ -100,7 +100,7 @@ export default function IroningBatch() {
     } catch {
       return; // The error message is shown automatically; stay on the last step
     }
-    toast.success(`${name} queued for ${equipment.find((machine) => machine.id === values.equipmentId)?.name ?? 'the iron'}`);
+    toast.success(`${name} queued for ${equipment.find((machine) => machine.id === values.machineId)?.name ?? 'the iron'}`);
     navigate(readyList, { replace: true });
   };
 
@@ -137,7 +137,7 @@ export default function IroningBatch() {
           title={`${name} is at ${batchStatusLabel(batch.status)}`}
           message={
             batch.status === 'iron-queue' && batch.queue
-              ? `Queued for ${equipment.find((machine) => machine.id === batch.queue?.equipmentId)?.name ?? 'an iron'}.`
+              ? `Queued for ${equipment.find((machine) => machine.id === batch.queue?.machineId)?.name ?? 'an iron'}.`
               : 'Only Ready to iron batches can be split or queued here.'
           }
         />

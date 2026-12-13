@@ -18,14 +18,14 @@ import {
   loadsLeftToDry,
   lastProgramFor,
   mainCategory,
-  runningByEquipment,
+  runningByMachine,
   stepAllowsSeveralEquipment,
   stepNeedsEquipment,
   stepTypeLabel,
   suggestMachine,
   suggestRecipe,
 } from '../../functions/process_step_functions';
-import type { Equipment } from '../../types/equipment_interface';
+import type { MachineInfo } from '../../types/machine_interface';
 import { itemHooks } from '../../hooks/catalogHooks';
 import { processStepHooks } from '../../hooks/processStepHooks';
 import { confirmDialog } from '../../stores/confirmStore';
@@ -35,7 +35,7 @@ import { fromDateTimeInput, toDateTimeInput, workOrderName } from '../../functio
 import { amountsForLoads, fromAmountRows, toAmountRows } from '../../functions/washing_functions';
 import type { AmountRow } from '../../functions/washing_functions';
 import { AmountRows } from '../products/AmountRows';
-import { equipmentHooks } from '../../hooks/equipmentHooks';
+import { machineHooks } from '../../hooks/machineHooks';
 import { productHooks, washProgramHooks } from '../../hooks/washingHooks';
 import { userHooks, useCurrentUser } from '../../hooks/userHooks';
 import { batchHooks } from '../../hooks/batchHooks';
@@ -54,7 +54,7 @@ interface StepFormProps {
 // Start (or log, or edit) a wash, dry, hang dry, iron or treatment step: machine(s), programs, products, the batches
 // in it (with net / tag numbers when they share a machine), who, and when.
 export function StepForm({ type, initial, batch, queued, onSubmit, onCancel, submitting }: StepFormProps) {
-  const { data: equipment = [] } = equipmentHooks.useList();
+  const { data: equipment = [] } = machineHooks.useInfoList();
   const { data: washPrograms = [] } = washProgramHooks.useList();
   const { data: products = [] } = productHooks.useList();
   const { data: users = [] } = userHooks.useList();
@@ -71,7 +71,7 @@ export function StepForm({ type, initial, batch, queued, onSubmit, onCancel, sub
   // What the operator has chosen. null = not chosen yet, so a new step shows the suggestion instead.
   // From the queue (a new step only): what was saved there is the starting choice, products included
   const fromQueue = !initial && queued ? queued : null;
-  const [equipmentChoice, setEquipmentChoice] = useState<string[] | null>(initial ? initial.equipmentIds : fromQueue ? [fromQueue.equipmentId] : null);
+  const [equipmentChoice, setEquipmentChoice] = useState<string[] | null>(initial ? initial.machineIds : fromQueue ? [fromQueue.machineId] : null);
   const [programChoice, setProgramChoice] = useState<string | null>(initial ? initial.machineProgram : fromQueue ? fromQueue.machineProgram : null);
   const [recipeChoice, setRecipeChoice] = useState<string | null>(initial ? (initial.washProgramId ?? '') : fromQueue ? (fromQueue.washProgramId ?? '') : null);
   const [productRows, setProductRows] = useState<AmountRow[]>(toAmountRows(initial?.products ?? fromQueue?.products ?? []));
@@ -128,20 +128,20 @@ export function StepForm({ type, initial, batch, queued, onSubmit, onCancel, sub
   }, 0);
 
   // Machines running other steps right now (not this one, when editing)
-  const running = useMemo(() => runningByEquipment(runningSteps.filter((step) => step.id !== initial?.id)), [runningSteps, initial?.id]);
+  const running = useMemo(() => runningByMachine(runningSteps.filter((step) => step.id !== initial?.id)), [runningSteps, initial?.id]);
 
   // ---- Suggestions for a new step (each can be changed; once changed, the choice stays) ----
   const suggestedMachine = !initial && !several ? suggestMachine(equipment, type, running, loads) : undefined;
-  const equipmentIds = equipmentChoice ?? (suggestedMachine ? [suggestedMachine.id] : []);
+  const machineIds = equipmentChoice ?? (suggestedMachine ? [suggestedMachine.id] : []);
   const suggestedRecipe = !initial && type === 'wash' ? suggestRecipe(mainCategory(batch.itemLines ?? [], itemById), washPrograms, clientJob) : undefined;
   const washProgramId = recipeChoice ?? suggestedRecipe?.id ?? '';
   const washProgram = washPrograms.find((program) => program.id === washProgramId);
 
   // Machines of the right kind: available ones, plus any already chosen
   const choosableEquipment = equipment.filter(
-    (machine) => STEP_EQUIPMENT_TYPES[type].includes(machine.type) && (machine.status !== 'out-of-service' || equipmentIds.includes(machine.id)),
+    (machine) => STEP_EQUIPMENT_TYPES[type].includes(machine.type) && (machine.status !== 'out-of-service' || machineIds.includes(machine.id)),
   );
-  const chosenMachine = equipmentIds.length === 1 ? equipment.find((machine) => machine.id === equipmentIds[0]) : undefined;
+  const chosenMachine = machineIds.length === 1 ? equipment.find((machine) => machine.id === machineIds[0]) : undefined;
   const machinePrograms = chosenMachine?.programs ?? [];
 
   // The machine program used last time with this recipe on this machine (only if the machine still has it)
@@ -151,7 +151,7 @@ export function StepForm({ type, initial, batch, queued, onSubmit, onCancel, sub
   const machineProgram = programChoice ?? suggestedProgram;
 
   // "Washer 1 (in use until 10:05)"
-  const machineLabel = (machine: Equipment) => {
+  const machineLabel = (machine: MachineInfo) => {
     const step = running.get(machine.id);
     if (!step) return machine.name;
     return `${machine.name} (in use${step.expectedEndAt ? ` until ${formatStepTime(step.expectedEndAt)}` : ''})`;
@@ -169,7 +169,7 @@ export function StepForm({ type, initial, batch, queued, onSubmit, onCancel, sub
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    if (stepNeedsEquipment(type) && equipmentIds.length === 0) return setError(`Choose the ${type === 'iron' ? 'iron' : 'machine'} used.`);
+    if (stepNeedsEquipment(type) && machineIds.length === 0) return setError(`Choose the ${type === 'iron' ? 'iron' : 'machine'} used.`);
     if (!operator) return setError('Choose who did it.');
     const startedAt = fromDateTimeInput(started);
     if (!startedAt) return setError('Enter when it started.');
@@ -197,9 +197,9 @@ export function StepForm({ type, initial, batch, queued, onSubmit, onCancel, sub
 
     // A machine still running another step: offer to finish that one when this one starts (someone may have
     // forgotten to press Finish). Either way this step goes ahead.
-    const busy = [...new Set(equipmentIds.map((id) => running.get(id)).filter((step): step is ProcessStep => Boolean(step)))];
+    const busy = [...new Set(machineIds.map((id) => running.get(id)).filter((step): step is ProcessStep => Boolean(step)))];
     for (const other of busy) {
-      const machineNames = other.equipmentIds.filter((id) => equipmentIds.includes(id)).map((id) => equipment.find((m) => m.id === id)?.name ?? 'The machine');
+      const machineNames = other.machineIds.filter((id) => machineIds.includes(id)).map((id) => equipment.find((m) => m.id === id)?.name ?? 'The machine');
       const batchNames = other.batches.map((entry) => (batchById.get(entry.batchId) ? batchLabel(batchById.get(entry.batchId) as Batch) : 'a batch')).join(', ');
       const finishIt = await confirmDialog({
         title: `${machineNames.join(' and ')} ${machineNames.length > 1 ? 'are' : 'is'} still running`,
@@ -218,7 +218,7 @@ export function StepForm({ type, initial, batch, queued, onSubmit, onCancel, sub
 
     await onSubmit({
       type,
-      equipmentIds,
+      machineIds,
       machineProgram,
       washProgramId: type === 'wash' ? washProgramId || null : null,
       products: checked.entries,
@@ -236,15 +236,15 @@ export function StepForm({ type, initial, batch, queued, onSubmit, onCancel, sub
       {/* Machine(s) */}
       {STEP_EQUIPMENT_TYPES[type].length > 0 &&
         (choosableEquipment.length === 0 ? (
-          <p className="text-xs text-muted-300">No {type === 'treatment' ? '"Other"' : stepTypeLabel(type).toLowerCase()} equipment set up yet (Setup → Equipment).</p>
+          <p className="text-xs text-muted-300">No {type === 'treatment' ? '"Other"' : stepTypeLabel(type).toLowerCase()} equipment set up yet (Setup → MachineInfo).</p>
         ) : several ? (
           <fieldset>
             <legend className="mb-1 block text-xs font-medium text-accent-400">
-              Equipment{stepNeedsEquipment(type) && <span className="text-danger-400"> *</span>}
+              Machine{stepNeedsEquipment(type) && <span className="text-danger-400"> *</span>}
             </legend>
             <div className="grid gap-2 sm:grid-cols-2">
               {choosableEquipment.map((machine) => (
-                <CheckChip key={machine.id} checked={equipmentIds.includes(machine.id)} onChange={() => setEquipmentChoice(toggleIn(equipmentIds, machine.id))}>
+                <CheckChip key={machine.id} checked={machineIds.includes(machine.id)} onChange={() => setEquipmentChoice(toggleIn(machineIds, machine.id))}>
                   {machineLabel(machine)}
                 </CheckChip>
               ))}
@@ -266,7 +266,7 @@ export function StepForm({ type, initial, batch, queued, onSubmit, onCancel, sub
               <Select
                 placeholder="Choose…"
                 options={choosableEquipment.map((machine) => ({ value: machine.id, label: machineLabel(machine) }))}
-                value={equipmentIds[0] ?? ''}
+                value={machineIds[0] ?? ''}
                 onChange={(e) => {
                   setEquipmentChoice(e.target.value ? [e.target.value] : []);
                   setProgramChoice(null); // The new machine's program is suggested again

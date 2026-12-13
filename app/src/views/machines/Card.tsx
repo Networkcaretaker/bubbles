@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Check, Gauge, Info, Layers, Settings2, UserRound } from 'lucide-react';
-import type { Equipment } from '../../types/equipment_interface';
+import type { MachineInfo } from '../../types/machine_interface';
 import type { ProcessStep } from '../../types/process_step_interface';
 import { Card as BaseCard, CardAction, CardActions, CardSection, DetailRow } from '../../components/ui/Card';
 import { Avatar } from '../../components/ui/Badge';
@@ -13,7 +13,7 @@ import { MachineBadge } from './MachineBadge';
 export type DescribeBatch = (batchId: string) => { id: string; label: string } | undefined;
 
 interface CardProps {
-  machine: Equipment;
+  machine: MachineInfo;
   status: MachineStatus;
   line: string; // What it is doing ("Washing · ends 14:20 (in 25 min)"), or its type and capacity
   describeBatch: DescribeBatch;

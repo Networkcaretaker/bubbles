@@ -6,7 +6,9 @@
 // batches from Drying to Dried, unless another dry of theirs is still running.
 // It stops itself (with why, shown in the Laundry app) when the queue is empty, a wash has no expected end (no cycle
 // time: someone finishes it by hand), or the machine is out of service.
-// Keep in step with: app/src/types/equipment_interface.ts (autoRun), app/src/services/process_step_service.ts
+// Machines (James, 2026-12-12): Auto Run and status are on the machine ('machines'); its type and programs are its
+// equipment's ('equipment', machine.equipmentId). Steps use machineIds, queued batches queue.machineId.
+// Keep in step with: app/src/types/machine_interface.ts (autoRun), app/src/services/process_step_service.ts
 // (start, markWashed, moveBatches), app/src/functions/batch_functions.ts (machineQueue, workOrderStatusFromBatches).
 
 import { getFirestore } from 'firebase-admin/firestore';
@@ -24,16 +26,18 @@ interface Stamp {
 interface Machine {
   id: string;
   name: string;
-  type: string;
+  equipmentId: string;
   status: string;
-  programs?: { name: string; minutes: number | null }[];
   autoRun?: { by: Stamp; since: string; lastEndedAt?: string | null } | null;
+  // From its equipment
+  type: string;
+  programs?: { name: string; minutes: number | null }[];
 }
 
 interface Step {
   id: string;
   type: string;
-  equipmentIds: string[];
+  machineIds: string[];
   batches: { batchId: string; workOrderId: string; tag: string }[];
   expectedEndAt?: string | null;
 }
@@ -46,7 +50,7 @@ interface QueuedBatch {
   tag?: string;
   workOrderId: string;
   queue?: {
-    equipmentId: string;
+    machineId: string;
     machineProgram: string;
     washProgramId: string | null;
     products: { productId: string }[];
@@ -69,7 +73,7 @@ const position = (batch: QueuedBatch) => batch.queue?.position ?? (batch.queue ?
 
 async function stop(db: Firestore, machine: Machine, reason: string) {
   const at = new Date().toISOString();
-  await db.doc(`equipment/${machine.id}`).update({ autoRun: null, autoRunStop: { at, reason }, 'timestamp.updatedAt': at });
+  await db.doc(`machines/${machine.id}`).update({ autoRun: null, autoRunStop: { at, reason }, 'timestamp.updatedAt': at });
   logger.info(`Auto Run stopped on ${machine.name}: ${reason}`);
 }
 
@@ -117,7 +121,7 @@ async function finish(db: Firestore, machine: Machine, step: Step, by: Stamp, ru
       }
     }
   }
-  write.update(db.doc(`equipment/${machine.id}`), { 'autoRun.lastEndedAt': endedAt });
+  write.update(db.doc(`machines/${machine.id}`), { 'autoRun.lastEndedAt': endedAt });
   await write.commit();
   logger.info(`Auto Run finished the ${step.type} on ${machine.name}`);
 }
@@ -127,9 +131,9 @@ async function startNext(db: Firestore, machine: Machine, kind: Kind, next: Queu
   const stepRef = db.collection('process-steps').doc();
   const minutes = machine.programs?.find((program) => program.name === next.queue?.machineProgram)?.minutes ?? null;
   const result = await db.runTransaction(async (transaction) => {
-    const [batchSnap, machineSnap] = await Promise.all([transaction.get(db.doc(`batches/${next.id}`)), transaction.get(db.doc(`equipment/${machine.id}`))]);
+    const [batchSnap, machineSnap] = await Promise.all([transaction.get(db.doc(`batches/${next.id}`)), transaction.get(db.doc(`machines/${machine.id}`))]);
     const batch = batchSnap.data() as QueuedBatch | undefined;
-    if (!batch || batch.status !== kind.queue || batch.queue?.equipmentId !== machine.id || !machineSnap.get('autoRun')) return 'skipped' as const;
+    if (!batch || batch.status !== kind.queue || batch.queue?.machineId !== machine.id || !machineSnap.get('autoRun')) return 'skipped' as const;
     const queue = batch.queue;
     const now = new Date();
     const startedAt = now.toISOString();
@@ -139,7 +143,7 @@ async function startNext(db: Firestore, machine: Machine, kind: Kind, next: Queu
     transaction.set(stepRef, {
       id: stepRef.id,
       type: kind.step,
-      equipmentIds: [machine.id],
+      machineIds: [machine.id],
       machineProgram: queue.machineProgram ?? '',
       washProgramId: wash ? (queue.washProgramId ?? null) : null,
       products,
@@ -180,7 +184,7 @@ async function runMachine(db: Firestore, machine: Machine, running: Step[], queu
   if (machine.status === 'out-of-service') return stop(db, machine, 'Machine out of service');
 
   const now = Date.now();
-  const inIt = running.filter((step) => step.equipmentIds.includes(machine.id));
+  const inIt = running.filter((step) => (step.machineIds ?? []).includes(machine.id));
   if (inIt.length) {
     if (inIt.some((step) => !step.expectedEndAt)) return stop(db, machine, `The ${kind.step} running has no end time: finish it by hand`);
     for (const step of inIt) {
@@ -190,23 +194,27 @@ async function runMachine(db: Firestore, machine: Machine, running: Step[], queu
   }
 
   if (autoRun.lastEndedAt && now < Date.parse(autoRun.lastEndedAt) + WAIT_MS) return;
-  const queue = queued.filter((batch) => batch.status === kind.queue && batch.queue?.equipmentId === machine.id).sort((a, b) => position(a) - position(b));
+  const queue = queued.filter((batch) => batch.status === kind.queue && batch.queue?.machineId === machine.id).sort((a, b) => position(a) - position(b));
   if (!queue.length) return stop(db, machine, 'Queue empty');
   await startNext(db, machine, kind, queue[0], autoRun.by);
 }
 
 export const autoRunWashers = onSchedule({ schedule: 'every 1 minutes', maxInstances: 1, retryCount: 0, timeoutSeconds: 50 }, async () => {
   const db = getFirestore();
-  const machinesSnap = await db.collection('equipment').where('autoRun', '!=', null).get();
+  const machinesSnap = await db.collection('machines').where('autoRun', '!=', null).get();
   if (machinesSnap.empty) return;
-  const [runningSnap, queuedSnap] = await Promise.all([
+  const [runningSnap, queuedSnap, equipmentSnap] = await Promise.all([
     db.collection('process-steps').where('endedAt', '==', null).get(),
     db.collection('batches').where('status', 'in', ['wash-queue', 'dry-queue']).get(),
+    db.collection('equipment').get(),
   ]);
+  const equipment = new Map(equipmentSnap.docs.map((snap) => [snap.id, snap.data()]));
   const running = runningSnap.docs.map((snap) => ({ ...snap.data(), id: snap.id }) as Step);
   const queued = queuedSnap.docs.map((snap) => ({ ...snap.data(), id: snap.id }) as QueuedBatch);
   for (const snap of machinesSnap.docs) {
-    const machine = { ...snap.data(), id: snap.id } as Machine;
+    const data = snap.data();
+    const setup = equipment.get(data.equipmentId as string);
+    const machine = { ...data, id: snap.id, type: (setup?.type as string) ?? 'other', programs: setup?.programs ?? [] } as Machine;
     try {
       await runMachine(db, machine, running, queued);
     } catch (error) {

@@ -75,9 +75,9 @@ export function queueKindFor(batch: Pick<Batch, 'status'>): QueueKind | null {
   return null;
 }
 
-export const machineQueue = <T extends Pick<Batch, 'queue' | 'status'>>(batches: T[], equipmentId: string, kind: 'wash' | 'dry' | 'iron' | 'pack' = 'wash') =>
+export const machineQueue = <T extends Pick<Batch, 'queue' | 'status'>>(batches: T[], machineId: string, kind: 'wash' | 'dry' | 'iron' | 'pack' = 'wash') =>
   batches
-    .filter((batch) => batch.status === QUEUE_STATUS[kind] && batch.queue?.equipmentId === equipmentId)
+    .filter((batch) => batch.status === QUEUE_STATUS[kind] && batch.queue?.machineId === machineId)
     .sort((a, b) => queuePosition(a) - queuePosition(b));
 
 // The usual next status. Treatment and At vendor are side steps: Counted and Treatment go on to Washing, Ironing

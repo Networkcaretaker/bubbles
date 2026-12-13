@@ -1,24 +1,22 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Clock, Copy, Gauge, Pin, Trash2, Wrench, X } from 'lucide-react';
+import { ArrowLeft, Clock, Copy, Gauge, Pin, Plus, Trash2, Wrench, X } from 'lucide-react';
 import { Page as BasePage } from '../../components/ui/Page';
 import { IconButton } from '../../components/ui/IconButton';
 import { DetailRow, Panel, Section } from '../../components/ui/Card';
-import { Avatar } from '../../components/ui/Badge';
+import { Avatar, Badge } from '../../components/ui/Badge';
 import { ErrorState, LoadingState, NotSet } from '../../components/ui/States';
 import { RecordSection } from '../../components/ui/RecordSection';
 import type { Equipment } from '../../types/equipment_interface';
-import { equipmentStatusLabel, equipmentTypeLabel, formatCapacity, formatProgramSettings, makeAndModel, pinnedFirst, programLabel, typeHasCapacity } from '../../functions/equipment_functions';
+import { equipmentTypeLabel, formatCapacity, formatProgramSettings, makeAndModel, pinnedFirst, programLabel, typeHasCapacity } from '../../functions/equipment_functions';
 import { equipmentHooks } from '../../hooks/equipmentHooks';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 import { EquipmentDetailsForm, EquipmentProgramsForm } from './Form';
 import type { EquipmentDetailsValues } from './Form';
 import { useSectionEditing } from '../../hooks/useSectionEditing';
-import { processStepHooks } from '../../hooks/processStepHooks';
-import { useNow } from '../../hooks/useNow';
-import { formatTimeLeft, machineStatus, runningByEquipment, stepTypeLabel } from '../../functions/process_step_functions';
-import { MachineBadge } from '../machines/MachineBadge';
+import { machineHooks } from '../../hooks/machineHooks';
+import { machineStatusLabel } from '../../functions/machine_functions';
 
 type EditingSection = 'details' | 'programs';
 
@@ -32,9 +30,9 @@ export default function Page() {
   const createEquipment = equipmentHooks.useCreate();
   const { editing, setEditing, editButton } = useSectionEditing<EditingSection>();
   const [copying, setCopying] = useState(false);
-  // Live: is it running right now?
-  const { data: runningSteps } = processStepHooks.useRunning();
-  const now = useNow();
+  // The machines that use it (James, 2026-12-12)
+  const { data: allMachines = [] } = machineHooks.useList();
+  const machines = allMachines.filter((machine) => machine.equipmentId === id);
 
   const backButton = <IconButton icon={ArrowLeft} label="Back to equipment" onClick={() => navigate('/equipment')} />;
 
@@ -67,7 +65,7 @@ export default function Page() {
   const handleDelete = async () => {
     const confirmed = await confirmDialog({
       title: `Delete ${equipment.name}?`,
-      message: 'This can’t be undone. If it’s only broken or being repaired, set it to Out of service instead.',
+      message: 'This can’t be undone. Equipment used by a machine can’t be deleted.',
       confirmLabel: 'Delete',
       danger: true,
     });
@@ -81,11 +79,11 @@ export default function Page() {
     navigate('/equipment');
   };
 
-  // Copy: new equipment with these details (editable) plus the same programs (notes stay with the original)
+  // Copy: new equipment with these details (editable) plus the same programs
   const handleCopy = async (details: EquipmentDetailsValues) => {
     let created;
     try {
-      created = await createEquipment.mutateAsync({ ...details, programs: equipment.programs, notes: [] });
+      created = await createEquipment.mutateAsync({ ...details, programs: equipment.programs });
     } catch {
       return; // The error message is shown automatically; keep the form open
     }
@@ -98,7 +96,6 @@ export default function Page() {
   const detailsInitial: EquipmentDetailsValues = {
     name: equipment.name,
     type: equipment.type,
-    status: equipment.status,
     make: equipment.make ?? '',
     model: equipment.model ?? '',
     capacityLoads: equipment.capacityLoads ?? null,
@@ -115,7 +112,7 @@ export default function Page() {
         <Panel>
           <div className="space-y-3">
             <p className="text-lg font-bold text-white">New equipment</p>
-            <p className="text-xs text-accent-200">Copies the details below, plus the programs from {equipment.name}. Notes aren't copied.</p>
+            <p className="text-xs text-accent-200">Copies the details below, plus the programs from {equipment.name}.</p>
             <EquipmentDetailsForm
               initial={{ ...detailsInitial, name: `${equipment.name} (copy)` }}
               onSubmit={handleCopy}
@@ -130,7 +127,6 @@ export default function Page() {
   }
 
   const model = makeAndModel(equipment);
-  const status = machineStatus(equipment, runningByEquipment(runningSteps ?? []), now);
   const capacity = formatCapacity(equipment);
 
   return (
@@ -139,7 +135,6 @@ export default function Page() {
       icon={Wrench}
       actions={
         <>
-          <IconButton icon={Gauge} label="Open the machine" onClick={() => navigate(`/machines/${equipment.id}`)} />
           <IconButton icon={Copy} label="Copy equipment" onClick={() => setCopying(true)} />
           <IconButton icon={Trash2} label="Delete equipment" onClick={handleDelete} disabled={removeEquipment.isPending} />
           {backButton}
@@ -156,14 +151,8 @@ export default function Page() {
               {[equipmentTypeLabel(equipment.type), model].filter(Boolean).join(' · ')}
             </p>
           </div>
-          <MachineBadge status={status} />
+          <Badge tone={machines.length ? 'brand' : 'muted'}>{machines.length ? `${machines.length} ${machines.length === 1 ? 'machine' : 'machines'}` : 'No machines'}</Badge>
         </div>
-        {status.step && (
-          <Link to={`/machines/${equipment.id}`} className="block pt-2 text-xs text-accent-100 hover:text-white">
-            {stepTypeLabel(status.step.type)}
-            {status.step.machineProgram ? ` · ${status.step.machineProgram}` : ''} · {formatTimeLeft(status, now)} · {status.step.operator.name}
-          </Link>
-        )}
       </Panel>
 
       {/* Details */}
@@ -179,9 +168,6 @@ export default function Page() {
           <>
             <p>
               <span className="text-muted-300">Type:</span> {equipmentTypeLabel(equipment.type)}
-            </p>
-            <p>
-              <span className="text-muted-300">Status:</span> {equipmentStatusLabel(equipment.status)}
             </p>
             <p>
               <span className="text-muted-300">Make and model:</span> {model || <NotSet />}
@@ -220,7 +206,23 @@ export default function Page() {
         )}
       </Section>
 
-      {/* Notes and the queue are on the machine's page (Machines → a machine, James 2026-12-11) */}
+      {/* The machines set up like this (James, 2026-12-12); status, queue, servicing and notes are on each machine */}
+      <Section
+        title={`Machines${machines.length ? ` (${machines.length})` : ''}`}
+        actions={<IconButton icon={Plus} label="Add a machine like this" onClick={() => navigate(`/machines?new=1&equipmentId=${equipment.id}`)} />}
+      >
+        {machines.length === 0 ? (
+          <p className="text-muted-300">No machines use this yet. Use + to add one.</p>
+        ) : (
+          machines.map((machine) => (
+            <Link key={machine.id} to={`/machines/${machine.id}`} className="flex items-center gap-2 hover:text-accent-300">
+              <Gauge className="h-3 w-3 shrink-0" />
+              <span className="font-medium">{machine.name}</span>
+              <span className="text-muted-300">· {machineStatusLabel(machine.status)}</span>
+            </Link>
+          ))
+        )}
+      </Section>
 
       <RecordSection timestamp={equipment.timestamp} createdBy={equipment.createdBy} updatedBy={equipment.updatedBy} />
     </BasePage>

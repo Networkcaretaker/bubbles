@@ -10,7 +10,7 @@ import { processStepHooks } from '../../../hooks/processStepHooks';
 import { staffHooks } from '../../../hooks/staffHooks';
 import { workOrderHooks } from '../../../hooks/workOrderHooks';
 import { clientHooks, clientJobHooks } from '../../../hooks/clientHooks';
-import { equipmentHooks } from '../../../hooks/equipmentHooks';
+import { machineHooks } from '../../../hooks/machineHooks';
 import { BATCH_STATUS_TONES, batchLabel, batchStatusLabel, batchSummary, itemCount } from '../../../functions/batch_functions';
 import { plural } from '../../../functions/shared_functions';
 import { workOrderNumber } from '../../../functions/work_order_functions';
@@ -40,7 +40,7 @@ export default function DryingBatch() {
   const { data: order } = workOrderHooks.useOne(batch?.workOrderId);
   const { data: job } = clientJobHooks.useOne(batch?.clientJobId);
   const { data: client } = clientHooks.useOne(batch?.clientId);
-  const { data: equipment = [] } = equipmentHooks.useList();
+  const { data: equipment = [] } = machineHooks.useInfoList();
   const splitOff = batchHooks.useSplitOff();
   const addToQueue = batchHooks.useAddToQueue();
   const startStep = processStepHooks.useStart();
@@ -76,7 +76,7 @@ export default function DryingBatch() {
     } catch {
       return; // The error message is shown automatically; stay on the last step
     }
-    toast.success(`${name} queued for ${equipment.find((machine) => machine.id === values.equipmentId)?.name ?? 'the dryer'}`);
+    toast.success(`${name} queued for ${equipment.find((machine) => machine.id === values.machineId)?.name ?? 'the dryer'}`);
     navigate(washed, { replace: true });
   };
 
@@ -87,7 +87,7 @@ export default function DryingBatch() {
     try {
       await startStep.mutateAsync({
         type: 'hang-dry',
-        equipmentIds: [],
+        machineIds: [],
         machineProgram: '',
         washProgramId: null,
         products: [],
@@ -132,7 +132,7 @@ export default function DryingBatch() {
           title={`${name} is at ${batchStatusLabel(batch.status)}`}
           message={
             batch.status === 'dry-queue' && batch.queue
-              ? `Queued for ${equipment.find((machine) => machine.id === batch.queue?.equipmentId)?.name ?? 'a dryer'}.`
+              ? `Queued for ${equipment.find((machine) => machine.id === batch.queue?.machineId)?.name ?? 'a dryer'}.`
               : 'Only Washed batches can be split, queued or hung to dry here.'
           }
         />

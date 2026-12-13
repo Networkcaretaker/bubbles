@@ -4,6 +4,7 @@ import { db } from './firebase/config';
 import type { WorkOrder } from '../types/work_order_interface';
 import type { Outsourcing } from '../types/outsourcing_interface';
 import type { Equipment } from '../types/equipment_interface';
+import type { Machine } from '../types/machine_interface';
 
 // What the Laundry app's welcome line counts (James, 2026-12-06). Kept cheap: counts on one field, or on equal values
 // only (Firestore serves those without extra indexes), and small lists (open work orders, outsourcing out with vendors,
@@ -47,12 +48,13 @@ async function getLaundryCounts(today: string): Promise<LaundryCounts> {
       ),
     ),
     part('outsourcing', async () => (await getDocs(query(collection(db, 'outsourcing'), where('status', '==', 'sent')))).docs.map((snap) => snap.data() as Outsourcing)),
-    part('machines', async () =>
-      (await getDocs(query(collection(db, 'equipment'), where('status', '==', 'out-of-service')))).docs
-        .map((snap) => snap.data() as Equipment)
-        .filter((machine) => machine.type === 'washer' || machine.type === 'dryer')
-        .map((machine) => machine.name),
-    ),
+    // Out-of-service washers and dryers (status is the machine's; the type is its equipment's, James 2026-12-12)
+    part('machines', async () => {
+      const machines = (await getDocs(query(collection(db, 'machines'), where('status', '==', 'out-of-service')))).docs.map((snap) => snap.data() as Machine);
+      if (!machines.length) return [];
+      const equipment = new Map((await getDocs(collection(db, 'equipment'))).docs.map((snap) => [snap.id, snap.data() as Equipment]));
+      return machines.filter((machine) => ['washer', 'dryer'].includes(equipment.get(machine.equipmentId)?.type ?? '')).map((machine) => machine.name);
+    }),
     part('collections', () => count('logistics', where('kind', '==', 'collection'), where('status', '==', 'planned'), where('date', '==', today))),
     part('deliveries', () => count('logistics', where('kind', '==', 'delivery'), where('status', '==', 'planned'), where('date', '==', today))),
     part('treatment', () => count('batches', where('status', '==', 'treatment'))),

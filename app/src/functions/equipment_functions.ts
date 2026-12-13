@@ -1,4 +1,4 @@
-import type { Equipment, EquipmentProgram, EquipmentStatus, EquipmentType, HeatLevel } from '../types/equipment_interface';
+import type { Equipment, EquipmentProgram, EquipmentType, HeatLevel } from '../types/equipment_interface';
 import { labelFrom, plural } from './shared_functions';
 
 // Labels for dropdowns, filters and badges
@@ -11,13 +11,7 @@ export const EQUIPMENT_TYPE_OPTIONS: { value: EquipmentType; label: string }[] =
   { value: 'other', label: 'Other' },
 ];
 
-export const EQUIPMENT_STATUS_OPTIONS: { value: EquipmentStatus; label: string }[] = [
-  { value: 'available', label: 'Available' },
-  { value: 'out-of-service', label: 'Out of service' },
-];
-
 export const equipmentTypeLabel = (value?: EquipmentType) => labelFrom(EQUIPMENT_TYPE_OPTIONS, value);
-export const equipmentStatusLabel = (value?: EquipmentStatus) => labelFrom(EQUIPMENT_STATUS_OPTIONS, value);
 
 // Irons don't take loads, so capacity is only asked for other types
 export const typeHasCapacity = (type: EquipmentType) => type !== 'roller-iron' && type !== 'hand-iron';
