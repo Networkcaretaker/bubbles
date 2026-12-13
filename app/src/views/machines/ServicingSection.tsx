@@ -130,10 +130,10 @@ function ServiceForm({ initial, vendors, onSubmit, onCancel, submitting, submitL
   const [note, setNote] = useState(initial?.note ?? '');
   const [errors, setErrors] = useState<{ date?: string; description?: string; cost?: string }>({});
 
-  // Machine service vendors first, then the rest; inactive ones only when already chosen
-  const options = [...vendors]
-    .filter((vendor) => vendor.status !== 'inactive' || vendor.id === vendorId)
-    .sort((a, b) => Number(b.type === 'machine-service') - Number(a.type === 'machine-service') || a.name.localeCompare(b.name))
+  // Only active Machine service & repair vendors (James, 2026-12-13); the one already chosen stays so it isn't lost
+  const options = vendors
+    .filter((vendor) => (vendor.type === 'machine-service' && vendor.status !== 'inactive') || vendor.id === vendorId)
+    .sort((a, b) => a.name.localeCompare(b.name))
     .map((vendor) => ({ value: vendor.id, label: vendor.name }));
 
   const handleSubmit = (event: FormEvent) => {
@@ -168,7 +168,7 @@ function ServiceForm({ initial, vendors, onSubmit, onCancel, submitting, submitL
           <Select options={MACHINE_SERVICE_KIND_OPTIONS} value={kind} onChange={(e) => setKind(e.target.value as MachineServiceKind)} />
         </Field>
       </FieldRow>
-      <Field label="Done by" hint="A vendor (Machine service & repair first), or leave it for in-house">
+      <Field label="Done by" hint="In-house, or a Machine service & repair vendor">
         <Select placeholder="In-house" options={options} value={vendorId} onChange={(e) => setVendorId(e.target.value)} />
       </Field>
       <Field label="What was done" required error={errors.description}>

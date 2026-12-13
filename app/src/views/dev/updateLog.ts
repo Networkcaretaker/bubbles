@@ -13,6 +13,15 @@ export interface UpdateDay {
 
 export const updates: UpdateDay[] = [
   {
+    date: '2026-12-13',
+    items: [
+      {
+        area: 'Machines',
+        text: 'Machine page → Servicing: Done by now lists only In-house and vendors of type Machine service & repair. A record already done by another vendor keeps it.',
+      },
+    ],
+  },
+  {
     date: '2026-12-12',
     items: [
       {
