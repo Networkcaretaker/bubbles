@@ -6,6 +6,7 @@ export const EXPORTABLE_COLLECTIONS = [
   'clients',
   'client-jobs',
   'contacts',
+  'bookings',
   'services',
   'items',
   'work-orders',

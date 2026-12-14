@@ -32,6 +32,7 @@ import {
   MessagesSquare,
   Clock,
   CalendarClock,
+  CalendarDays,
   UserRoundCog,
   Store,
   Warehouse,
@@ -77,6 +78,7 @@ export const navigation: NavGroup[] = [
       { name: 'Clients', href: '/clients', icon: Building2 },
       { name: 'Client Jobs', href: '/client-jobs', icon: Briefcase },
       { name: 'Contacts', href: '/contacts', icon: Contact },
+      { name: 'Bookings', href: '/bookings', icon: CalendarDays },
     ],
   },
   {

@@ -16,6 +16,10 @@ export const updates: UpdateDay[] = [
     date: '2026-12-14',
     items: [
       {
+        area: 'Bookings',
+        text: 'New under Customers: bookings for laundry coming in. Add one for a client or someone new, with the day, pickup or drop-off, how it goes back, the address and details. Each booking has its own page to confirm, complete or cancel it, and for notes. Bookings from the Client App and our website will come later.',
+      },
+      {
         area: 'Batches',
         text: 'Items in a batch have an optional Description, e.g. “Blue silk, pearl buttons”. Add it when adding or editing an item, in the admin app or the Laundry App’s Inspection (under the quantity). It shows with the item on the batch, and when splitting items off, reporting an issue or checking them back in from a vendor.',
       },

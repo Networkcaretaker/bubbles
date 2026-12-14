@@ -8,6 +8,7 @@ export const USED_BY: Record<string, UsageCheck[]> = {
     { collection: 'payments', field: 'clientId', label: 'payment' },
     { collection: 'work-orders', field: 'clientId', label: 'work order' },
     { collection: 'quotes', field: 'clientId', label: 'quote' },
+    { collection: 'bookings', field: 'clientId', label: 'booking' },
   ],
   'client-jobs': [
     { collection: 'work-orders', field: 'clientJobId', label: 'work order' },

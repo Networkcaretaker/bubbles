@@ -112,6 +112,11 @@ The workflow spec is [workflow.md](workflow.md).
   - [x] Work order → Batches: Add from a batch set (all its batches, items counted with their usual services)
   - [x] Laundry app → Inspection (new and continue): Add a batch set → set → bags per batch (one bag each
         pre-chosen when the counts match) → check; items counted (shared useAddBatches)
+- [ ] Bookings (James, 2026-12-14): 'bookings', requests to bring us laundry. Simple for now, to build on
+  - [x] Admin → Customers → Bookings: list (cards, tiles, table), add, page (status, details, notes)
+  - [x] Deploy the Firestore rules (adds 'bookings'), 2026-12-14
+  - [ ] Later: start a work order from a booking; booking in the Client app; the Lavafast website's form, through a
+        Cloud Function (no database access from the website)
 - [ ] Machines collection (James, 2026-12-11/12): 'machines' (name, equipmentId, status, Auto Run, notes) and
       'machine-services' (servicing: date, kind, vendor, what, cost, reference, next due, note). Equipment keeps type,
       make, model, capacity, programs. Steps use machineIds, queued batches queue.machineId

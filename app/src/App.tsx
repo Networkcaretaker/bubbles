@@ -18,6 +18,8 @@ import ClientJobs from './views/client-jobs/Main';
 import ClientJobPage from './views/client-jobs/Page';
 import Contacts from './views/contacts/Main';
 import ContactsPage from './views/contacts/Page';
+import Bookings from './views/bookings/Main';
+import BookingPage from './views/bookings/Page';
 import Services from './views/services/Main';
 import ServicePage from './views/services/Page';
 import Items from './views/items/Main';
@@ -161,6 +163,8 @@ function App() {
               <Route path="client-jobs/:id" element={<ClientJobPage />} />
               <Route path="contacts" element={<Contacts />} />
               <Route path="contacts/:id" element={<ContactsPage />} />
+              <Route path="bookings" element={<Bookings />} />
+              <Route path="bookings/:id" element={<BookingPage />} />
               <Route path="users" element={<Users />} />
               <Route path="users/:id" element={<UserPage />} />
               <Route path="roles" element={<Roles />} />

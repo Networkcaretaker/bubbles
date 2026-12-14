@@ -1,6 +1,6 @@
 import {
   Briefcase,
-  Building2,
+  Building2, CalendarDays,
   ClipboardList,
   Contact,
   Droplets,
@@ -75,6 +75,7 @@ export const LINK_SECTIONS: LinkSection[] = [
   { collection: 'clients', name: 'Client', plural: 'Clients', icon: Building2, label: () => undefined },
   { collection: 'client-jobs', name: 'Client Job', plural: 'Client Jobs', icon: Briefcase, label: () => undefined },
   { collection: 'contacts', name: 'Contact', plural: 'Contacts', icon: Contact, label: () => undefined },
+  { collection: 'bookings', name: 'Booking', plural: 'Bookings', icon: CalendarDays, label: () => undefined },
   { collection: 'quotes', name: 'Quote', plural: 'Quotes', icon: FileText, label: numbered('QU') },
   { collection: 'invoices', name: 'Invoice', plural: 'Invoices', icon: Receipt, label: () => undefined },
   { collection: 'services', name: 'Service', plural: 'Services', icon: WashingMachine, label: () => undefined },
