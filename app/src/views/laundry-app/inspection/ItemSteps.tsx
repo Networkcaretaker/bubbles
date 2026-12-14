@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { ArrowRight, Check, SearchCheck } from 'lucide-react';
 import { Field, Input } from '../../../components/ui/Form';
 import { AppPage, TouchButton, TouchCard, TouchCounter, TouchGrid } from '../../../components/apps/Touch';
-import { ITEM_CATEGORY_OPTIONS, itemSizeLabel } from '../../../functions/catalog_functions';
+import { ITEM_CATEGORY_OPTIONS, WASH_OR_VENDOR_HINT, itemSizeLabel, offersBothKinds, toggleLineService } from '../../../functions/catalog_functions';
 import { BATCH_NAME_SUGGESTIONS, lineServiceIdsFor, loadServiceIdsFor, splitDefaultServices } from '../../../functions/batch_functions';
 import { Chip } from './Parts';
 import type { CatalogItem, ItemCategory, ItemSize } from '../../../types/item_interface';
@@ -184,12 +184,16 @@ export function ItemSteps({ batchName, items, services, groups = [], initial, bu
   const offeredPerItem = lineServiceIdsFor(item);
   const loadServices = services.filter((service) => loadServiceIds.includes(service.id) || (service.status !== 'inactive' && offeredInLoad.includes(service.id)));
   const lineServices = services.filter((service) => serviceIds.includes(service.id) || (service.status !== 'inactive' && offeredPerItem.includes(service.id)));
-  const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((entry) => entry !== id) : [...list, id]);
+  const toggle = (list: 'serviceIds' | 'loadServiceIds', id: string) => {
+    const chosen = toggleLineService({ serviceIds, loadServiceIds }, list, id, services);
+    setServiceIds(chosen.serviceIds);
+    setLoadServiceIds(chosen.loadServiceIds);
+  };
 
   return page(
     `${title}: services`,
     <>
-      <p className="text-sm text-accent-300">The item’s usual services are ticked. Tap to change.</p>
+      <p className="text-sm text-accent-300">The item’s usual services are ticked. Tap to change.{offersBothKinds([...loadServices, ...lineServices]) && ` ${WASH_OR_VENDOR_HINT}`}</p>
       {loadServices.length > 0 && (
         <div className="space-y-2">
           <p className="text-xs font-medium text-accent-400">In the load (charged on the batch)</p>
@@ -199,7 +203,7 @@ export function ItemSteps({ batchName, items, services, groups = [], initial, bu
                 key={service.id}
                 icon={loadServiceIds.includes(service.id) ? Check : undefined}
                 variant={loadServiceIds.includes(service.id) ? 'primary' : 'secondary'}
-                onClick={() => setLoadServiceIds(toggle(loadServiceIds, service.id))}
+                onClick={() => toggle('loadServiceIds', service.id)}
               >
                 {service.name}
               </TouchButton>
@@ -216,7 +220,7 @@ export function ItemSteps({ batchName, items, services, groups = [], initial, bu
                 key={service.id}
                 icon={serviceIds.includes(service.id) ? Check : undefined}
                 variant={serviceIds.includes(service.id) ? 'primary' : 'secondary'}
-                onClick={() => setServiceIds(toggle(serviceIds, service.id))}
+                onClick={() => toggle('serviceIds', service.id)}
               >
                 {service.name}
               </TouchButton>

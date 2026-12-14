@@ -16,6 +16,10 @@ export const updates: UpdateDay[] = [
     date: '2026-12-14',
     items: [
       {
+        area: 'Items',
+        text: 'An item is now either washed here or sent to a vendor, not both: ticking an in-house machine service (e.g. Wash & Dry) unticks any outsourced service (e.g. Dry Cleaning), and the other way round. Ironing goes with either. This is in a batch’s items, the Laundry App’s Inspection, and the Usual services in Setup → Items, which item sets use.',
+      },
+      {
         area: 'Outsourcing',
         text: 'A batch → Outsourcing: Back from vendor replaces It’s back and Checked. Count each item that came back and say whether they need our ironing: the batch then moves on to Dried, ready to pack, or Ready to iron, never back to washing. If some are still at the vendor the batch waits for them, or say they’re not coming back.',
       },

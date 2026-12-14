@@ -16,6 +16,7 @@ import {
   chargedInLoad,
   formatPrice,
   pricingUnitLabel,
+  servicesClash,
   toPrice,
   unitHasNoPrice,
 } from '../../functions/catalog_functions';
@@ -156,16 +157,20 @@ export function ItemPricesForm({ initial, services, sizes, onSubmit, onCancel, s
 
   const chooseService = (index: number, serviceId: string) => {
     const preferred = unitOptionsFor(serviceId).find((o) => o.value === 'per_item') ?? unitOptionsFor(serviceId)[0];
-    update(index, { serviceId, unit: preferred.value });
+    // A usual row changed to a service that can't go with the other usual ones isn't usual any more
+    const clashes = rows.some((row, i) => i !== index && row.usual && servicesClash(serviceById.get(row.serviceId), serviceById.get(serviceId)));
+    update(index, { serviceId, unit: preferred.value, ...(clashes ? { usual: false } : {}) });
   };
 
-  // Ticking a row as usual unticks the same service's other row (a service is usual one way only)
+  // Ticking a row as usual unticks the same service's other row (a service is usual one way only), and any that can't go
+  // with it: washed here or sent to a vendor, not both. Item sets fill in these usual services.
   const toggleUsual = (index: number) =>
     setRows((current) => {
       const ticking = !current[index].usual;
       return current.map((row, i) => {
         if (i === index) return { ...row, usual: ticking };
-        return ticking && row.serviceId === current[index].serviceId ? { ...row, usual: false } : row;
+        const clashes = servicesClash(serviceById.get(row.serviceId), serviceById.get(current[index].serviceId));
+        return ticking && (row.serviceId === current[index].serviceId || clashes) ? { ...row, usual: false } : row;
       });
     });
 

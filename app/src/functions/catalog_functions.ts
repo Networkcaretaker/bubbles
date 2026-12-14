@@ -90,6 +90,33 @@ export const dryingLabel = (value?: ItemDrying) => labelFrom(DRYING_OPTIONS, val
 export const serviceProvider = (service: Pick<Service, 'provider'>): ServiceProvider => service.provider ?? 'in-house';
 export const providerLabel = (service: Pick<Service, 'provider'>) => labelFrom(PROVIDER_OPTIONS, serviceProvider(service));
 
+// An item is washed here or goes to a vendor, not both (James, 2026-12-14): an in-house Machine Service (e.g. Wash & Dry)
+// and an outsourced service (e.g. Dry Cleaning) can't be on the same item. Other in-house ones, like ironing, go with either.
+type RuledService = Pick<Service, 'category' | 'provider'> | undefined;
+const isOutsourced = (service: RuledService) => Boolean(service && serviceProvider(service) === 'outsourced');
+const isInHouseMachine = (service: RuledService) => Boolean(service && service.category === 'machine-service' && serviceProvider(service) === 'in-house');
+export const servicesClash = (a: RuledService, b: RuledService) => (isOutsourced(a) && isInHouseMachine(b)) || (isInHouseMachine(a) && isOutsourced(b));
+
+// Ticks or unticks a service on an item line, in the list it's in (per item, or in the load). Ticking one takes off any
+// it clashes with, from both lists.
+export function toggleLineService<T extends { serviceIds: string[]; loadServiceIds: string[] }>(
+  chosen: T,
+  list: 'serviceIds' | 'loadServiceIds',
+  id: string,
+  services: (Pick<Service, 'id' | 'category' | 'provider'>)[],
+): { serviceIds: string[]; loadServiceIds: string[] } {
+  const { serviceIds, loadServiceIds } = chosen;
+  if (chosen[list].includes(id)) return { serviceIds, loadServiceIds, [list]: chosen[list].filter((entry) => entry !== id) };
+  const byId = new Map(services.map((service) => [service.id, service]));
+  const keep = (ids: string[]) => ids.filter((entry) => !servicesClash(byId.get(entry), byId.get(id)));
+  const kept = { serviceIds: keep(serviceIds), loadServiceIds: keep(loadServiceIds) };
+  return { ...kept, [list]: [...kept[list], id] };
+}
+
+// Does this choice of services include both kinds? Then the form says only one can be ticked
+export const offersBothKinds = (services: Pick<Service, 'category' | 'provider'>[]) => services.some(isOutsourced) && services.some(isInHouseMachine);
+export const WASH_OR_VENDOR_HINT = 'Washed here or sent to a vendor, not both: ticking one unticks the other.';
+
 // The item's usual services (its default process), in order
 export const usualServices = (item: Pick<CatalogItem, 'prices'> | undefined): ItemServicePrice[] => (item?.prices ?? []).filter((entry) => entry.usual);
 

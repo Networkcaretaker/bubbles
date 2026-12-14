@@ -12,7 +12,7 @@ import type { SectionFormProps } from '../../components/ui/Form';
 import { Button } from '../../components/ui/Button';
 import { IconButton } from '../../components/ui/IconButton';
 import { numberToText, plural, toPositiveNumber, toPositiveWholeNumber, toWholeNumber } from '../../functions/shared_functions';
-import { itemSizeLabel, pricingUnitLabel } from '../../functions/catalog_functions';
+import { itemSizeLabel, pricingUnitLabel, WASH_OR_VENDOR_HINT, offersBothKinds, toggleLineService } from '../../functions/catalog_functions';
 import {
   BATCH_COLOUR_OPTIONS,
   BATCH_NAME_SUGGESTIONS,
@@ -369,6 +369,12 @@ export function ItemLineForm({ initial, onSubmit, onCancel, submitting, submitLa
   const offeredInLoad = loadServiceIdsFor(item);
   const loadServices = services.filter((service) => loadServiceIds.includes(service.id) || (service.status !== 'inactive' && offeredInLoad.includes(service.id)));
 
+  const toggleService = (list: 'serviceIds' | 'loadServiceIds', id: string) => {
+    const chosen = toggleLineService({ serviceIds, loadServiceIds }, list, id, services);
+    setServiceIds(chosen.serviceIds);
+    setLoadServiceIds(chosen.loadServiceIds);
+  };
+
   const chooseItem = (id: string) => {
     setItemId(id);
     const chosen = items.find((i) => i.id === id);
@@ -440,7 +446,7 @@ export function ItemLineForm({ initial, onSubmit, onCancel, submitting, submitLa
           <legend className="mb-1 block text-xs font-medium text-accent-400">In the load (charged on the batch)</legend>
           <div className="grid gap-2 sm:grid-cols-2">
             {loadServices.map((service) => (
-              <CheckChip key={service.id} checked={loadServiceIds.includes(service.id)} onChange={() => setLoadServiceIds(toggleIn(loadServiceIds, service.id))}>
+              <CheckChip key={service.id} checked={loadServiceIds.includes(service.id)} onChange={() => toggleService('loadServiceIds', service.id)}>
                 {service.name}
               </CheckChip>
             ))}
@@ -456,12 +462,13 @@ export function ItemLineForm({ initial, onSubmit, onCancel, submitting, submitLa
         ) : (
           <div className="grid gap-2 sm:grid-cols-2">
             {lineServices.map((service) => (
-              <CheckChip key={service.id} checked={serviceIds.includes(service.id)} onChange={() => setServiceIds(toggleIn(serviceIds, service.id))}>
+              <CheckChip key={service.id} checked={serviceIds.includes(service.id)} onChange={() => toggleService('serviceIds', service.id)}>
                 {service.name}
               </CheckChip>
             ))}
           </div>
         )}
+        {offersBothKinds([...loadServices, ...lineServices]) && <p className="mt-1 text-xs text-muted-300">{WASH_OR_VENDOR_HINT}</p>}
       </fieldset>
       <FormActions onCancel={onCancel} submitting={submitting} submitLabel={submitLabel} />
     </form>
