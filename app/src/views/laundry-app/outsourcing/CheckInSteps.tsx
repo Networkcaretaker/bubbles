@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { ArrowRight, Check, Clock, Package, PackageCheck, PackageX, Shirt } from 'lucide-react';
 import { AppPage, TouchButton, TouchCard, TouchCounter, TouchGrid } from '../../../components/apps/Touch';
 import { itemHooks } from '../../../hooks/catalogHooks';
-import { batchLabel, itemCount, itemLineName, needsIroning } from '../../../functions/batch_functions';
+import { batchLabel, itemCount, itemLineLabel, needsIroning } from '../../../functions/batch_functions';
 import { plural } from '../../../functions/shared_functions';
 import { toDayString } from '../../../functions/work_order_functions';
 import type { CheckIn } from '../../../services/outsourcing_service';
@@ -62,7 +62,7 @@ export function CheckInSteps({ batch, record, services, busy, onSubmit, onCancel
           {lines.map((line) => (
             <TouchCounter
               key={line.id}
-              label={itemLineName(line, itemById)}
+              label={itemLineLabel(line, itemById)}
               hint={`${line.quantity} went out`}
               max={line.quantity}
               value={counts[line.id] ?? 0}
@@ -107,7 +107,7 @@ export function CheckInSteps({ batch, record, services, busy, onSubmit, onCancel
       <div className="space-y-2 rounded-2xl border border-accent-500 bg-brand-900/60 p-4">
         {lines.map((line) => (
           <p key={line.id} className="flex items-center justify-between gap-3 text-lg text-white">
-            <span className="min-w-0 truncate">{itemLineName(line, itemById)}</span>
+            <span className="min-w-0 truncate">{itemLineLabel(line, itemById)}</span>
             <span className={`shrink-0 font-bold ${(counts[line.id] ?? 0) < line.quantity ? 'text-warning-300' : ''}`}>
               {counts[line.id] ?? 0} of {line.quantity}
             </span>

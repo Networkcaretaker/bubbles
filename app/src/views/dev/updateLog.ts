@@ -16,6 +16,10 @@ export const updates: UpdateDay[] = [
     date: '2026-12-14',
     items: [
       {
+        area: 'Batches',
+        text: 'Items in a batch have an optional Description, e.g. “Blue silk, pearl buttons”. Add it when adding or editing an item, in the admin app or the Laundry App’s Inspection (under the quantity). It shows with the item on the batch, and when splitting items off, reporting an issue or checking them back in from a vendor.',
+      },
+      {
         area: 'Labels',
         text: 'Vendor labels can be printed as soon as a batch is To vendor, before it’s sent: in the Laundry App’s Labels, and on the work order and batch pages. Until the vendor is chosen, they show the usual vendor for the batch’s services.',
       },

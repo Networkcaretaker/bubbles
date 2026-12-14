@@ -1,7 +1,7 @@
 import type { Outsourcing, OutsourcingStatus } from '../types/outsourcing_interface';
 import type { Batch } from '../types/batch_interface';
 import type { CatalogItem } from '../types/item_interface';
-import { itemLineName } from './batch_functions';
+import { itemLineLabel } from './batch_functions';
 import type { PricingUnit, Service } from '../types/service_interface';
 import type { Vendor, VendorPrice } from '../types/vendor_interface';
 import type { BadgeTone } from '../components/ui/Badge';
@@ -169,5 +169,5 @@ export function shortText(record: Pick<Outsourcing, 'status' | 'sentCount' | 're
 // What went out: "1 × Jacket, 2 × Trousers", with "(1 back)" on a line that came back short. '' on older records
 export const sentItemsText = (record: Pick<Outsourcing, 'sentLines'>, items: Map<string, Pick<CatalogItem, 'name'>>) =>
   (record.sentLines ?? [])
-    .map((line) => `${line.quantity} × ${itemLineName(line, items)}${line.returned !== undefined && line.returned !== line.quantity ? ` (${line.returned} back)` : ''}`)
+    .map((line) => `${line.quantity} × ${itemLineLabel(line, items)}${line.returned !== undefined && line.returned !== line.quantity ? ` (${line.returned} back)` : ''}`)
     .join(', ');

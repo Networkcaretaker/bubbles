@@ -17,6 +17,7 @@ type Step = 'category' | 'item' | 'size' | 'quantity' | 'group' | 'services';
 // Adding or changing one item line in Inspection (Feature Phase 9, James 2026-12-04), as its own steps:
 // category → item → size (only when the item has more than one) → quantity → group → services. A new line starts with
 // the item's usual services ticked; staff can change them here for now (James: services are still being set up).
+// Description (optional, James 2026-12-14) is under the quantity, so it isn't another step to tap through.
 // Group (optional, James 2026-12-11): e.g. the room, as a set's lines are grouped under the set's name; the batch's
 // groups so far are offered first, then the usual names; Skip until one is chosen or typed. The last step's button
 // calls onSubmit; Back on the first step calls onCancel.
@@ -40,6 +41,7 @@ export function ItemSteps({ batchName, items, services, groups = [], initial, bu
   const [serviceIds, setServiceIds] = useState<string[]>(initial?.serviceIds ?? []);
   const [loadServiceIds, setLoadServiceIds] = useState<string[]>(initial?.loadServiceIds ?? []);
   const [group, setGroup] = useState(initial?.group ?? '');
+  const [description, setDescription] = useState(initial?.description ?? '');
 
   const item = items.find((entry) => entry.id === itemId);
   const sizes = item?.sizes ?? [];
@@ -141,6 +143,9 @@ export function ItemSteps({ batchName, items, services, groups = [], initial, bu
       `${title}: how many?`,
       <>
         <TouchCounter label="Quantity" value={quantity} onChange={setQuantity} />
+        <Field label="Description" hint="Optional, e.g. Blue silk, pearl buttons">
+          <Input value={description} onChange={(e) => setDescription(e.target.value)} className="py-3 text-base" autoComplete="off" />
+        </Field>
         <TouchButton icon={ArrowRight} wide disabled={quantity < 1} onClick={next}>
           Next
         </TouchButton>
@@ -234,7 +239,7 @@ export function ItemSteps({ batchName, items, services, groups = [], initial, bu
         icon={Check}
         wide
         disabled={busy || !item}
-        onClick={() => item && onSubmit({ itemId: item.id, size: size ?? null, quantity, group: group.trim(), serviceIds, loadServiceIds })}
+        onClick={() => item && onSubmit({ itemId: item.id, size: size ?? null, quantity, group: group.trim(), description: description.trim(), serviceIds, loadServiceIds })}
       >
         {busy ? 'Saving…' : isNew ? 'Add item' : 'Save changes'}
       </TouchButton>

@@ -5,7 +5,7 @@ import type { LucideIcon } from 'lucide-react';
 import { AppPage, TouchButton, TouchCard, TouchCounter, TouchGrid } from '../../../components/apps/Touch';
 import { Field, Input } from '../../../components/ui/Form';
 import { itemHooks } from '../../../hooks/catalogHooks';
-import { itemLineName, subBatchReasonLabel } from '../../../functions/batch_functions';
+import { itemLineLabel, subBatchReasonLabel } from '../../../functions/batch_functions';
 import { plural } from '../../../functions/shared_functions';
 import type { Batch, SubBatchReason } from '../../../types/batch_interface';
 import type { LineMove } from '../../../functions/batch_functions';
@@ -94,7 +94,7 @@ export function SplitSteps({ batch, nextCode, busy = false, onSubmit, onCancel }
           {lines.map((line) => (
             <TouchCounter
               key={line.id}
-              label={itemLineName(line, itemById)}
+              label={itemLineLabel(line, itemById)}
               hint={`of ${line.quantity}`}
               max={line.quantity}
               value={counts[line.id] ?? 0}
@@ -120,7 +120,7 @@ export function SplitSteps({ batch, nextCode, busy = false, onSubmit, onCancel }
           const line = lines.find((entry) => entry.id === move.lineId);
           return (
             <p key={move.lineId} className="text-base text-accent-50">
-              {move.quantity} × {line ? itemLineName(line, itemById) : 'Item'}
+              {move.quantity} × {line ? itemLineLabel(line, itemById) : 'Item'}
             </p>
           );
         })}

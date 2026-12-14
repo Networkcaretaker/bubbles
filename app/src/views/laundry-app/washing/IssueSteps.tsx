@@ -6,7 +6,7 @@ import { AppPage, TouchButton, TouchCard, TouchCounter, TouchGrid } from '../../
 import { Input } from '../../../components/ui/Form';
 import { itemHooks } from '../../../hooks/catalogHooks';
 import { useNotes } from '../../../hooks/useNotes';
-import { batchCode, batchLabel, itemLineName } from '../../../functions/batch_functions';
+import { batchCode, batchLabel, itemLineLabel } from '../../../functions/batch_functions';
 import { workOrderNumber } from '../../../functions/work_order_functions';
 import { plural } from '../../../functions/shared_functions';
 import type { Batch } from '../../../types/batch_interface';
@@ -47,11 +47,11 @@ export function IssueSteps({ batch, order, batches = [], section, reportedBy, on
   // items are back in the main batch), with the batch's code
   const lines = (
     batch
-      ? (batch.itemLines ?? []).map((line) => ({ id: line.id, label: itemLineName(line, itemById), quantity: line.quantity }))
+      ? (batch.itemLines ?? []).map((line) => ({ id: line.id, label: itemLineLabel(line, itemById), quantity: line.quantity }))
       : batches
           .filter((entry) => entry.status !== 'rejoined')
           .flatMap((entry) =>
-            (entry.itemLines ?? []).map((line) => ({ id: `${entry.id}:${line.id}`, label: `${itemLineName(line, itemById)} · ${batchCode(entry)}`, quantity: line.quantity })),
+            (entry.itemLines ?? []).map((line) => ({ id: `${entry.id}:${line.id}`, label: `${itemLineLabel(line, itemById)} · ${batchCode(entry)}`, quantity: line.quantity })),
           )
   ).filter((line) => line.quantity > 0);
 

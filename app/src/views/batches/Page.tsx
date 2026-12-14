@@ -35,6 +35,7 @@ import {
   groupItemLines,
   groupNames,
   itemCount,
+  itemLineLabel,
   itemLineName,
   nextBatchStatus,
   driedStatus,
@@ -532,6 +533,7 @@ export default function Page() {
                       size: editingLine.size ?? null,
                       quantity: editingLine.quantity,
                       group: editingLine.group ?? '',
+                      description: editingLine.description ?? '',
                       serviceIds: editingLine.serviceIds ?? [],
                       loadServiceIds: editingLine.loadServiceIds ?? [],
                     }
@@ -555,7 +557,7 @@ export default function Page() {
         {(batch.returnedLines ?? []).length > 0 && (
           <p className="text-accent-100">
             <span className="text-muted-300">Returned{mainBatch ? ` to ${batchCode(mainBatch)}` : ''}:</span>{' '}
-            {(batch.returnedLines ?? []).map((line) => `${line.quantity} × ${itemLineName(line, itemById)}`).join(', ')}
+            {(batch.returnedLines ?? []).map((line) => `${line.quantity} × ${itemLineLabel(line, itemById)}`).join(', ')}
           </p>
         )}
         {awayCount > 0 && <p className="text-warning-300">+ {plural(awayCount, 'item')} away in sub-batches</p>}
@@ -575,6 +577,7 @@ export default function Page() {
                     <p className="truncate">
                       <span className="font-bold">{lineName}</span> <span className="text-accent-300">× {line.quantity}</span>
                     </p>
+                    {line.description && <p className="break-words text-xs text-accent-100">{line.description}</p>}
                     {(line.loadServiceIds?.length ?? 0) + (line.serviceIds?.length ?? 0) > 0 && (
                       <p className="truncate text-xs text-muted-300">
                         {[

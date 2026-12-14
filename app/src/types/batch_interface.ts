@@ -75,6 +75,7 @@ export interface BatchItemLine {
   size?: ItemSize | null;
   quantity: number;
   group?: string; // e.g. "Master Bedroom"; lines with the same group are shown together
+  description?: string; // Optional, about these items (James, 2026-12-14), e.g. "Blue silk, pearl buttons"
   serviceIds: string[]; // Per-item services for this line (ironing, stain treatment…), charged on the quantity
   // Services this line gets that are charged with the load (e.g. Wash & Dry): the batch charges them on its loads or
   // kg, or per item when the batch is charged per item (Phase 8b, 2026-11-20). Not set on lines added before.

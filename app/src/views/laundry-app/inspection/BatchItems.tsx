@@ -271,7 +271,7 @@ export default function InspectionBatchItems() {
         items={items}
         services={services}
         groups={[...new Set(lines.map((line) => line.group ?? '').filter(Boolean))]}
-        initial={editing ? { itemId: editing.itemId, size: editing.size ?? null, quantity: editing.quantity, group: editing.group ?? '', serviceIds: editing.serviceIds, loadServiceIds: editing.loadServiceIds } : null}
+        initial={editing ? { itemId: editing.itemId, size: editing.size ?? null, quantity: editing.quantity, group: editing.group ?? '', description: editing.description ?? '', serviceIds: editing.serviceIds, loadServiceIds: editing.loadServiceIds } : null}
         busy={addLine.isPending || updateLine.isPending}
         onSubmit={saveLine}
         onCancel={() => setStep('list')}
@@ -432,6 +432,7 @@ export default function InspectionBatchItems() {
                     )}
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-lg font-medium text-white">{lineName(line)}</p>
+                      {line.description && <p className="break-words text-sm text-accent-50">{line.description}</p>}
                       {lineServices.length > 0 && <p className="truncate text-sm text-accent-300">{lineServices.join(' · ')}</p>}
                     </div>
                     {!atVendor && (
@@ -473,6 +474,7 @@ export default function InspectionBatchItems() {
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-700 text-lg font-bold text-accent-100">{line.quantity}</div>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-lg font-medium text-white">{lineName(line)}</p>
+                {line.description && <p className="break-words text-sm text-accent-50">{line.description}</p>}
                 <p className="truncate text-sm text-accent-300">In {batchCode(sub)}</p>
               </div>
               <Badge tone={BATCH_STATUS_TONES[sub.status]}>{batchCode(sub)}</Badge>

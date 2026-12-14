@@ -294,13 +294,14 @@ export interface LineMove {
 
 const sameIds = (a: string[] = [], b: string[] = []) => [...a].sort().join() === [...b].sort().join();
 
-// Lines are "the same" when item, size, group and services match, so items going back join their old line. With other
+// Lines are "the same" when item, size, group, description and services match, so items going back join their old line. With other
 // services (e.g. dry cleaning added in the sub-batch) they get a line of their own, so nothing is lost or over-charged.
-type LineKey = Pick<BatchItemLine, 'itemId' | 'size' | 'group' | 'serviceIds' | 'loadServiceIds'>;
+type LineKey = Pick<BatchItemLine, 'itemId' | 'size' | 'group' | 'description' | 'serviceIds' | 'loadServiceIds'>;
 const sameLine = (a: LineKey, b: LineKey) =>
   a.itemId === b.itemId &&
   (a.size ?? null) === (b.size ?? null) &&
   (a.group ?? '') === (b.group ?? '') &&
+  (a.description ?? '') === (b.description ?? '') &&
   sameIds(a.serviceIds, b.serviceIds) &&
   sameIds(a.loadServiceIds, b.loadServiceIds);
 
@@ -460,6 +461,10 @@ export function itemLineName(line: Pick<BatchItemLine, 'itemId' | 'size'>, items
   return line.size && line.size !== 'standard' ? `${itemSizeLabel(line.size)} ${name}` : name;
 }
 
+// The item with its description, to tell lines of the same item apart: "Shirt (Blue silk, pearl buttons)"
+export const itemLineLabel = (line: Pick<BatchItemLine, 'itemId' | 'size' | 'description'>, items: Map<string, Pick<CatalogItem, 'name'>>) =>
+  `${itemLineName(line, items)}${line.description ? ` (${line.description})` : ''}`;
+
 // Item lines grouped by their group label, in the order the groups first appear. Lines with no group come first.
 export function groupItemLines(lines: BatchItemLine[]): { group: string; lines: BatchItemLine[] }[] {
   const groups: { group: string; lines: BatchItemLine[] }[] = [];
@@ -494,13 +499,15 @@ export function totalsByItem(lines: Pick<BatchItemLine, 'itemId' | 'size' | 'qua
 
 // A main batch's full contents: its own lines plus whatever is away in its sub-batches (joined to matching lines).
 // Used when copying, so last time's stain-treatment items aren't missing from the copy.
+// Descriptions are left out: they're about last time's items.
 export function fullLines(main: Pick<Batch, 'id' | 'itemLines'>, batches: Pick<Batch, 'parentBatchId' | 'itemLines'>[]): BatchItemLine[] {
-  const lines = (main.itemLines ?? []).map((line) => ({ ...line }));
+  const lines = (main.itemLines ?? []).map((line) => ({ ...line, description: '' }));
   for (const sub of batches.filter((b) => b.parentBatchId === main.id)) {
-    for (const line of sub.itemLines ?? []) {
+    for (const subLine of sub.itemLines ?? []) {
+      const line = { ...subLine, description: '' };
       const match = lines.find((l) => sameLine(l, line));
       if (match) match.quantity += line.quantity;
-      else lines.push({ ...line });
+      else lines.push(line);
     }
   }
   return lines;

@@ -4,7 +4,7 @@ import type { Batch } from '../../types/batch_interface';
 import type { CatalogItem } from '../../types/item_interface';
 import { Choice, Field, FormActions, Input, Select } from '../../components/ui/Form';
 import { plural, toWholeNumber } from '../../functions/shared_functions';
-import { groupItemLines, itemLineName } from '../../functions/batch_functions';
+import { groupItemLines, itemLineLabel, itemLineName } from '../../functions/batch_functions';
 import type { LineMove } from '../../functions/batch_functions';
 import { HANG_DRY_DAY_OPTIONS } from '../../functions/process_step_functions';
 import { userHooks, useCurrentUser } from '../../hooks/userHooks';
@@ -65,7 +65,7 @@ export function HangDryForm({ batch, items, onSubmit, onCancel, submitting }: Ha
           {groupLines.map((line) => (
             <label key={line.id} className="flex items-center gap-2">
               <span className="min-w-0 flex-1 truncate">
-                {itemLineName(line, items)}
+                {itemLineLabel(line, items)}
                 {items.get(line.itemId)?.drying === 'hang' && <span className="text-xs text-accent-300"> · hang</span>}
               </span>
               <Input
@@ -77,7 +77,7 @@ export function HangDryForm({ batch, items, onSubmit, onCancel, submitting }: Ha
                 value={counts[line.id] ?? ''}
                 placeholder="0"
                 onChange={(e) => setCounts({ ...counts, [line.id]: e.target.value })}
-                aria-label={`How many ${itemLineName(line, items)} to hang dry`}
+                aria-label={`How many ${itemLineLabel(line, items)} to hang dry`}
               />
               <span className="w-12 shrink-0 text-muted-300">of {line.quantity}</span>
             </label>

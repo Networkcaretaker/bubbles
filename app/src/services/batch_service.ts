@@ -478,21 +478,22 @@ export const batchService = {
   addItemLine: (batchId: string, line: Omit<BatchItemLine, 'id'>) =>
     changeLines(batchId, 'add the item line', (lines) => [
       ...lines,
-      { ...line, loadServiceIds: line.loadServiceIds ?? [], group: line.group?.trim() ?? '', id: newLineId() },
+      { ...line, loadServiceIds: line.loadServiceIds ?? [], group: line.group?.trim() ?? '', description: line.description?.trim() ?? '', id: newLineId() },
     ]),
 
   // Adds several lines in one save, e.g. all of an item set's items
   addItemLines: (batchId: string, newLines: Omit<BatchItemLine, 'id'>[]) =>
     changeLines(batchId, 'add the item lines', (lines) => [
       ...lines,
-      ...newLines.map((line) => ({ ...line, loadServiceIds: line.loadServiceIds ?? [], group: line.group?.trim() ?? '', id: newLineId() })),
+      ...newLines.map((line) => ({ ...line, loadServiceIds: line.loadServiceIds ?? [], group: line.group?.trim() ?? '', description: line.description?.trim() ?? '', id: newLineId() })),
     ]),
 
   updateItemLine: (batchId: string, lineId: string, changes: Partial<Omit<BatchItemLine, 'id'>>) =>
     changeLines(batchId, 'save the item line', (lines) => {
       if (!lines.some((line) => line.id === lineId)) throw lineNotFound();
       const group = changes.group !== undefined ? { group: changes.group.trim() } : {};
-      return lines.map((line) => (line.id === lineId ? { ...line, ...changes, ...group } : line));
+      const description = changes.description !== undefined ? { description: changes.description.trim() } : {};
+      return lines.map((line) => (line.id === lineId ? { ...line, ...changes, ...group, ...description } : line));
     }),
 
   // Removing the last line that needs a service removes it from the batch too

@@ -22,6 +22,7 @@ import {
   SUB_BATCH_REASON_OPTIONS,
   batchUnitFor,
   groupItemLines,
+  itemLineLabel,
   itemLineName,
   lineServiceIdsFor,
   loadServiceIdsFor,
@@ -210,7 +211,7 @@ export function MoveItemsForm({ mode, lines, items, onSubmit, onCancel, submitti
             {group && <p className="text-xs font-bold uppercase tracking-wide text-accent-300">{group}</p>}
             {groupLines.map((line) => (
               <label key={line.id} className="flex items-center gap-2">
-                <span className="min-w-0 flex-1 truncate">{itemLineName(line, items)}</span>
+                <span className="min-w-0 flex-1 truncate">{itemLineLabel(line, items)}</span>
                 <Input
                   type="number"
                   min={0}
@@ -220,7 +221,7 @@ export function MoveItemsForm({ mode, lines, items, onSubmit, onCancel, submitti
                   value={counts[line.id] ?? ''}
                   placeholder="0"
                   onChange={(e) => setCounts({ ...counts, [line.id]: e.target.value })}
-                  aria-label={`How many ${itemLineName(line, items)}`}
+                  aria-label={`How many ${itemLineLabel(line, items)}`}
                 />
                 <span className="w-12 shrink-0 text-muted-300">of {line.quantity}</span>
               </label>
@@ -330,7 +331,7 @@ export function SizeForm({ initial, onSubmit, onCancel, submitting, services }: 
   );
 }
 
-// ---------- Item line: item, size, quantity, group, per-item services ----------
+// ---------- Item line: item, size, quantity, group, description, per-item services ----------
 
 export type ItemLineValues = Omit<BatchItemLine, 'id'>;
 
@@ -352,6 +353,7 @@ export function ItemLineForm({ initial, onSubmit, onCancel, submitting, submitLa
   // A new line starts at 1 (James, 2026-12-05: quicker for single items)
   const [quantity, setQuantity] = useState(initial ? numberToText(initial.quantity) : '1');
   const [group, setGroup] = useState(initial?.group ?? '');
+  const [description, setDescription] = useState(initial?.description ?? '');
   const [serviceIds, setServiceIds] = useState<string[]>(initial?.serviceIds ?? []);
   const [loadServiceIds, setLoadServiceIds] = useState<string[]>(initial?.loadServiceIds ?? []);
   const [errors, setErrors] = useState<{ item?: string; quantity?: string }>({});
@@ -401,6 +403,7 @@ export function ItemLineForm({ initial, onSubmit, onCancel, submitting, submitLa
       size: (size || null) as ItemSize | null,
       quantity: count,
       group: group.trim(),
+      description: description.trim(),
       serviceIds,
       loadServiceIds,
     });
@@ -441,6 +444,9 @@ export function ItemLineForm({ initial, onSubmit, onCancel, submitting, submitLa
           </datalist>
         </Field>
       </FieldRow>
+      <Field label="Description" hint="Optional, e.g. Blue silk, pearl buttons">
+        <Input value={description} onChange={(e) => setDescription(e.target.value)} autoComplete="off" />
+      </Field>
       {loadServices.length > 0 && (
         <fieldset>
           <legend className="mb-1 block text-xs font-medium text-accent-400">In the load (charged on the batch)</legend>

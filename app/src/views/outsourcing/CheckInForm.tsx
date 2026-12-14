@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import type { Batch } from '../../types/batch_interface';
 import type { Outsourcing } from '../../types/outsourcing_interface';
 import { Field, FieldRow, FormActions, Input, Select } from '../../components/ui/Form';
-import { itemCount, itemLineName, needsIroning } from '../../functions/batch_functions';
+import { itemCount, itemLineLabel, needsIroning } from '../../functions/batch_functions';
 import { plural, toWholeNumber } from '../../functions/shared_functions';
 import { toDayString } from '../../functions/work_order_functions';
 import { itemHooks, serviceHooks } from '../../hooks/catalogHooks';
@@ -78,7 +78,7 @@ export function CheckInForm({ record, batch, onDone, onCancel }: { record: Outso
       {lines.map((line) => (
         <div key={line.id} className="flex items-center gap-3">
           <label htmlFor={`back-${line.id}`} className="min-w-0 flex-1">
-            <span className="block truncate font-bold text-white">{itemLineName(line, itemById)}</span>
+            <span className="block truncate font-bold text-white">{itemLineLabel(line, itemById)}</span>
             <span className="block text-xs text-muted-300">
               {line.quantity} went out{before.get(line.id) ? `, ${before.get(line.id)} back before` : ''}
             </span>
