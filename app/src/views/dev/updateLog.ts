@@ -16,6 +16,18 @@ export const updates: UpdateDay[] = [
     date: '2026-12-14',
     items: [
       {
+        area: 'Outsourcing',
+        text: 'A batch → Outsourcing: Back from vendor replaces It’s back and Checked. Count each item that came back and say whether they need our ironing: the batch then moves on to Dried, ready to pack, or Ready to iron, never back to washing. If some are still at the vendor the batch waits for them, or say they’re not coming back.',
+      },
+      {
+        area: 'Outsourcing',
+        text: 'While a batch is at a vendor, its items can’t be returned, split or changed and its status can’t be changed by hand, so nothing is left showing as overdue after it has come back. Once back, items wait in their sub-batch until the main batch is dried or ironed, or can be packed on their own.',
+      },
+      {
+        area: 'Outsourcing',
+        text: 'What was sent to a vendor is now kept: the items, vendor, dates and cost show on the sub-batch (also once it’s Rejoined), its main batch and the work order. A Rejoined sub-batch also shows which items went back.',
+      },
+      {
         area: 'Laundry App',
         text: 'Machines now opens straight onto a list of every machine, grouped by type (washers, dryers, irons), with how many batches are queued and whether it’s Free, Running or Out of service. The page to choose washers or dryers has gone.',
       },

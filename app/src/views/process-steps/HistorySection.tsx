@@ -97,7 +97,7 @@ export default function HistorySection({ batch }: { batch: Batch }) {
     }
     toast.success('Taken out of the queue');
   };
-  const canStart = batch.status !== 'rejoined' && (batch.itemLines ?? []).length > 0;
+  const canStart = batch.status !== 'rejoined' && batch.status !== 'at-vendor' && (batch.itemLines ?? []).length > 0;
   // The queue it can join from its status (Counted → wash, Washed → dry, Ready to iron → iron), as in the Laundry app
   const queueKind = canStart && !queue ? queueKindFor(batch) : null;
   // Its status and its services don't match (James, 2026-12-11, as in the Laundry app): Ready to iron with no ironing

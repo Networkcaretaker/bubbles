@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
-import type { FormEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { CheckInForm } from './CheckInForm';
 import { CostBlock } from './CostBlock';
+import { RecordRow } from './RecordRow';
 import { Link } from 'react-router-dom';
-import { Check, EyeOff, PackageCheck, Pencil, Printer, Send, Trash2, Truck, X } from 'lucide-react';
+import { Check, EyeOff, PackageCheck, Pencil, Printer, Send, Trash2, Truck } from 'lucide-react';
 import type { Batch } from '../../types/batch_interface';
 import type { WorkOrder } from '../../types/work_order_interface';
 import type { ClientJob } from '../../types/client_job_interface';
@@ -20,16 +22,18 @@ import { CheckChip, Field, FieldRow, FormActions, Input, Select } from '../../co
 import { ErrorState, Spinner } from '../../components/ui/States';
 import { NotesSection } from '../../components/notes/NotesSection';
 import { plural, toggleIn, toWholeNumber } from '../../functions/shared_functions';
-import { itemCount, isSubBatch } from '../../functions/batch_functions';
+import { batchLabel, itemCount, isSubBatch } from '../../functions/batch_functions';
 import { COMING_BACK_OPTIONS, GOING_OUT_OPTIONS, comingBackLabel, goingOutLabel } from '../../functions/vendor_functions';
 import {
   OUTSOURCING_STATUS_TONES,
-  countMismatch,
   expectedBackFor,
   isOpenOutsourcing,
   isOverdueBack,
+  isWithVendor,
   outsourcedServiceIds,
   outsourcingStatusLabel,
+  sentItemsText,
+  shortText,
   suggestedVendorId,
   turnaroundFor,
   vendorServiceIds,
@@ -37,13 +41,17 @@ import {
 import { formatDueDate, toDayString } from '../../functions/work_order_functions';
 import { outsourcingHooks } from '../../hooks/outsourcingHooks';
 import { vendorHooks } from '../../hooks/vendorHooks';
-import { serviceHooks } from '../../hooks/catalogHooks';
+import { itemHooks, serviceHooks } from '../../hooks/catalogHooks';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 
-// Sending a batch (or sub-batch) to a vendor, and following it there and back: to send → sent → returned → checked.
-// Shown when the batch has outsourced services, was split off for outsourcing, or has been out before.
-export default function OutsourcingSection({ batch, order, clientJob, clientName }: { batch: Batch; order?: WorkOrder; clientJob?: ClientJob; clientName?: string }) {
+// Sending a batch (or sub-batch) to a vendor, and following it there and back: to send → sent → checked (Back
+// from vendor: CheckInForm). Shown when the batch has outsourced services, was split off for outsourcing, or has been out
+// before, also once it's Rejoined (its history, James 2026-12-14). A main batch also lists what went out from its
+// sub-batches.
+export default function OutsourcingSection({ batch, orderBatches, order, clientJob, clientName }: { batch: Batch; orderBatches: Batch[]; order?: WorkOrder; clientJob?: ClientJob; clientName?: string }) {
+  const orderRecords = outsourcingHooks.useForWorkOrder(batch.workOrderId);
+  const { data: items = [] } = itemHooks.useList();
   const records = outsourcingHooks.useForBatch(batch.id);
   const { data: vendors = [] } = vendorHooks.useList();
   const { data: services = [] } = serviceHooks.useList();
@@ -62,10 +70,17 @@ export default function OutsourcingSection({ batch, order, clientJob, clientName
   const outsourced = outsourcedServiceIds(batch, serviceById);
   const list = records.data ?? [];
   const open = list.find(isOpenOutsourcing);
-  const wanted = outsourced.length > 0 || batch.reason === 'outsourcing';
+  const rejoined = batch.status === 'rejoined';
+  const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
+  // A main batch: what its sub-batches sent
+  const subById = new Map(orderBatches.filter((entry) => entry.parentBatchId === batch.id).map((entry) => [entry.id, entry]));
+  const subRecords = (orderRecords.data ?? []).filter((record) => subById.has(record.batchId));
+  // Services a vendor has already done for this batch or its sub-batches: not asked for again
+  const done = new Set([...list, ...subRecords].filter((record) => record.status === 'checked').flatMap((record) => record.serviceIds));
+  const wanted = !rejoined && (outsourced.some((id) => !done.has(id)) || (batch.reason === 'outsourcing' && list.length === 0));
 
   // Nothing to show: no outsourced services, not split off for it, never out
-  if (!wanted && list.length === 0 && !records.isLoading) return null;
+  if (!wanted && list.length === 0 && subRecords.length === 0 && !outsourced.length) return null;
 
   const editing = form && form !== 'new' ? list.find((record) => record.id === form) : undefined;
 
@@ -95,11 +110,11 @@ export default function OutsourcingSection({ batch, order, clientJob, clientName
     <Section title="Outsourcing">
       {outsourced.length > 0 && (
         <p className="text-xs text-accent-100">
-          Outsourced services: {outsourced.map((id) => serviceById.get(id)?.name).filter(Boolean).join(', ')}
+          Outsourced services: {outsourced.map((id) => `${serviceById.get(id)?.name ?? 'Deleted service'}${done.has(id) ? ' (done)' : ''}`).join(', ')}
         </p>
       )}
 
-      {!open && !form && (
+      {!open && !form && !rejoined && (
         <Button variant={wanted ? 'primary' : 'secondary'} icon={Send} onClick={() => setForm('new')} disabled={(batch.itemLines ?? []).length === 0}>
           Send to vendor
         </Button>
@@ -128,6 +143,8 @@ export default function OutsourcingSection({ batch, order, clientJob, clientName
         <RecordCard
           key={record.id}
           record={record}
+          batch={batch}
+          itemsText={sentItemsText(record, itemById)}
           vendorName={vendorById.get(record.vendorId)?.name ?? 'Deleted vendor'}
           serviceNames={record.serviceIds.map((id) => serviceById.get(id)?.name ?? 'Deleted service')}
           onEdit={() => setForm(record.id)}
@@ -136,10 +153,19 @@ export default function OutsourcingSection({ batch, order, clientJob, clientName
         />
       ))}
 
+      {subRecords.map((record) => (
+        <RecordRow
+          key={record.id}
+          record={record}
+          title={`${batchLabel(subById.get(record.batchId) as Batch)} · ${vendorById.get(record.vendorId)?.name ?? 'Deleted vendor'}`}
+          subtitle={sentItemsText(record, itemById)}
+        />
+      ))}
+
       {isSubBatch(batch) && open?.status === 'sent' && <p className="text-xs text-muted-300">The main batch waits for this sub-batch while it's at the vendor.</p>}
 
       {/* The vendor label for what's going out, to print */}
-      {open && (
+      {open && !rejoined && (
         <>
           <Button variant="secondary" icon={showLabel ? EyeOff : Printer} onClick={() => setShowLabel(!showLabel)}>
             {showLabel ? 'Hide vendor label' : 'Vendor label'}
@@ -172,6 +198,8 @@ export default function OutsourcingSection({ batch, order, clientJob, clientName
 
 function RecordCard({
   record,
+  batch,
+  itemsText,
   vendorName,
   serviceNames,
   onEdit,
@@ -179,6 +207,8 @@ function RecordCard({
   cost,
 }: {
   record: Outsourcing;
+  batch: Batch;
+  itemsText: string; // What went out, '' on older records
   vendorName: string;
   serviceNames: string[];
   onEdit: () => void;
@@ -186,10 +216,8 @@ function RecordCard({
   cost: ReactNode;
 }) {
   const send = outsourcingHooks.useSend();
-  const markReturned = outsourcingHooks.useMarkReturned();
-  const check = outsourcingHooks.useCheck();
+  const checkIn = outsourcingHooks.useCheckIn();
   const [returning, setReturning] = useState(false);
-  const [count, setCount] = useState(String(record.sentCount));
   const overdue = isOverdueBack(record);
 
   const run = async (action: () => Promise<unknown>, message: string) => {
@@ -229,13 +257,9 @@ function RecordCard({
         {record.sentDate && ` · sent ${formatDueDate(record.sentDate)}`}
         {record.expectedBackDate && record.status !== 'checked' && !record.returnedDate && ` · back by ${formatDueDate(record.expectedBackDate)}`}
         {record.returnedDate && ` · back ${formatDueDate(record.returnedDate)}`}
-        {record.returnedCount !== null && `, ${plural(record.returnedCount, 'item')} returned`}
       </p>
-      {countMismatch(record) && (
-        <p className="text-xs text-warning-300">
-          {record.sentCount} went out, {record.returnedCount} came back.
-        </p>
-      )}
+      {itemsText && <p className="text-xs text-white">{itemsText}</p>}
+      {shortText(record) && <p className="text-xs text-warning-300">{shortText(record)}</p>}
 
       {/* The next step */}
       {record.status === 'to-send' && (
@@ -243,35 +267,23 @@ function RecordCard({
           Mark as sent today
         </Button>
       )}
-      {record.status === 'sent' &&
-        (returning ? (
-          <form
-            className="flex flex-wrap items-end gap-2"
-            onSubmit={async (event: FormEvent) => {
-              event.preventDefault();
-              const returned = toWholeNumber(count);
-              if (returned === null) return;
-              if (await run(() => markReturned.mutateAsync({ id: record.id, returnedCount: returned }), 'Marked as returned')) setReturning(false);
-            }}
+      {isWithVendor(record) &&
+        (batch.status !== 'at-vendor' ? (
+          // Only older records: the batch was moved on without checking it in (now stopped)
+          <Button
+            icon={Check}
+            loading={checkIn.isPending}
+            onClick={() => run(() => checkIn.mutateAsync({ id: record.id, values: { returned: {}, closeMissing: false, ironing: false, returnedDate: toDayString(new Date()) } }), 'Closed')}
           >
-            <Field label={`How many came back? (${record.sentCount} went out)`}>
-              <Input type="number" min={0} inputMode="numeric" value={count} onChange={(e) => setCount(e.target.value)} className="!w-28" />
-            </Field>
-            <Button type="submit" icon={Check} loading={markReturned.isPending}>
-              Returned today
-            </Button>
-            <IconButton icon={X} label="Cancel" onClick={() => setReturning(false)} />
-          </form>
+            Its items have moved on: close this
+          </Button>
+        ) : returning ? (
+          <CheckInForm record={record} batch={batch} onDone={() => setReturning(false)} onCancel={() => setReturning(false)} />
         ) : (
           <Button icon={PackageCheck} onClick={() => setReturning(true)}>
-            It’s back
+            Back from vendor
           </Button>
         ))}
-      {record.status === 'returned' && (
-        <Button icon={Check} onClick={() => run(() => check.mutateAsync(record.id), 'Checked in; the batch moves on to Packing')} loading={check.isPending}>
-          Checked: move the batch on
-        </Button>
-      )}
       {cost}
       <NotesSection collection="outsourcing" record={record} placeholder="e.g. Vendor says the stain on the collar won't come out" />
     </div>

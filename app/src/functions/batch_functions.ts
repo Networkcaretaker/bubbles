@@ -104,16 +104,18 @@ export const readyToPack = (batch: Pick<Batch, 'status'>) => batch.status === 'i
 
 // Where a batch goes when its drying finishes (James, 2026-12-09): Ready to iron if it needs ironing, else Dried.
 // Keep in step with functions/src/autoRun.ts.
-export const driedStatus = (batch: Pick<Batch, 'itemLines' | 'services'>, serviceById: Map<string, Pick<Service, 'category' | 'provider'>>): BatchStatus =>
+export const driedStatus = (batch: Pick<Batch, 'itemLines' | 'services' | 'backFromVendor'>, serviceById: Map<string, Pick<Service, 'category' | 'provider'>>): BatchStatus =>
   needsIroning(batch, serviceById) ? 'ready-to-iron' : 'dried';
 
 // Does the batch need ironing? (James, 2026-12-09) Yes when any of its items, or the batch itself, has an in-house
 // service in the Ironing & Pressing category: when its drying finishes it goes to Ready to iron, else to Dried (for
 // Packing). Outsourced ironing doesn't count (it goes to a vendor).
+// Back from a vendor, what was said at check-in goes first (James, 2026-12-14).
 export function needsIroning(
-  batch: Pick<Batch, 'itemLines' | 'services'>,
+  batch: Pick<Batch, 'itemLines' | 'services' | 'backFromVendor'>,
   serviceById: Map<string, Pick<Service, 'category' | 'provider'>>,
 ): boolean {
+  if (batch.backFromVendor) return batch.backFromVendor.ironing;
   const ids = [
     ...(batch.itemLines ?? []).filter((line) => line.quantity > 0).flatMap((line) => [...line.serviceIds, ...(line.loadServiceIds ?? [])]),
     ...(batch.services ?? []).map((entry) => entry.serviceId),
@@ -248,6 +250,30 @@ export function formatWaiting(subs: Pick<Batch, 'number' | 'subNumber' | 'name' 
     : `Waiting for ${subs.length} sub-batches (${plural(total, 'item')})`;
 }
 
+// Why a sub-batch's items can't go back to its main batch yet, or '' when they can (James, 2026-12-14). Not while it's at
+// the vendor. Once back, clean items wait until the main batch is past drying, so they're never washed again.
+export function returnBlocked(
+  sub: Pick<Batch, 'number' | 'subNumber' | 'status' | 'backFromVendor'>,
+  main: Pick<Batch, 'number' | 'subNumber' | 'status'>,
+): string {
+  if (sub.status === 'at-vendor') return `${batchCode(sub)} is at the vendor: use Back from vendor when it comes back.`;
+  if (!sub.backFromVendor) return '';
+  if (sub.status === 'iron-queue' || sub.status === 'ironing') return `${batchCode(sub)} goes back to ${batchCode(main)} once its ironing is finished.`;
+  if (main.status === 'split') return '';
+  if (sub.status === 'ready-to-iron') return main.status === 'ready-to-iron' ? '' : `${batchCode(sub)} needs ironing before it goes back to ${batchCode(main)}.`;
+  if (main.status === 'ready') return sub.status === 'ready' ? '' : `${batchCode(main)} is already packed: pack ${batchCode(sub)} on its own.`;
+  if (main.status === 'dried' || main.status === 'ironed' || main.status === 'packing') return '';
+  return `${batchCode(main)} is still at ${batchStatusLabel(main.status)}. These items are clean, so they wait here until it's Dried or Ironed, or can be packed on their own.`;
+}
+
+// What a Split main batch becomes when a sub-batch's items come back to it: where those items are when they've been to
+// a vendor (clean, so not to wash), else Counted
+export function reopenedStatus(sub: Pick<Batch, 'status' | 'backFromVendor' | 'queue'>): BatchStatus {
+  if (!sub.backFromVendor) return 'counted';
+  if (sub.status === 'packing') return sub.queue?.from ?? 'dried';
+  return sub.status;
+}
+
 // Where a batch is in the loop when stains are found: sending items back for treatment makes sense from here
 export const canSendForTreatment = (batch: Pick<Batch, 'parentBatchId' | 'status' | 'itemLines'>) =>
   !batch.parentBatchId && ['drying', 'hang-drying', 'ironing', 'packing'].includes(batch.status) && (batch.itemLines ?? []).length > 0;
@@ -266,9 +292,17 @@ export interface LineMove {
   quantity: number;
 }
 
-// Lines are "the same" when item, size and group match, so items going back join their old line
-const sameLine = (a: Pick<BatchItemLine, 'itemId' | 'size' | 'group'>, b: Pick<BatchItemLine, 'itemId' | 'size' | 'group'>) =>
-  a.itemId === b.itemId && (a.size ?? null) === (b.size ?? null) && (a.group ?? '') === (b.group ?? '');
+const sameIds = (a: string[] = [], b: string[] = []) => [...a].sort().join() === [...b].sort().join();
+
+// Lines are "the same" when item, size, group and services match, so items going back join their old line. With other
+// services (e.g. dry cleaning added in the sub-batch) they get a line of their own, so nothing is lost or over-charged.
+type LineKey = Pick<BatchItemLine, 'itemId' | 'size' | 'group' | 'serviceIds' | 'loadServiceIds'>;
+const sameLine = (a: LineKey, b: LineKey) =>
+  a.itemId === b.itemId &&
+  (a.size ?? null) === (b.size ?? null) &&
+  (a.group ?? '') === (b.group ?? '') &&
+  sameIds(a.serviceIds, b.serviceIds) &&
+  sameIds(a.loadServiceIds, b.loadServiceIds);
 
 // Moves items from one batch's lines to another's: takes the quantities off `from` (removing lines that reach 0)
 // and adds them to `to` (joining a matching line, else a new line with the same size, group and services).

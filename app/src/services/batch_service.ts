@@ -4,6 +4,7 @@ import { AppError, createCrudService, currentUserStamp, friendlyError, listWhere
 import type { RecordChanges } from './firebase/crud';
 import type { Batch, BatchItemLine, BatchQueue, BatchService, BatchStatus, SubBatchReason } from '../types/batch_interface';
 import type { WorkOrder } from '../types/work_order_interface';
+import type { Outsourcing } from '../types/outsourcing_interface';
 import {
   BATCH_STATUS_OPTIONS,
   isActiveBatch,
@@ -17,6 +18,8 @@ import {
   sortBatches,
   subBatchReasonLabel,
   subBatchStartStatus,
+  reopenedStatus,
+  returnBlocked,
   workOrderStatusFromBatches,
   queuePosition,
   QUEUE_STATUS,
@@ -44,7 +47,7 @@ const newLineId = () => crypto.randomUUID();
 const idsFor = (lines: BatchItemLine[], services: BatchService[]) => ({ itemIds: itemIdsOf(lines), serviceIds: serviceIdsOf(services, lines) });
 
 // A batch's lines with its worked-out services and the id lists (Phase 8b: services always follow the lines)
-function linesAndServices(batch: Pick<Batch, 'chargeBy' | 'extraServices' | 'parentBatchId'>, lines: BatchItemLine[]) {
+export function linesAndServices(batch: Pick<Batch, 'chargeBy' | 'extraServices' | 'parentBatchId'>, lines: BatchItemLine[]) {
   const services = workedOutServices({ ...batch, itemLines: lines });
   return { itemLines: lines, services, ...idsFor(lines, services) };
 }
@@ -59,6 +62,9 @@ async function changeLines(batchId: string, action: string, change: (lines: Batc
       if (!snap.exists()) throw new AppError('This batch no longer exists. It may have been deleted.', 'not-found');
       const batch = snap.data() as Batch;
       const lines = change(batch.itemLines ?? []);
+      if (batch.status === 'at-vendor' && countsOf(lines) !== countsOf(batch.itemLines ?? [])) {
+        throw new AppError('These items are at the vendor, so they can’t be added to, changed or removed. Use Back from vendor when they come back.', 'in-use');
+      }
       // A Split main batch (every item split off) getting items again is back to Counted (James, 2026-12-07)
       const reopened = batch.status === 'split' && lines.length > 0 ? { status: 'counted' as const } : {};
       transaction.update(ref, { ...linesAndServices(batch, lines), ...reopened, ...updatedFields() });
@@ -69,6 +75,21 @@ async function changeLines(batchId: string, action: string, change: (lines: Batc
     throw friendlyError(action, error);
   }
 }
+
+// While a batch is out (or about to go) its outsourcing record says what's with the vendor, so its items and status only
+// change through it (James, 2026-12-14): Back from vendor, or Cancel sending
+async function assertNotWithVendor(batchId: string, includePlanned: boolean) {
+  const records = await listWhere<Outsourcing>('outsourcing', 'batchId', batchId, "check the batch's outsourcing");
+  if (records.some((record) => record.status === 'sent' || record.status === 'returned')) {
+    throw new AppError('This batch is at the vendor. Use Back from vendor in its Outsourcing section when it comes back.', 'in-use');
+  }
+  if (includePlanned && records.some((record) => record.status === 'to-send')) {
+    throw new AppError('This batch is set to go to a vendor. Cancel sending it first, in its Outsourcing section.', 'in-use');
+  }
+}
+
+// Which items and how many, in any order: the part of the lines that can't change while they're at the vendor
+const countsOf = (lines: BatchItemLine[]) => lines.map((line) => [line.id, line.itemId, line.size ?? '', line.quantity].join('|')).sort().join();
 
 // moveItems() with its messages turned into app errors
 function tryMove(from: BatchItemLine[], to: BatchItemLine[], moves: LineMove[]) {
@@ -115,6 +136,7 @@ export const batchService = {
     return batchService.update(batchId, {
       status: QUEUE_STATUS[queue.kind],
       loads: queue.loads,
+      ...(queue.kind === 'wash' || queue.kind === 'dry' ? { backFromVendor: null } : {}),
       queue: { ...queue, queuedAt: new Date().toISOString(), queuedBy: queuedBy ?? null, position: Date.now() },
     });
   },
@@ -239,6 +261,7 @@ export const batchService = {
   // (one level only) and records where it was split from. One transaction, so the counts always add up.
   async splitOff(sourceId: string, moves: LineMove[], { reason, name }: { reason: SubBatchReason; name: string }): Promise<Batch> {
     try {
+      await assertNotWithVendor(sourceId, true);
       const createdBy = await currentUserStamp();
       const created = await runTransaction(db, async (transaction) => {
         const sourceRef = doc(db, 'batches', sourceId);
@@ -265,6 +288,7 @@ export const batchService = {
           reason,
           name: name.trim() || subBatchReasonLabel(reason),
           status: subBatchStartStatus(reason, source.status),
+          ...(source.backFromVendor && reason !== 'rewash' && reason !== 'stain-treatment' ? { backFromVendor: source.backFromVendor } : {}),
           colour: source.colour ?? null,
           bagNumbers: source.bagNumbers ?? [],
           loads: null,
@@ -299,6 +323,7 @@ export const batchService = {
     let workOrderId = '';
     let subName = '';
     try {
+      await assertNotWithVendor(subId, true);
       await runTransaction(db, async (transaction) => {
         const subRef = doc(db, 'batches', subId);
         const subSnap = await transaction.get(subRef);
@@ -312,16 +337,30 @@ export const batchService = {
         workOrderId = sub.workOrderId;
         subName = batchLabel(sub);
 
+        const blocked = returnBlocked(sub, main);
+        if (blocked) throw new AppError(blocked, 'in-use');
         const result = tryMove(sub.itemLines ?? [], main.itemLines ?? [], moves);
+        // Kept on the sub-batch, so it still shows what was in it once it's empty (James, 2026-12-14)
+        const returned = (sub.itemLines ?? []).flatMap((line) => {
+          const quantity = moves.filter((move) => move.lineId === line.id).reduce((sum, move) => sum + move.quantity, 0);
+          return quantity > 0 ? [{ ...line, quantity }] : [];
+        });
         const now = new Date().toISOString();
         const empty = result.from.length === 0;
         transaction.update(subRef, {
           ...linesAndServices(sub, result.from),
+          returnedLines: [...(sub.returnedLines ?? []), ...returned],
           ...(empty ? { status: 'rejoined' } : {}),
           ...updatedFields(now),
         });
-        // Items back in a Split main batch: it's Counted again (James, 2026-12-07)
-        const reopened = main.status === 'split' ? { status: 'counted' as const } : {};
+        // Items back in a Split main batch: it's Counted again (James, 2026-12-07), or, back from a vendor, where they
+        // are: Dried, Ready to iron… (2026-12-14). Clean items joining a Dried batch don't send it to ironing.
+        const reopened =
+          main.status === 'split'
+            ? { status: reopenedStatus(sub), ...(sub.backFromVendor ? { backFromVendor: sub.backFromVendor } : {}) }
+            : sub.backFromVendor && main.status === 'dried'
+              ? { backFromVendor: { ironing: false } }
+              : {};
         transaction.update(mainRef, { ...linesAndServices(main, result.to), ...reopened, ...updatedFields(now) });
       });
     } catch (error) {
@@ -388,6 +427,11 @@ export const batchService = {
     const { services: _ignored, ...rest } = changes;
     void _ignored;
     let saved: RecordChanges<Batch> = rest;
+    if (changes.status) {
+      const { status } = await base.getOne(id);
+      if (status !== changes.status && changes.status === 'at-vendor') throw new AppError('Use Send to vendor in the batch’s Outsourcing section: it records what went and when.', 'invalid');
+      if (status !== changes.status && status === 'at-vendor') await assertNotWithVendor(id, false);
+    }
     if (rest.itemLines || rest.chargeBy || rest.extraServices) {
       const current = await base.getOne(id);
       saved = { ...rest, ...linesAndServices({ ...current, ...rest }, rest.itemLines ?? current.itemLines ?? []) };

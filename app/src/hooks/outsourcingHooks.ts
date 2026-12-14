@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import { createCrudHooks } from './createCrudHooks';
 import { outsourcingService } from '../services/outsourcing_service';
-import type { NewOutsourcing } from '../services/outsourcing_service';
+import type { CheckIn, NewOutsourcing } from '../services/outsourcing_service';
 import type { VendorInvoice } from '../types/outsourcing_interface';
 import type { VendorPaymentMethod } from '../types/vendor_interface';
 
@@ -40,14 +40,6 @@ export const outsourcingHooks = {
     return useMutation({ mutationFn: ({ id, sentDate }: { id: string; sentDate?: string }) => outsourcingService.send(id, sentDate), onSuccess: () => refreshAll(queryClient) });
   },
 
-  useMarkReturned() {
-    const queryClient = useQueryClient();
-    return useMutation({
-      mutationFn: ({ id, returnedCount, returnedDate }: { id: string; returnedCount: number; returnedDate?: string }) => outsourcingService.markReturned(id, returnedCount, returnedDate),
-      onSuccess: () => refreshAll(queryClient),
-    });
-  },
-
   useSetInvoice() {
     const queryClient = useQueryClient();
     return useMutation({
@@ -64,8 +56,9 @@ export const outsourcingHooks = {
     });
   },
 
-  useCheck() {
+  // Back from vendor: counts what came back and moves the batch on
+  useCheckIn() {
     const queryClient = useQueryClient();
-    return useMutation({ mutationFn: (id: string) => outsourcingService.check(id), onSuccess: () => refreshAll(queryClient) });
+    return useMutation({ mutationFn: ({ id, values }: { id: string; values: CheckIn }) => outsourcingService.checkIn(id, values), onSuccess: () => refreshAll(queryClient) });
   },
 };

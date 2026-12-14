@@ -38,9 +38,12 @@ import {
   itemLineName,
   nextBatchStatus,
   driedStatus,
+  returnBlocked,
 } from '../../functions/batch_functions';
 import { workOrderName, workOrderNumber } from '../../functions/work_order_functions';
 import { batchHooks } from '../../hooks/batchHooks';
+import { outsourcingHooks } from '../../hooks/outsourcingHooks';
+import { isWithVendor } from '../../functions/outsourcing_functions';
 import { workOrderHooks } from '../../hooks/workOrderHooks';
 import { quoteHooks } from '../../hooks/quoteHooks';
 import { clientHooks, clientJobHooks } from '../../hooks/clientHooks';
@@ -84,6 +87,7 @@ export default function Page() {
   const { data: orderBatches = [] } = batchHooks.useForWorkOrder(batch?.workOrderId);
   const splitOff = batchHooks.useSplitOff();
   const returnItems = batchHooks.useReturnItems();
+  const outsourcing = outsourcingHooks.useForBatch(id);
 
   const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const serviceById = useMemo(() => new Map(services.map((service) => [service.id, service])), [services]);
@@ -125,6 +129,7 @@ export default function Page() {
     await save({ status }, `${batchLabel(batch)}: ${batchStatusLabel(status)}`);
     if (status !== 'ready' || !isSubBatch(batch) || (batch.itemLines ?? []).length === 0) return;
     const main = orderBatches.find((b) => b.id === batch.parentBatchId);
+    if (main && returnBlocked({ ...batch, status }, main)) return; // It can't go back yet (or at all): it stays apart
     const back = await confirmDialog({
       title: `Return its items to ${main ? batchLabel(main) : 'the main batch'} now?`,
       message: `${plural(itemCount(batch.itemLines ?? []), 'item')} go back into the main batch, and ${batchLabel(batch)} is kept as history (Rejoined). Choose No to keep them apart, e.g. a stain that couldn't be removed and is packed separately.`,
@@ -200,6 +205,11 @@ export default function Page() {
   const awayCount = isSub ? 0 : subBatches.reduce((total, sub) => total + itemCount(sub.itemLines ?? []), 0);
   const waitingText = isSub ? '' : formatWaiting(waitingFor(batch, orderBatches));
   const rejoined = batch.status === 'rejoined';
+  // At the vendor (James, 2026-12-14): its items and status only change through Back from vendor. (A batch put At vendor
+  // by hand has no record, so it isn't held.)
+  const withVendor = (outsourcing.data ?? []).some(isWithVendor) && batch.status === 'at-vendor';
+  const goingOut = withVendor || (outsourcing.data ?? []).some((record) => record.status === 'to-send');
+  const returnWait = isSub && mainBatch && !rejoined ? returnBlocked(batch, mainBatch) : '';
 
   const handleMove = async ({ reason, name: subName, moves }: MoveItemsValues) => {
     try {
@@ -321,9 +331,13 @@ export default function Page() {
             </p>
           )}
           {rejoined && <p className="text-muted-300">All its items are back in the main batch. Kept as history.</p>}
-          {!rejoined && moving === null && lines.length > 0 && (
+          {!rejoined && goingOut && (
+            <p className="text-muted-300">{withVendor ? 'It’s at the vendor: use Back from vendor, under Outsourcing, when it comes back.' : 'It’s set to go to a vendor: cancel that first, under Outsourcing, to move its items.'}</p>
+          )}
+          {!goingOut && returnWait && lines.length > 0 && <p className="text-warning-300">{returnWait}</p>}
+          {!rejoined && !goingOut && moving === null && lines.length > 0 && (
             <div className="grid gap-2 pt-1 sm:grid-cols-2">
-              <Button onClick={() => setMoving('return')}>
+              <Button onClick={() => setMoving('return')} disabled={Boolean(returnWait)}>
                 <Undo2 className="h-4 w-4" /> Return items{mainBatch ? ` to ${batchCode(mainBatch)}` : ''}
               </Button>
               <Button variant="secondary" onClick={() => setMoving('split')}>
@@ -352,7 +366,8 @@ export default function Page() {
         <Section
           title={`Sub-batches${subBatches.length ? ` (${subBatches.length})` : ''}`}
           actions={
-            lines.length > 0 && (
+            lines.length > 0 &&
+            !goingOut && (
               <IconButton
                 icon={moving === 'split' ? X : Split}
                 label={moving === 'split' ? 'Cancel' : 'Split items off into a sub-batch'}
@@ -399,7 +414,7 @@ export default function Page() {
       )}
 
       {/* Status */}
-      <Section title="Status" actions={rejoined ? undefined : editButton('status', 'Change status')}>
+      <Section title="Status" actions={rejoined || withVendor ? undefined : editButton('status', 'Change status')}>
         {editing === 'status' ? (
           <BatchStatusForm initial={batch.status} onSubmit={saveStatus} onCancel={() => setEditing(null)} submitting={updateBatch.isPending} />
         ) : (
@@ -412,7 +427,8 @@ export default function Page() {
             <p>
               <span className="text-muted-300">Now:</span> <span className="font-bold">{batchStatusLabel(batch.status)}</span>
             </p>
-            {next && (
+            {withVendor && <p className="text-muted-300">It moves on with Back from vendor, under Outsourcing.</p>}
+            {next && !withVendor && (
               <button
                 type="button"
                 onClick={() => saveStatus(next)}
@@ -478,7 +494,7 @@ export default function Page() {
       <Section
         title={`Items${count ? ` (${count})` : ''}`}
         actions={
-          lineEditing === 'new' || lineEditing === 'set' ? (
+          rejoined || withVendor ? undefined : lineEditing === 'new' || lineEditing === 'set' ? (
             <IconButton icon={X} label="Cancel" active onClick={() => setLineEditing(null)} />
           ) : (
             <MenuButton
@@ -535,6 +551,13 @@ export default function Page() {
         {lines.length === 0 && lineEditing !== 'new' && lineEditing !== 'set' && (
           <p className="text-muted-300">{rejoined ? 'None: all returned to the main batch.' : 'No items counted yet. Use + to add a line.'}</p>
         )}
+        {/* What went back to the main batch, kept as history (James, 2026-12-14) */}
+        {(batch.returnedLines ?? []).length > 0 && (
+          <p className="text-accent-100">
+            <span className="text-muted-300">Returned{mainBatch ? ` to ${batchCode(mainBatch)}` : ''}:</span>{' '}
+            {(batch.returnedLines ?? []).map((line) => `${line.quantity} × ${itemLineName(line, itemById)}`).join(', ')}
+          </p>
+        )}
         {awayCount > 0 && <p className="text-warning-300">+ {plural(awayCount, 'item')} away in sub-batches</p>}
 
         {groupItemLines(lines).map(({ group, lines: groupLines }) => (
@@ -562,7 +585,7 @@ export default function Page() {
                     )}
                   </div>
                   <IconButton icon={Pencil} label={`Edit ${lineName}`} onClick={() => setLineEditing(line.id)} />
-                  <IconButton icon={Trash2} label={`Remove ${lineName}`} onClick={() => handleRemoveLine(line.id, lineName)} disabled={removeLine.isPending} />
+                  {!withVendor && <IconButton icon={Trash2} label={`Remove ${lineName}`} onClick={() => handleRemoveLine(line.id, lineName)} disabled={removeLine.isPending} />}
                 </div>
               );
             })}
@@ -573,8 +596,8 @@ export default function Page() {
       {/* Price preview from the catalogue (Phase 8c) */}
       <ChargesSection batch={batch} itemById={itemById} serviceById={serviceById} quotes={quotes} />
 
-      {/* Sent to a vendor and back (only shown when it applies) */}
-      {batch.status !== 'rejoined' && <OutsourcingSection batch={batch} order={order} clientJob={clientJob} clientName={client?.name} />}
+      {/* Sent to a vendor and back (only shown when it applies; also once Rejoined, as its history) */}
+      <OutsourcingSection batch={batch} orderBatches={orderBatches} order={order} clientJob={clientJob} clientName={client?.name} />
 
       {/* How it goes back: package lines and their labels */}
       {batch.status !== 'rejoined' && <PackingSection batch={batch} order={order} clientJob={clientJob} clientName={client?.name} />}

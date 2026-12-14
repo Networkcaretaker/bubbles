@@ -28,6 +28,7 @@ import BatchesSection from './BatchesSection';
 import ChargesSection from './ChargesSection';
 import ExpectedSection from './ExpectedSection';
 import LabelsSection from './LabelsSection';
+import OutsourcingSection from './OutsourcingSection';
 import { BagsView } from './BagsView';
 import { TimingWarnings } from './TimingWarnings';
 import { batchHooks } from '../../hooks/batchHooks';
@@ -283,6 +284,9 @@ export default function Page() {
 
       {/* Batches: how the laundry is processed */}
       <BatchesSection order={order} clientJob={clientJob} name={name} />
+
+      {/* Sent to vendors (James, 2026-12-14): only shown when something has been */}
+      <OutsourcingSection order={order} batches={orderBatches} />
 
       {/* What the order charges (Phase 8d): suggested from the batches, then confirmed */}
       <ChargesSection order={order} batches={orderBatches} />

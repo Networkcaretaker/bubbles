@@ -1,5 +1,7 @@
 import type { Outsourcing, OutsourcingStatus } from '../types/outsourcing_interface';
 import type { Batch } from '../types/batch_interface';
+import type { CatalogItem } from '../types/item_interface';
+import { itemLineName } from './batch_functions';
 import type { PricingUnit, Service } from '../types/service_interface';
 import type { Vendor, VendorPrice } from '../types/vendor_interface';
 import type { BadgeTone } from '../components/ui/Badge';
@@ -106,10 +108,12 @@ export function vendorQuantity(batch: Pick<Batch, 'itemLines' | 'services' | 'lo
 // The expected cost: the vendor's prices for the record's services × the batch. Services with no vendor price are
 // listed as missing.
 export function expectedCost(
-  record: Pick<Outsourcing, 'serviceIds'>,
-  batch: Pick<Batch, 'itemLines' | 'services' | 'loads' | 'weightKg'> | undefined,
+  record: Pick<Outsourcing, 'serviceIds' | 'sentLines'>,
+  batchNow: Pick<Batch, 'itemLines' | 'services' | 'loads' | 'weightKg'> | undefined,
   prices: VendorPrice[],
 ): { lines: CostLine[]; total: number | null; missing: string[] } {
+  // What went out, not what's in the batch now (its items may have gone back to the main batch)
+  const batch = batchNow && record.sentLines ? { ...batchNow, itemLines: record.sentLines } : batchNow;
   const lines: CostLine[] = [];
   const missing: string[] = [];
   for (const serviceId of record.serviceIds) {
@@ -141,6 +145,17 @@ export const isUnpaid = (record: Pick<Outsourcing, 'invoice'>) => Boolean(record
 // The ids of the services in a vendor's prices (kept in step for searching and delete protection)
 export const priceServiceIdsOf = (prices: VendorPrice[] = []) => [...new Set(prices.map((entry) => entry.serviceId))];
 
-// Returned count differs from what went out
-export const countMismatch = (record: Pick<Outsourcing, 'sentCount' | 'returnedCount'>) =>
-  record.returnedCount !== null && record.returnedCount !== record.sentCount;
+// With the vendor now
+export const isWithVendor = (record: Pick<Outsourcing, 'status'>) => record.status === 'sent' || record.status === 'returned';
+
+// "2 of 3 back" while some are still out, "2 of 3 came back" once closed without the rest, or '' when all is well
+export function shortText(record: Pick<Outsourcing, 'status' | 'sentCount' | 'returnedCount'>): string {
+  if (record.returnedCount === null || record.returnedCount === record.sentCount) return '';
+  return `${record.returnedCount} of ${record.sentCount} ${record.status === 'checked' ? 'came back' : 'back so far'}`;
+}
+
+// What went out: "1 × Jacket, 2 × Trousers", with "(1 back)" on a line that came back short. '' on older records
+export const sentItemsText = (record: Pick<Outsourcing, 'sentLines'>, items: Map<string, Pick<CatalogItem, 'name'>>) =>
+  (record.sentLines ?? [])
+    .map((line) => `${line.quantity} × ${itemLineName(line, items)}${line.returned !== undefined && line.returned !== line.quantity ? ` (${line.returned} back)` : ''}`)
+    .join(', ');

@@ -116,7 +116,8 @@ export function BatchStatusForm({ initial, onSubmit, onCancel, submitting }: Sec
       className="space-y-3"
     >
       <Field label="Status" hint="When every batch is Ready, the work order becomes Ready">
-        <Select options={BATCH_STATUS_OPTIONS} value={status} onChange={(e) => setStatus(e.target.value as BatchStatus)} />
+        {/* At vendor is set by Send to vendor, which records what went (James, 2026-12-14) */}
+        <Select options={BATCH_STATUS_OPTIONS.filter((option) => option.value !== 'at-vendor' || initial === 'at-vendor')} value={status} onChange={(e) => setStatus(e.target.value as BatchStatus)} />
       </Field>
       <FormActions onCancel={onCancel} submitting={submitting} />
     </form>

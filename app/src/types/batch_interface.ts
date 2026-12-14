@@ -111,6 +111,10 @@ export interface Batch {
   reason?: SubBatchReason | null;
   lastSubNumber?: number; // On a main batch: last sub-batch number used
   status: BatchStatus;
+  // Checked back in from a vendor (James, 2026-12-14), and whether it needs our ironing: that answer goes before its
+  // services' (see needsIroning). Cleared when it's washed or dried again.
+  backFromVendor?: { ironing: boolean } | null;
+  returnedLines?: BatchItemLine[]; // On a sub-batch: what has gone back to its main batch, kept as history (2026-12-14)
   queue?: BatchQueue | null; // While at Wash queue / Dry queue (James, 2026-12-07)
   colour?: BatchColour | null;
   bagNumbers: number[]; // The work order's bags it came from, e.g. [1, 2] = "Villa Sol 1/3" and "2/3"

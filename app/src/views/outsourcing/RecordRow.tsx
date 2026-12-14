@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import type { Outsourcing } from '../../types/outsourcing_interface';
 import { Badge } from '../../components/ui/Badge';
 import { plural } from '../../functions/shared_functions';
-import { OUTSOURCING_STATUS_TONES, countMismatch, isOverdueBack, isUnpaid, outsourcingStatusLabel } from '../../functions/outsourcing_functions';
+import { OUTSOURCING_STATUS_TONES, isOverdueBack, isUnpaid, outsourcingStatusLabel, shortText } from '../../functions/outsourcing_functions';
 import { formatDueDate } from '../../functions/work_order_functions';
 
 interface RecordRowProps {
@@ -19,7 +19,7 @@ export function RecordRow({ record, title, subtitle }: RecordRowProps) {
     record.sentDate ? `sent ${formatDueDate(record.sentDate)}` : '',
     record.expectedBackDate && !record.returnedDate ? `back by ${formatDueDate(record.expectedBackDate)}` : '',
     record.returnedDate ? `back ${formatDueDate(record.returnedDate)}` : '',
-    record.returnedCount !== null ? `${record.returnedCount} returned` : '',
+    shortText(record),
   ].filter(Boolean);
   return (
     <Link
@@ -28,10 +28,9 @@ export function RecordRow({ record, title, subtitle }: RecordRowProps) {
     >
       <span className="min-w-0 flex-1">
         <span className="block truncate font-bold">{title}</span>
-        <span className="block truncate text-xs text-accent-100">{subtitle}</span>
+        {subtitle && <span className="block truncate text-xs text-accent-100">{subtitle}</span>}
         <span className={`block truncate text-xs ${overdue ? 'text-danger-300' : 'text-muted-300'}`}>
           {dates.join(' · ')}
-          {countMismatch(record) && ' · count differs'}
           {isUnpaid(record) && ' · invoice not paid'}
         </span>
       </span>

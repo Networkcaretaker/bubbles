@@ -4,7 +4,7 @@ import { AppError, createCrudService, friendlyError, updatedFields } from './fir
 import type { NewRecord, RecordChanges } from './firebase/crud';
 import { batchService } from './batch_service';
 import { serviceService } from './service_service';
-import { driedStatus } from '../functions/batch_functions';
+import { batchLabel, driedStatus } from '../functions/batch_functions';
 import type { ProcessStep } from '../types/process_step_interface';
 import { BATCH_STATUS_FOR_STEP, sortSteps, stepNeedsEquipment, stepTypeLabel } from '../functions/process_step_functions';
 
@@ -39,6 +39,10 @@ export const processStepService = {
   // A wash (or dry) logged as already finished moves them straight to Washed (Dried) (James, 2026-12-08).
   async start(data: NewStep): Promise<ProcessStep> {
     validate(data);
+    for (const entry of data.batches) {
+      const batch = await batchService.getOne(entry.batchId);
+      if (batch.status === 'at-vendor') throw new AppError(`${batchLabel(batch)} is at the vendor. Check it back in first.`, 'in-use');
+    }
     const step = await base.create({ ...data, note: data.note.trim(), ...idsFor(data) });
     await processStepService.moveBatches(step);
     if (step.endedAt) await processStepService.markDone(step);
@@ -87,7 +91,9 @@ export const processStepService = {
     try {
       const write = writeBatch(db);
       const now = new Date().toISOString();
-      step.batches.forEach((entry) => write.update(doc(db, 'batches', entry.batchId), { status, queue: null, ...updatedFields(now) }));
+      // Washed or dried again after a vendor: its services say whether it needs ironing
+      const again = step.type === 'wash' || step.type === 'dry' || step.type === 'hang-dry' ? { backFromVendor: null } : {};
+      step.batches.forEach((entry) => write.update(doc(db, 'batches', entry.batchId), { status, queue: null, ...again, ...updatedFields(now) }));
       await write.commit();
     } catch (error) {
       throw friendlyError("move the batches' status", error);
