@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Boxes, Scissors, CheckCheck, CircleAlert, Lock, PackageCheck, Pencil, Plus, SearchCheck, Send, Shirt, Trash2 } from 'lucide-react';
 import { AppPage, TouchButton, TouchCard, TouchGrid } from '../../../components/apps/Touch';
 import { Badge } from '../../../components/ui/Badge';
@@ -43,6 +43,10 @@ import { formatDueDate, toDayString, workOrderNumber } from '../../../functions/
 export default function InspectionBatchItems() {
   const { staffId, orderId, batchId } = useParams<{ staffId: string; orderId: string; batchId: string }>();
   const orderPage = `/laundry-app/${staffId}/inspection/continue/${orderId}`;
+  // Opened from the Outsourcing section (James, 2026-12-14): Back goes there
+  const [params] = useSearchParams();
+  const fromOutsourcing = params.get('from') === 'outsourcing';
+  const backTo = fromOutsourcing ? `/laundry-app/${staffId}/outsourcing` : orderPage;
 
   const { data: batch, isLoading, error, refetch } = batchHooks.useOne(batchId);
   // A sub-batch's main batch holds the last sub-batch number used
@@ -86,8 +90,8 @@ export default function InspectionBatchItems() {
     </AppPage>
   );
 
-  if (isLoading) return page(<LoadingState />, orderPage, 'Loading');
-  if (error || !batch) return page(<ErrorState message={error?.message ?? 'Batch not found.'} onRetry={() => refetch()} />, orderPage, 'Not found');
+  if (isLoading) return page(<LoadingState />, backTo, 'Loading');
+  if (error || !batch) return page(<ErrorState message={error?.message ?? 'Batch not found.'} onRetry={() => refetch()} />, backTo, 'Not found');
 
   const name = batchLabel(batch);
   const lines = batch.itemLines ?? [];
@@ -494,8 +498,8 @@ export default function InspectionBatchItems() {
       )}
       {counted ? (
         <>
-          <TouchButton icon={ArrowRight} wide variant={toVendor && openRecord?.status === 'to-send' ? 'secondary' : 'primary'} to={orderPage}>
-            Done
+          <TouchButton icon={ArrowRight} wide variant={toVendor && openRecord?.status === 'to-send' ? 'secondary' : 'primary'} to={backTo}>
+            {fromOutsourcing ? 'Back to Outsourcing' : 'Done'}
           </TouchButton>
         </>
       ) : (
@@ -507,7 +511,7 @@ export default function InspectionBatchItems() {
         </>
       )}
     </>,
-    orderPage,
+    backTo,
     `Count items · ${name}`,
   );
 }

@@ -43,6 +43,7 @@ export interface Outsourcing {
   sentDate: string | null; // "2026-11-19"
   expectedBackDate: string | null; // Sent + the vendor's usual turnaround
   returnedDate: string | null;
+  returnedBy?: { staffId?: string; userId?: string; name: string } | null; // Who checked it in: the user (admin) or staff member (Laundry app)
   vendorReference: string; // Their job number
   sentCount: number; // Items in the batch when it went out
   returnedCount: number | null; // Counted when it comes back (so far, while some are still with the vendor)

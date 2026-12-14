@@ -42,6 +42,7 @@ import { formatDueDate, toDayString } from '../../functions/work_order_functions
 import { outsourcingHooks } from '../../hooks/outsourcingHooks';
 import { vendorHooks } from '../../hooks/vendorHooks';
 import { itemHooks, serviceHooks } from '../../hooks/catalogHooks';
+import { useCurrentUserRef } from '../../hooks/userHooks';
 import { toast } from '../../stores/toastStore';
 import { confirmDialog } from '../../stores/confirmStore';
 
@@ -217,6 +218,7 @@ function RecordCard({
 }) {
   const send = outsourcingHooks.useSend();
   const checkIn = outsourcingHooks.useCheckIn();
+  const me = useCurrentUserRef();
   const [returning, setReturning] = useState(false);
   const overdue = isOverdueBack(record);
 
@@ -257,6 +259,7 @@ function RecordCard({
         {record.sentDate && ` · sent ${formatDueDate(record.sentDate)}`}
         {record.expectedBackDate && record.status !== 'checked' && !record.returnedDate && ` · back by ${formatDueDate(record.expectedBackDate)}`}
         {record.returnedDate && ` · back ${formatDueDate(record.returnedDate)}`}
+        {record.returnedBy && `, checked in by ${record.returnedBy.name}`}
       </p>
       {itemsText && <p className="text-xs text-white">{itemsText}</p>}
       {shortText(record) && <p className="text-xs text-warning-300">{shortText(record)}</p>}
@@ -273,7 +276,7 @@ function RecordCard({
           <Button
             icon={Check}
             loading={checkIn.isPending}
-            onClick={() => run(() => checkIn.mutateAsync({ id: record.id, values: { returned: {}, closeMissing: false, ironing: false, returnedDate: toDayString(new Date()) } }), 'Closed')}
+            onClick={() => run(() => checkIn.mutateAsync({ id: record.id, values: { returned: {}, closeMissing: false, ironing: false, returnedDate: toDayString(new Date()), returnedBy: me } }), 'Closed')}
           >
             Its items have moved on: close this
           </Button>

@@ -21,10 +21,10 @@ const PAGES: Partial<Record<BatchStatus, { title: string; subtitle: string; icon
   counted: { title: 'Counted', subtitle: 'Counted batches, by work order', icon: CheckCheck, empty: 'No counted batches' },
   washed: { title: 'Washed', subtitle: 'Washed batches, by work order', icon: Sparkles, empty: 'No washed batches' },
   'ready-to-iron': { title: 'Ready to iron', subtitle: 'Dried batches to iron, by work order', icon: Wind, empty: 'Nothing ready to iron' },
-  'to-vendor': { title: 'Outsourcing', subtitle: 'To vendor: waiting to be sent', icon: Truck, empty: 'Nothing waiting to go to a vendor' },
+  'to-vendor': { title: 'Outsource', subtitle: 'To vendor: waiting to be sent', icon: Truck, empty: 'Nothing waiting to go to a vendor' },
 };
 
-// Laundry app → Inspection → Counted / Outsourcing (James, 2026-12-07): every batch at one status. Counted batches are
+// Laundry app → Inspection → Counted / Outsource (James, 2026-12-07): every batch at one status. Counted batches are
 // grouped by work order (soonest due first); To vendor ones are one list, soonest due first, with their work order on
 // each card. A batch opens its item count page (check or correct the count, split items off).
 // from="washing" (Washing → Counted, James 2026-12-07): the same list, Back to Washing, and a batch opens Washing's

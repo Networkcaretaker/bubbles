@@ -69,9 +69,9 @@ export function attentionMessages(counts: LaundryCounts | undefined, workday: Wo
     add(n(c.batchesIroning) > 0, `${batches(n(c.batchesIroning))} ${n(c.batchesIroning) === 1 ? 'is' : 'are'} waiting to be ironed`, `${base}/batches?status=ironing`);
     add(n(c.batchesPacking) > 0, `${batches(n(c.batchesPacking))} ${n(c.batchesPacking) === 1 ? 'is' : 'are'} waiting to be packed`, `${base}/batches?status=packing`);
     add(n(c.deliveriesToday) > 0, `${n(c.deliveriesToday)} ${n(c.deliveriesToday) === 1 ? 'delivery goes' : 'deliveries go'} out today`); // No link until Logistics
-    add(n(c.outsourcingOverdue) > 0, `${outsourced(n(c.outsourcingOverdue))} ${n(c.outsourcingOverdue) === 1 ? 'is' : 'are'} overdue from the vendor`, `${base}/batches?status=at-vendor`);
-    add(n(c.outsourcingDueToday) > 0, `${outsourced(n(c.outsourcingDueToday))} ${n(c.outsourcingDueToday) === 1 ? 'is' : 'are'} due back today`, `${base}/batches?status=at-vendor`);
-    add(n(c.outsourcingToSend) > 0, `${batches(n(c.outsourcingToSend))} ${n(c.outsourcingToSend) === 1 ? 'is' : 'are'} waiting to be sent to a vendor`, `${base}/batches?status=at-vendor`);
+    add(n(c.outsourcingOverdue) > 0, `${outsourced(n(c.outsourcingOverdue))} ${n(c.outsourcingOverdue) === 1 ? 'is' : 'are'} overdue from the vendor`, `${base}/outsourcing`);
+    add(n(c.outsourcingDueToday) > 0, `${outsourced(n(c.outsourcingDueToday))} ${n(c.outsourcingDueToday) === 1 ? 'is' : 'are'} due back today`, `${base}/outsourcing`);
+    add(n(c.outsourcingToSend) > 0, `${batches(n(c.outsourcingToSend))} ${n(c.outsourcingToSend) === 1 ? 'is' : 'are'} waiting to be sent to a vendor`, `${base}/outsourcing`);
     const out = c.machinesOut ?? [];
     add(out.length === 1, `${out[0]} is out of service`, `${base}/machines`);
     add(out.length > 1, `${out.length} machines are out of service: ${out.join(', ')}`, `${base}/machines`);

@@ -86,6 +86,8 @@ import StaffPicker from './views/laundry-app/Picker';
 import StaffDashboard from './views/laundry-app/Dashboard';
 import AppMachines from './views/laundry-app/machines/List';
 import AppMachine from './views/laundry-app/machines/Page';
+import AppOutsourcing from './views/laundry-app/outsourcing/List';
+import AppOutsourcingBatch from './views/laundry-app/outsourcing/Batch';
 import LaundryTimeclock from './views/laundry-app/Timeclock';
 import AppMessages from './views/laundry-app/messages/List';
 import NewAppConversation from './views/laundry-app/messages/New';
@@ -227,6 +229,8 @@ function App() {
               <Route path="laundry-app/:staffId/batches" element={<AppBatches />} />
               <Route path="laundry-app/:staffId/machines" element={<AppMachines />} />
               <Route path="laundry-app/:staffId/machines/:machineId" element={<AppMachine />} />
+              <Route path="laundry-app/:staffId/outsourcing" element={<AppOutsourcing />} />
+              <Route path="laundry-app/:staffId/outsourcing/:batchId" element={<AppOutsourcingBatch />} />
               <Route path="laundry-app/:staffId/stock-delivery" element={<StockDelivery />} />
               <Route path="laundry-app/:staffId/inventory" element={<Inventory />} />
               <Route path="laundry-app/:staffId/inventory/shopping-list" element={<InventoryShoppingList />} />

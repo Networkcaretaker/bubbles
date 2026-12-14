@@ -16,6 +16,14 @@ export const updates: UpdateDay[] = [
     date: '2026-12-14',
     items: [
       {
+        area: 'Laundry App',
+        text: 'Outsourcing now lists the batches waiting to go to a vendor and the ones at a vendor, with who has them and when they’re due back. A batch at a vendor opens its own page with its details and items, and Back from vendor: count what came back, then ready to pack or our ironing, as in the admin app. Report an issue saves a stain, damage or wrong count to the batch’s notes.',
+      },
+      {
+        area: 'Laundry App',
+        text: 'Inspection: the Outsourcing button is now called Outsource.',
+      },
+      {
         area: 'Items',
         text: 'An item is now either washed here or sent to a vendor, not both: ticking an in-house machine service (e.g. Wash & Dry) unticks any outsourced service (e.g. Dry Cleaning), and the other way round. Ironing goes with either. This is in a batch’s items, the Laundry App’s Inspection, and the Usual services in Setup → Items, which item sets use.',
       },

@@ -26,6 +26,7 @@ export interface CheckIn {
   closeMissing: boolean; // The rest isn't coming back
   ironing: boolean; // It needs our ironing, else it's ready to pack
   returnedDate: string;
+  returnedBy: NonNullable<Outsourcing['returnedBy']> | null;
 }
 
 async function readBoth(transaction: Transaction, id: string) {
@@ -95,7 +96,7 @@ export const outsourcingService = {
   // vendor the count is saved and the batch stays At vendor. When everything is back (or the rest isn't coming:
   // closeMissing, which takes them off the batch) the record is Checked and the batch goes on to Dried, for packing, or
   // Ready to iron. The record and the batch change together, so one can't be left behind.
-  async checkIn(id: string, { returned, closeMissing, ironing, returnedDate }: CheckIn): Promise<'checked' | 'waiting'> {
+  async checkIn(id: string, { returned, closeMissing, ironing, returnedDate, returnedBy }: CheckIn): Promise<'checked' | 'waiting'> {
     let result: { batch: Batch; closed: boolean };
     try {
       result = await runTransaction(db, async (transaction) => {
@@ -104,7 +105,7 @@ export const outsourcingService = {
         const changed = updatedFields();
         // The batch has already moved on (only older records, from before that was stopped): just close the record
         if (batch.status !== 'at-vendor') {
-          transaction.update(recordRef, { status: 'checked', returnedDate, returnedCount: record.returnedCount ?? record.sentCount, ...changed });
+          transaction.update(recordRef, { status: 'checked', returnedDate, returnedCount: record.returnedCount ?? record.sentCount, returnedBy, ...changed });
           return { batch, closed: true };
         }
         const lines = batch.itemLines ?? [];
@@ -119,6 +120,7 @@ export const outsourcingService = {
         transaction.update(recordRef, {
           sentLines: lines.map((line) => ({ ...line, returned: back(line) })),
           returnedCount,
+          returnedBy,
           ...(closed ? { status: 'checked', returnedDate } : {}),
           ...changed,
         });

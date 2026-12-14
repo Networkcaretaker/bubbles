@@ -24,7 +24,7 @@ const ISSUES: { value: Issue; title: string; subtitle: string; icon: LucideIcon 
 
 const ISSUE_TITLE: Record<Issue, string> = { stained: 'Stained item', damaged: 'Damaged item', 'wrong-count': 'Wrong count', other: 'Other' };
 
-// Report an issue with a batch (James, 2026-12-09), from the Washing, Drying, Ironing and Packing batch pages, as
+// Report an issue with a batch (James, 2026-12-09), from the Washing, Drying, Ironing, Packing and Outsourcing batch pages, as
 // steps: 1 what (Stained item, Damaged item, Wrong count, Other) → for Wrong count, missing or too many; for Other, the
 // reason → 2 which items, how many of each (none is fine) → 3 check, with an optional comment. For now it's only saved
 // as a note on the batch, e.g. "Issue reported in Washing: Stained item · 2 × King Duvet Cover · by Maria". Back on

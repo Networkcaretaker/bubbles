@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { Droplets, Handshake, Layers, Package, PackageOpen, Plus, Shirt } from 'lucide-react';
+import { Droplets, Layers, Package, PackageOpen, Plus, Shirt } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { WorkOnly } from '../../../components/apps/WorkOnly';
 import { AppPage, TouchButton } from '../../../components/apps/Touch';
@@ -22,12 +22,11 @@ const STEP_PAGES: Partial<Record<BatchStatus, { title: string; icon: LucideIcon 
   treatment: { title: 'Treatment', icon: Droplets },
   ironing: { title: 'Ironing', icon: Shirt },
   packing: { title: 'Packing', icon: Package },
-  'at-vendor': { title: 'Outsourcing', icon: Handshake },
 };
 
 // Batches: one work order's (…/orders/{orderId} or work-orders/{orderId}: all of them, B1 first), or from the menu
 // (batches) every active one (not Ready), in groups by status; ?status= shows one status (the Dashboard's Treatment,
-// Ironing, Packing and Outsourcing). A batch at Sorting opens Inspection's item count; later the other statuses open
+// Ironing and Packing). A batch at Sorting opens Inspection's item count; later the other statuses open
 // their own sections (James, 2026-12-06).
 // An order's page has Add batches, which opens Inspection step 3 (Book it in for a Scheduled order).
 export default function AppBatches() {
@@ -63,8 +62,9 @@ export default function AppBatches() {
   // to a drying queue, hang dry or split it; Dry queue and Drying: Drying → Machines; Hang drying: Hang drying.
   // Ready to iron: Ironing's batch page; Dried (no ironing): Packing's. Iron queue and Ironing: Ironing → Machines;
   // Ironed: Packing's batch page, to add it to the packing queue. Packing: the packing queue. To vendor: its page in
-  // Inspection (as from Inspection → Outsourcing), with Send to vendor.
+  // Inspection (as from Inspection → Outsource), with Send to vendor. At vendor: its Outsourcing page, to check it back in.
   const linkFor = (batch: Batch): string | undefined => {
+    if (batch.status === 'at-vendor') return `${base}/outsourcing/${batch.id}`;
     if (batch.status === 'packing') return `${base}/packing/queue`;
     if (batch.status === 'sorting' || batch.status === 'to-vendor') return `${base}/inspection/continue/${batch.workOrderId}/batch/${batch.id}`;
     if (batch.status === 'counted') return `${base}/washing/batch/${batch.id}`;

@@ -8,6 +8,7 @@ import { plural, toWholeNumber } from '../../functions/shared_functions';
 import { toDayString } from '../../functions/work_order_functions';
 import { itemHooks, serviceHooks } from '../../hooks/catalogHooks';
 import { outsourcingHooks } from '../../hooks/outsourcingHooks';
+import { useCurrentUserRef } from '../../hooks/userHooks';
 import { toast } from '../../stores/toastStore';
 
 const REST_OPTIONS = [
@@ -26,6 +27,7 @@ export function CheckInForm({ record, batch, onDone, onCancel }: { record: Outso
   const { data: items = [] } = itemHooks.useList();
   const { data: services = [] } = serviceHooks.useList();
   const checkIn = outsourcingHooks.useCheckIn();
+  const me = useCurrentUserRef();
   const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const lines = batch.itemLines ?? [];
   const partly = record.returnedCount !== null;
@@ -60,6 +62,7 @@ export function CheckInForm({ record, batch, onDone, onCancel }: { record: Outso
           closeMissing: rest === 'lost',
           ironing: (next ?? suggested) === 'iron',
           returnedDate: day,
+          returnedBy: me,
         },
       });
     } catch {
