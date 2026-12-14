@@ -16,6 +16,14 @@ export const updates: UpdateDay[] = [
     date: '2026-12-14',
     items: [
       {
+        area: 'Labels',
+        text: 'Vendor labels can be printed as soon as a batch is To vendor, before it’s sent: in the Laundry App’s Labels, and on the work order and batch pages. Until the vendor is chosen, they show the usual vendor for the batch’s services.',
+      },
+      {
+        area: 'Laundry App',
+        text: 'Labels is ready: choose an active work order, then Intake, Vendor, Package or Stained, and print all its labels or just the ones you tap. Change design prints them with another design, only for that printing.',
+      },
+      {
         area: 'Laundry App',
         text: 'Outsourcing now lists the batches waiting to go to a vendor and the ones at a vendor, with who has them and when they’re due back. A batch at a vendor opens its own page with its details and items, and Back from vendor: count what came back, then ready to pack or our ironing, as in the admin app. Report an issue saves a stain, damage or wrong count to the batch’s notes.',
       },

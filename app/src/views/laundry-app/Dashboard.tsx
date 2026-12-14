@@ -15,7 +15,7 @@ import { WelcomeLine } from './WelcomeLine';
 // /laundry-app/{staffId} (Feature Phase 9): the staff member's dashboard. A welcome and the app's sections for now;
 // features come later. Booking In and Inspection are the app's own flows (booking-in/, inspection/, James
 // 2026-12-04). Treatment opens the app's Batches list filtered to Treatment; Outsourcing is
-// outsourcing/ (2026-12-14); Machines lists every machine (machines/, 2026-12-14);
+// outsourcing/ and Labels labels/ (2026-12-14); Machines lists every machine (machines/, 2026-12-14);
 // Clients, Client Jobs, Work Orders and Batches open the app's own lists (records/, 2026-12-06). Logistics (collections and deliveries; was
 // Deliveries, James 2026-12-04) is a placeholder until James explains it. Batches will get more statuses (waiting for the next step).
 export default function StaffDashboard() {
@@ -68,14 +68,14 @@ export default function StaffDashboard() {
             <TouchCard to={`${base}/packing`} title="Packing" subtitle="Batches to pack, packages and labels" icon={Package} disabled={locked} />
           </TouchGrid>
           <hr className="border-accent-500/50" />
-          {/* Other work (James, 2026-12-09): Labels and Billing come later */}
+          {/* Other work (James, 2026-12-09): Billing comes later */}
           <TouchGrid>
             <TouchCard to={`${base}/batches?status=treatment`} title="Treatment" subtitle="Batches in stain treatment" icon={Droplets} disabled={locked} />
             <TouchCard to={`${base}/machines`} title="Machines" subtitle="Status, queues, servicing and problems" icon={Gauge} disabled={locked} />
             <TouchCard title="Logistics" subtitle="Collections and deliveries" icon={Truck} soon />
             <TouchCard to={`${base}/outsourcing`} title="Outsourcing" subtitle="Send to vendors and check back in" icon={Handshake} disabled={locked} />
             <TouchCard to={`${base}/inventory`} title="Inventory" subtitle="Stock, shopping list and deliveries" icon={Warehouse} disabled={locked} />
-            <TouchCard title="Labels" subtitle="Print labels" icon={Tag} soon />
+            <TouchCard to={`${base}/labels`} title="Labels" subtitle="Print a work order’s labels again" icon={Tag} disabled={locked} />
             <TouchCard title="Billing" subtitle="Charges and invoices" icon={Receipt} soon />
           </TouchGrid>
           <hr className="border-accent-500/50" />

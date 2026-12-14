@@ -56,6 +56,18 @@ export function suggestedVendorId(serviceIds: string[], services: Map<string, Pi
   return '';
 }
 
+// What to print vendor labels for (James, 2026-12-14): the open records, and To vendor batches that don't have one yet,
+// as the labels are needed before they're sent. Those get their services' usual vendor, or '' (no vendor on the label)
+export function vendorLabelRecords(
+  batches: Pick<Batch, 'id' | 'status' | 'services' | 'itemLines'>[],
+  records: Outsourcing[],
+  services: Map<string, Pick<Service, 'provider' | 'defaultVendorId'>>,
+): Pick<Outsourcing, 'id' | 'batchId' | 'vendorId'>[] {
+  const open = records.filter(isOpenOutsourcing);
+  const waiting = batches.filter((batch) => batch.status === 'to-vendor' && !open.some((record) => record.batchId === batch.id));
+  return [...open, ...waiting.map((batch) => ({ id: `batch-${batch.id}`, batchId: batch.id, vendorId: suggestedVendorId(outsourcedServiceIds(batch, services), services) }))];
+}
+
 // The outsourced services a vendor does (James, 2026-12-07): its default vendor (Done by) is this vendor, or the vendor
 // has a price for it
 export function vendorServiceIds(vendor: Pick<Vendor, 'id' | 'prices'>, services: Pick<Service, 'id' | 'provider' | 'defaultVendorId'>[]): string[] {

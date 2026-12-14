@@ -33,6 +33,7 @@ import {
   outsourcedServiceIds,
   outsourcingStatusLabel,
   sentItemsText,
+  vendorLabelRecords,
   shortText,
   suggestedVendorId,
   turnaroundFor,
@@ -72,6 +73,7 @@ export default function OutsourcingSection({ batch, orderBatches, order, clientJ
   const list = records.data ?? [];
   const open = list.find(isOpenOutsourcing);
   const rejoined = batch.status === 'rejoined';
+  const labelRecords = vendorLabelRecords([batch], list, serviceById); // Also while it's To vendor, before Send to vendor
   const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   // A main batch: what its sub-batches sent
   const subById = new Map(orderBatches.filter((entry) => entry.parentBatchId === batch.id).map((entry) => [entry.id, entry]));
@@ -80,8 +82,8 @@ export default function OutsourcingSection({ batch, orderBatches, order, clientJ
   const done = new Set([...list, ...subRecords].filter((record) => record.status === 'checked').flatMap((record) => record.serviceIds));
   const wanted = !rejoined && (outsourced.some((id) => !done.has(id)) || (batch.reason === 'outsourcing' && list.length === 0));
 
-  // Nothing to show: no outsourced services, not split off for it, never out
-  if (!wanted && list.length === 0 && subRecords.length === 0 && !outsourced.length) return null;
+  // Nothing to show: no outsourced services, not split off for it, never out, not To vendor
+  if (!wanted && !labelRecords.length && list.length === 0 && subRecords.length === 0 && !outsourced.length) return null;
 
   const editing = form && form !== 'new' ? list.find((record) => record.id === form) : undefined;
 
@@ -166,7 +168,7 @@ export default function OutsourcingSection({ batch, orderBatches, order, clientJ
       {isSubBatch(batch) && open?.status === 'sent' && <p className="text-xs text-muted-300">The main batch waits for this sub-batch while it's at the vendor.</p>}
 
       {/* The vendor label for what's going out, to print */}
-      {open && !rejoined && (
+      {labelRecords.length > 0 && !rejoined && (
         <>
           <Button variant="secondary" icon={showLabel ? EyeOff : Printer} onClick={() => setShowLabel(!showLabel)}>
             {showLabel ? 'Hide vendor label' : 'Vendor label'}
@@ -178,7 +180,7 @@ export default function OutsourcingSection({ batch, orderBatches, order, clientJ
               </Field>
               <LabelPrintPicker
                 labels={vendorLabels(
-                  [open],
+                  labelRecords,
                   new Map([[batch.id, batch]]),
                   new Map(vendors.map((v) => [v.id, v.name])),
                   order,

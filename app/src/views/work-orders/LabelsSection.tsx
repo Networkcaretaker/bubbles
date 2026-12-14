@@ -10,8 +10,9 @@ import { LabelPrintPicker } from '../../components/labels/LabelPrintPicker';
 import { plural } from '../../functions/shared_functions';
 import { batchLabel } from '../../functions/batch_functions';
 import { intakeBagLabels, labelNames, packageCount, packageLabels, vendorLabels } from '../../functions/package_functions';
-import { isOpenOutsourcing } from '../../functions/outsourcing_functions';
+import { vendorLabelRecords } from '../../functions/outsourcing_functions';
 import { outsourcingHooks } from '../../hooks/outsourcingHooks';
+import { serviceHooks } from '../../hooks/catalogHooks';
 import { vendorHooks } from '../../hooks/vendorHooks';
 import { packageHooks } from '../../hooks/packageHooks';
 import { labelHooks } from '../../hooks/labelHooks';
@@ -34,6 +35,7 @@ export default function LabelsSection({ order, batches, clientJob, clientName, n
   const { data: designs = [] } = labelHooks.useList();
   const { data: outsourcing = [] } = outsourcingHooks.useForWorkOrder(order.id);
   const { data: vendors = [] } = vendorHooks.useList();
+  const { data: services = [] } = serviceHooks.useList();
   const [show, setShow] = useState<'bags' | 'packages' | 'vendors' | null>(null);
 
   const names = useMemo(() => labelNames(clientName, clientJob), [clientName, clientJob]);
@@ -43,8 +45,8 @@ export default function LabelsSection({ order, batches, clientJob, clientName, n
   const packedBatches = batches.filter((batch) => lines.some((line) => line.batchId === batch.id));
   // Batches going to (or at) a vendor: one vendor label each
   const toVendors = useMemo(
-    () => vendorLabels(outsourcing.filter(isOpenOutsourcing), batchById, new Map(vendors.map((vendor) => [vendor.id, vendor.name])), order, names, designs),
-    [outsourcing, batchById, vendors, order, names, designs],
+    () => vendorLabels(vendorLabelRecords(batches, outsourcing, new Map(services.map((service) => [service.id, service]))), batchById, new Map(vendors.map((vendor) => [vendor.id, vendor.name])), order, names, designs),
+    [batches, outsourcing, services, batchById, vendors, order, names, designs],
   );
   const labelTotal = bagLabels.length + total + toVendors.length;
   // Every package label, batch by batch, each captioned with its batch

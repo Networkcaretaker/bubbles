@@ -85,7 +85,7 @@ export function intakeBagLabels(order: Pick<WorkOrder, 'id' | 'number' | 'dueDat
   }));
 }
 
-// The vendor labels for outsourcing records: one per batch going out, using the Vendor label's default design with
+// The vendor labels for outsourcing records: one per batch going out (see vendorLabelRecords), using the Vendor label's default design with
 // the vendor's name filled in (Phase 7d)
 export function vendorLabels(
   records: Pick<Outsourcing, 'id' | 'batchId' | 'vendorId'>[],
@@ -102,11 +102,12 @@ export function vendorLabels(
   return records.flatMap((record) => {
     const vendor = vendorNames.get(record.vendorId);
     const batch = batches.get(record.batchId);
+    const to = vendor ?? (record.vendorId ? 'vendor' : 'vendor not chosen yet');
     const label: LabelToPrint = {
       key: `vendor-${record.id}`,
       design,
       copies: total,
-      caption: `${batch?.name ?? 'Batch'} → ${vendor ?? 'vendor'}${total > 1 ? ` × ${total}` : ''}`,
+      caption: `${batch?.name ?? 'Batch'} → ${to}${total > 1 ? ` × ${total}` : ''}`,
       data: {
         client: names.client,
         clientJob: names.clientJob,
@@ -124,7 +125,7 @@ export function vendorLabels(
       ...label,
       key: `${label.key}-${index + 1}`,
       copies: 1,
-      caption: `${batch?.name ?? 'Batch'} → ${vendor ?? 'vendor'} ${index + 1}/${total}`,
+      caption: `${batch?.name ?? 'Batch'} → ${to} ${index + 1}/${total}`,
       data: { ...label.data, packageCount: `${index + 1}/${total}` },
     }));
   });
@@ -150,6 +151,13 @@ export function batchDesignFor(kind: BatchDesignKind, batch: Partial<BatchDesign
   const pickedId = batch?.[BATCH_DESIGN_FIELD[kind]];
   const chosen = pickedId ? designs.find((design) => design.id === pickedId && design.kind === kind) : undefined;
   return chosen ?? followedDesign(kind, jobType, designs);
+}
+
+// The designs to build labels from when some were picked just for this printing (Laundry app → Labels): each picked one
+// becomes its kind's Default, which intake bag and vendor labels print with
+export function designsPrintingWith(pickedIds: string[], designs: LabelDesign[]): LabelDesign[] {
+  const pickedKinds = new Set(designs.filter((design) => pickedIds.includes(design.id)).map((design) => design.kind));
+  return designs.map((design) => (pickedKinds.has(design.kind) ? { ...design, isDefault: pickedIds.includes(design.id) } : design));
 }
 
 // The package labels for some package lines: one entry per line, with its quantity as copies. Packages print with
