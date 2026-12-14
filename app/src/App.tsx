@@ -84,7 +84,8 @@ import ClientNewJob from './views/client-app/NewJob';
 import ClientJobOrders from './views/client-app/JobOrders';
 import StaffPicker from './views/laundry-app/Picker';
 import StaffDashboard from './views/laundry-app/Dashboard';
-import MachineChoice from './views/laundry-app/Machines';
+import AppMachines from './views/laundry-app/machines/List';
+import AppMachine from './views/laundry-app/machines/Page';
 import LaundryTimeclock from './views/laundry-app/Timeclock';
 import AppMessages from './views/laundry-app/messages/List';
 import NewAppConversation from './views/laundry-app/messages/New';
@@ -224,7 +225,8 @@ function App() {
               <Route path="laundry-app/:staffId/work-orders" element={<AppWorkOrders />} />
               <Route path="laundry-app/:staffId/work-orders/:orderId" element={<AppBatches />} />
               <Route path="laundry-app/:staffId/batches" element={<AppBatches />} />
-              <Route path="laundry-app/:staffId/machines" element={<MachineChoice />} />
+              <Route path="laundry-app/:staffId/machines" element={<AppMachines />} />
+              <Route path="laundry-app/:staffId/machines/:machineId" element={<AppMachine />} />
               <Route path="laundry-app/:staffId/stock-delivery" element={<StockDelivery />} />
               <Route path="laundry-app/:staffId/inventory" element={<Inventory />} />
               <Route path="laundry-app/:staffId/inventory/shopping-list" element={<InventoryShoppingList />} />
@@ -271,7 +273,6 @@ function App() {
               <Route path="laundry-app/:staffId/booking-in/new-client" element={<NewClientChoice />} />
               <Route path="laundry-app/:staffId/booking-in/new-client/wizard" element={<NewClientWizard />} />
               <Route path="laundry-app/:staffId/booking-in/new-client/walk-in" element={<WalkIn />} />
-              <Route path="laundry-app/:staffId/machines/list" element={<Machines />} />
               <Route path="invoices" element={<Invoices />} />
               <Route path="invoices/:id" element={<InvoicePage />} />
               <Route path="payments" element={<Payments />} />

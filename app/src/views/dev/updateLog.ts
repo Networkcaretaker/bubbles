@@ -13,6 +13,27 @@ export interface UpdateDay {
 
 export const updates: UpdateDay[] = [
   {
+    date: '2026-12-14',
+    items: [
+      {
+        area: 'Laundry App',
+        text: 'Machines now opens straight onto a list of every machine, grouped by type (washers, dryers, irons), with how many batches are queued and whether it’s Free, Running or Out of service. The page to choose washers or dryers has gone.',
+      },
+      {
+        area: 'Laundry App',
+        text: 'Each machine has its own page: its queue, with the same buttons as in Washing, Drying and Ironing (start, finish, Auto Run on washers and dryers, change the order or move a batch), then its details: status, model, capacity, last service, next one due and latest note.',
+      },
+      {
+        area: 'Laundry App',
+        text: 'Machine page → Record servicing: a short wizard for a service, repair or inspection, done in-house or by a machine service vendor. It shows in the machine’s Servicing in the admin app.',
+      },
+      {
+        area: 'Laundry App',
+        text: 'Machine page → Report a problem: for trouble with the machine itself (won’t start, error code, leaking, not heating…). It’s saved in the machine’s notes with who reported it.',
+      },
+    ],
+  },
+  {
     date: '2026-12-13',
     items: [
       {

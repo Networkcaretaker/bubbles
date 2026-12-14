@@ -15,7 +15,7 @@ import { WelcomeLine } from './WelcomeLine';
 // /laundry-app/{staffId} (Feature Phase 9): the staff member's dashboard. A welcome and the app's sections for now;
 // features come later. Booking In and Inspection are the app's own flows (booking-in/, inspection/, James
 // 2026-12-04). Treatment, Ironing, Packing and Outsourcing open the app's Batches list filtered to Treatment,
-// Ironing, Packing and At vendor; Machines asks washers or dryers, then opens the admin Machines list for that type;
+// Ironing, Packing and At vendor; Machines lists every machine (machines/, 2026-12-14);
 // Clients, Client Jobs, Work Orders and Batches open the app's own lists (records/, 2026-12-06). Logistics (collections and deliveries; was
 // Deliveries, James 2026-12-04) is a placeholder until James explains it. Batches will get more statuses (waiting for the next step).
 export default function StaffDashboard() {
@@ -71,7 +71,7 @@ export default function StaffDashboard() {
           {/* Other work (James, 2026-12-09): Labels and Billing come later */}
           <TouchGrid>
             <TouchCard to={`${base}/batches?status=treatment`} title="Treatment" subtitle="Batches in stain treatment" icon={Droplets} disabled={locked} />
-            <TouchCard to={`${base}/machines`} title="Machines" subtitle="Washers and dryers" icon={Gauge} disabled={locked} />
+            <TouchCard to={`${base}/machines`} title="Machines" subtitle="Status, queues, servicing and problems" icon={Gauge} disabled={locked} />
             <TouchCard title="Logistics" subtitle="Collections and deliveries" icon={Truck} soon />
             <TouchCard to={`${base}/batches?status=at-vendor`} title="Outsourcing" subtitle="Batches out with vendors" icon={Handshake} disabled={locked} />
             <TouchCard to={`${base}/inventory`} title="Inventory" subtitle="Stock, shopping list and deliveries" icon={Warehouse} disabled={locked} />

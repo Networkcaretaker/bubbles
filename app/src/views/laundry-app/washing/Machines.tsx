@@ -24,6 +24,7 @@ import type { Batch, BatchQueue } from '../../../types/batch_interface';
 import type { MachineInfo } from '../../../types/machine_interface';
 import type { ProcessStep } from '../../../types/process_step_interface';
 import { SquareButton } from '../inspection/Parts';
+import { MachineStateBadge } from '../machines/Parts';
 
 // Laundry app → Washing → Machines (James, 2026-12-08): each washer with what's running and its queue. The queue's
 // order can be changed (up / down) and a batch moved to another washer. Start starts the batch at the top of the
@@ -44,9 +45,20 @@ type Kind = keyof typeof KINDS;
 
 export default function WashingMachines({ kind = 'wash' }: { kind?: Kind }) {
   const words = KINDS[kind];
+  const { staffId } = useParams<{ staffId: string }>();
+  return (
+    <AppPage title="Machines" icon={words.icon} back={`/laundry-app/${staffId}/${words.section}`} subtitle={<p className="truncate text-xs font-medium text-accent-300">{`${words.title} and their queues`}</p>}>
+      <MachineQueues kind={kind} />
+    </AppPage>
+  );
+}
+
+// The machines of a kind with what's running and their queues, or only machineId's (its own page, machines/Page.tsx,
+// James 2026-12-14): the same buttons in both places
+export function MachineQueues({ kind, machineId }: { kind: Kind; machineId?: string }) {
+  const words = KINDS[kind];
   const MachineIcon: LucideIcon = words.icon;
   const { staffId } = useParams<{ staffId: string }>();
-  const washing = `/laundry-app/${staffId}/${words.section}`;
   const { data: member } = staffHooks.useOneNamed(staffId);
   const { data: equipment = [], isLoading, error, refetch } = machineHooks.useInfoList();
   const active = batchHooks.useActive();
@@ -88,6 +100,7 @@ export default function WashingMachines({ kind = 'wash' }: { kind?: Kind }) {
   const washers = equipment
     .filter((machine) => (words.types as readonly string[]).includes(machine.type) && (machine.status !== 'out-of-service' || runningOn.has(machine.id) || machineQueue(batches, machine.id, kind).length > 0))
     .sort((a, b) => a.name.localeCompare(b.name));
+  const shown = machineId ? equipment.filter((machine) => machine.id === machineId) : washers;
 
   // "WO-0165 · Babiana · 2 loads · Cotton 60"
   const describe = (batch: Batch) => {
@@ -216,15 +229,15 @@ export default function WashingMachines({ kind = 'wash' }: { kind?: Kind }) {
   const loadError = error ?? active.error;
 
   return (
-    <AppPage title="Machines" icon={MachineIcon} back={washing} subtitle={<p className="truncate text-xs font-medium text-accent-300">{`${words.title} and their queues`}</p>}>
+    <>
       {loading ? (
         <LoadingState />
       ) : loadError ? (
         <ErrorState message={loadError.message} onRetry={() => { refetch(); active.refetch(); }} />
-      ) : !washers.length ? (
+      ) : !shown.length ? (
         <EmptyState icon={MachineIcon} title={`No ${words.machines}`} message="Add them in the admin app (Setup → Machines)." />
       ) : (
-        washers.map((machine) => {
+        shown.map((machine) => {
           const step = runningOn.get(machine.id);
           const queue = machineQueue(batches, machine.id, kind);
           const next = queue[0];
@@ -242,7 +255,7 @@ export default function WashingMachines({ kind = 'wash' }: { kind?: Kind }) {
                   <p className="truncate text-sm text-accent-300">{queue.length ? `${queue.length} queued` : 'Nothing queued'}</p>
                 </div>
                 {auto && <Badge tone="accent">Auto Run</Badge>}
-                <Badge tone={outOfService ? 'danger' : step ? 'purple' : 'success'}>{outOfService ? 'Out of service' : step ? 'Running' : 'Free'}</Badge>
+                <MachineStateBadge outOfService={outOfService} running={Boolean(step)} />
               </div>
 
               {auto && (
@@ -348,7 +361,7 @@ export default function WashingMachines({ kind = 'wash' }: { kind?: Kind }) {
           onClose={() => setMoving(null)}
         />
       )}
-    </AppPage>
+    </>
   );
 }
 
